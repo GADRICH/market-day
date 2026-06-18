@@ -1,0 +1,570 @@
+{# templates/pages/dashboard/index.html CEO Dashboard — the primary
+authenticated view. Extends dashboard.html layout. Context variables expected
+from dashboard_service: business — Business model instance current_month —
+SimulationMonth (or None if pending) last_result — MonthlyResult from previous
+month (or None) market — MarketCondition for current month events — list[Event]
+for current month competitors — list[Competitor] with latest snapshots
+revenue_series — list[dict] {month, revenue, net_profit} last 8 months
+expense_items — list[dict] {label, amount} for P&L breakdown can_submit — bool:
+decisions not yet submitted this month form — DecisionForm (WTForms) #} {%
+extends "layouts/dashboard.html" %} {% block title %}CEO Dashboard{% endblock %}
+{% block page_title %}CEO Dashboard{% endblock %} {% block topbar_actions %}
+<span class="biz-badge biz-badge-info text-xs">
+  Month {{ business.current_month }}
+</span>
+{% if business.status.value == 'active' %}
+<span class="biz-badge biz-badge-profit">Active</span>
+{% elif business.status.value == 'bankrupt' %}
+<span class="biz-badge biz-badge-loss">Bankrupt</span>
+{% endif %} {% if can_submit %}
+<a
+  href="{{ url_for('simulation.decisions') }}"
+  class="biz-btn biz-btn-primary biz-btn-sm"
+>
+  Submit decisions
+</a>
+{% endif %} {% endblock %} {% block content %} {# ── Bankruptcy warning banner
+────────────────────────────────────────────── #} {% if business.is_bankrupt %}
+<div class="biz-alert biz-alert-loss mb-6">
+  <svg
+    width="16"
+    height="16"
+    viewBox="0 0 16 16"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.5"
+    aria-hidden="true"
+  >
+    <circle cx="8" cy="8" r="6" />
+    <path d="M8 5v3M8 10.5v.5" />
+  </svg>
+  <div>
+    <p class="font-semibold">Your business is bankrupt.</p>
+    <p class="text-xs mt-0.5">
+      You can review your history below or
+      <a href="{{ url_for('business.new') }}" class="underline"
+        >start a new business</a
+      >.
+    </p>
+  </div>
+</div>
+{% endif %} {# ── Low cash warning
+─────────────────────────────────────────────────────── #} {% if
+business.current_cash < 200000 and not business.is_bankrupt %}
+<div class="biz-alert biz-alert-warn mb-6">
+  <svg
+    width="16"
+    height="16"
+    viewBox="0 0 16 16"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.5"
+    aria-hidden="true"
+  >
+    <path d="M8 1L15 14H1L8 1z" />
+    <path d="M8 6v3M8 11v.5" />
+  </svg>
+  <p>
+    Cash reserves are critically low (₦{{
+    "{:,.0f}".format(business.current_cash) }}). Consider applying for a loan or
+    cutting expenses this month.
+  </p>
+</div>
+{% endif %} {# ── KPI row
+─────────────────────────────────────────────────────────────── #}
+<div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
+  {# Revenue #}
+  <div class="biz-card-kpi">
+    <div class="kpi-label">Revenue</div>
+    {% if last_result %}
+    <div class="kpi-value">₦{{ "{:,.0f}".format(last_result.revenue) }}</div>
+    {% set rev_delta = ((last_result.revenue - prev_result.revenue) /
+    prev_result.revenue * 100) if prev_result and prev_result.revenue else 0 %}
+    <div
+      class="kpi-delta {{ 'kpi-delta--up' if rev_delta >= 0 else 'kpi-delta--down' }}"
+    >
+      {{ '▲' if rev_delta >= 0 else '▼' }} {{ "{:.1f}".format(rev_delta | abs)
+      }}%
+    </div>
+    {% else %}
+    <div class="kpi-value" style="color: var(--text-tertiary)">—</div>
+    <div class="text-xs mt-2" style="color: var(--text-tertiary)">
+      No data yet
+    </div>
+    {% endif %}
+  </div>
+
+  {# Net profit #}
+  <div class="biz-card-kpi">
+    <div class="kpi-label">Net profit</div>
+    {% if last_result %}
+    <div
+      class="kpi-value {{ 'text-profit' if last_result.net_profit >= 0 else 'text-loss' }}"
+    >
+      {{ '+' if last_result.net_profit >= 0 else '' }}₦{{
+      "{:,.0f}".format(last_result.net_profit) }}
+    </div>
+    <div
+      class="kpi-delta {{ 'kpi-delta--up' if last_result.net_profit >= 0 else 'kpi-delta--down' }}"
+    >
+      {{ 'Profitable' if last_result.net_profit >= 0 else 'Loss' }}
+    </div>
+    {% else %}
+    <div class="kpi-value" style="color: var(--text-tertiary)">—</div>
+    {% endif %}
+  </div>
+
+  {# Cash balance #}
+  <div class="biz-card-kpi">
+    <div class="kpi-label">Cash balance</div>
+    <div
+      class="kpi-value {{ 'text-loss' if business.current_cash < 0 else '' }}"
+    >
+      ₦{{ "{:,.0f}".format(business.current_cash) }}
+    </div>
+    {% if business.current_cash < 200000 %}
+    <div class="kpi-delta kpi-delta--down">⚠ Low</div>
+    {% else %}
+    <div class="kpi-delta kpi-delta--neutral">● Stable</div>
+    {% endif %}
+  </div>
+
+  {# Reputation #}
+  <div class="biz-card-kpi">
+    <div class="kpi-label">Reputation</div>
+    <div class="kpi-value">
+      {{ "{:.0f}".format(business.reputation_score) }}<span
+        class="text-sm"
+        style="color: var(--text-tertiary)"
+        >/100</span
+      >
+    </div>
+    <div class="mt-2">
+      <div class="biz-progress-wrap">
+        <div
+          class="biz-progress-bar
+          {{ 'biz-progress-bar--profit' if business.reputation_score >= 70
+             else 'biz-progress-bar--warn' if business.reputation_score >= 40
+             else 'biz-progress-bar--loss' }}"
+          style="width: {{ business.reputation_score }}%"
+        ></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{# ── Main content grid ──────────────────────────────────────────────────────
+#}
+<div class="grid grid-cols-1 xl:grid-cols-[1fr_300px] gap-4">
+  {# ── Left column ──────────────────────────────────────────────────────── #}
+  <div class="flex flex-col gap-4">
+    {# Revenue chart #}
+    <div class="biz-card">
+      <div class="biz-card-header">
+        <span class="biz-card-title">Revenue vs net profit</span>
+        <a
+          href="{{ url_for('analytics.index') }}"
+          class="text-xs text-brand hover:underline"
+        >
+          Full analytics →
+        </a>
+      </div>
+      <div class="chart-container">
+        <canvas
+          id="revenue-chart"
+          aria-label="Revenue and net profit chart for last 8 months"
+        ></canvas>
+      </div>
+    </div>
+
+    {# P&L + News row #}
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      {# P&L breakdown #}
+      <div class="biz-card">
+        <div class="biz-card-header">
+          <span class="biz-card-title">
+            Month {{ business.current_month - 1 if business.current_month > 1
+            else 1 }} P&L
+          </span>
+          <a
+            href="{{ url_for('analytics.financial') }}"
+            class="text-xs text-brand hover:underline"
+          >
+            Full report →
+          </a>
+        </div>
+        {% if last_result %}
+        <dl class="biz-stat-list">
+          <div class="biz-stat-row">
+            <dt class="biz-stat-label">Revenue</dt>
+            <dd class="biz-stat-value">
+              ₦{{ "{:,.0f}".format(last_result.revenue) }}
+            </dd>
+          </div>
+          <div class="biz-stat-row">
+            <dt class="biz-stat-label">Cost of goods</dt>
+            <dd class="biz-stat-value biz-stat-value--loss">
+              −₦{{ "{:,.0f}".format(last_result.cogs) }}
+            </dd>
+          </div>
+          <div class="biz-stat-row">
+            <dt class="biz-stat-label">Gross profit</dt>
+            <dd class="biz-stat-value biz-stat-value--profit">
+              ₦{{ "{:,.0f}".format(last_result.gross_profit) }}
+            </dd>
+          </div>
+          <div class="biz-stat-row">
+            <dt class="biz-stat-label">Salaries</dt>
+            <dd class="biz-stat-value biz-stat-value--loss">
+              −₦{{ "{:,.0f}".format(last_result.salary_expense) }}
+            </dd>
+          </div>
+          <div class="biz-stat-row">
+            <dt class="biz-stat-label">Marketing</dt>
+            <dd class="biz-stat-value biz-stat-value--loss">
+              −₦{{ "{:,.0f}".format(last_result.marketing_expense) }}
+            </dd>
+          </div>
+          <div class="biz-stat-row">
+            <dt class="biz-stat-label">Loan interest</dt>
+            <dd class="biz-stat-value biz-stat-value--loss">
+              −₦{{ "{:,.0f}".format(last_result.loan_interest_expense) }}
+            </dd>
+          </div>
+          <div
+            class="biz-stat-row"
+            style="
+              border-top: 1px solid var(--border-strong);
+              padding-top: 8px;
+              margin-top: 4px;
+            "
+          >
+            <dt
+              class="biz-stat-label font-semibold"
+              style="color: var(--text-primary)"
+            >
+              Net profit
+            </dt>
+            <dd
+              class="biz-stat-value text-base {{ 'biz-stat-value--profit' if last_result.net_profit >= 0 else 'biz-stat-value--loss' }}"
+            >
+              {{ '+' if last_result.net_profit >= 0 else '' }}₦{{
+              "{:,.0f}".format(last_result.net_profit) }}
+            </dd>
+          </div>
+        </dl>
+        {% else %}
+        <div class="biz-empty">
+          <p class="biz-empty-title">No results yet</p>
+          <p class="biz-empty-body">
+            Submit your first month's decisions to see the P&L here.
+          </p>
+        </div>
+        {% endif %}
+      </div>
+
+      {# Market news feed #}
+      <div class="biz-card">
+        <div class="biz-card-header">
+          <span class="biz-card-title">Market news</span>
+          <span class="biz-badge biz-badge-info"
+            >Month {{ business.current_month }}</span
+          >
+        </div>
+        {% if events %}
+        <div class="space-y-0">
+          {% for event in events[:5] %}
+          <div
+            class="biz-news-item
+                {{ 'biz-news-item--positive' if event.is_positive
+                   else 'biz-news-item--negative' if event.severity.value == 'major'
+                   else 'biz-news-item--warning' if event.severity.value == 'moderate'
+                   else 'biz-news-item--neutral' }}
+                {{ 'mt-2' if not loop.first }}"
+          >
+            <div>
+              <p class="biz-news-title">{{ event.title }}</p>
+              <p class="biz-news-meta">
+                {{ event.category.value | title }} · {{ event.severity.value |
+                title }} · {{ 'Positive' if event.is_positive else 'Negative' }}
+              </p>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        {% elif market %}
+        <div class="biz-news-item biz-news-item--neutral">
+          <div>
+            <p class="biz-news-title">
+              {{ market.headline or 'Market conditions stable this month.' }}
+            </p>
+            <p class="biz-news-meta">
+              GDP growth {{ "{:+.1f}".format(market.gdp_growth_pct) }}% ·
+              Inflation {{ "{:.1f}".format(market.inflation_rate_pct) }}% ·
+              Interest {{ "{:.1f}".format(market.base_interest_rate_pct) }}%
+            </p>
+          </div>
+        </div>
+        {% else %}
+        <div class="biz-empty">
+          <p class="biz-empty-title">No news yet</p>
+          <p class="biz-empty-body">
+            Market events will appear here after month 1 runs.
+          </p>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  {# ── Right column ─────────────────────────────────────────────────────── #}
+  <div class="flex flex-col gap-4">
+    {# Decision quick-entry card #}
+    <div
+      class="biz-card"
+      style="border-color: var(--brand); background-color: var(--brand-bg)"
+    >
+      <div class="biz-card-header">
+        <span class="biz-card-title" style="color: var(--brand)"
+          >Month {{ business.current_month }} decisions</span
+        >
+        {% if not can_submit %}
+        <span class="biz-badge biz-badge-neutral">Submitted</span>
+        {% endif %}
+      </div>
+
+      {% if can_submit %}
+      <p class="text-xs mb-4" style="color: var(--text-secondary)">
+        Quick-set your key decisions for this month. For full options,
+        <a
+          href="{{ url_for('simulation.decisions') }}"
+          class="underline"
+          style="color: var(--brand)"
+          >open the full form</a
+        >.
+      </p>
+      <form method="POST" action="{{ url_for('simulation.quick_submit') }}">
+        {{ form.hidden_tag() }}
+        <div class="space-y-3">
+          <div class="biz-field">
+            <label class="biz-label">Product price (₦)</label>
+            {{ form.product_price(class="biz-input", placeholder="e.g. 2500") }}
+          </div>
+          <div class="biz-field">
+            <label class="biz-label">Production units</label>
+            {{ form.production_volume(class="biz-input", placeholder="e.g.
+            1500") }}
+          </div>
+          <div class="biz-field">
+            <label class="biz-label">Marketing spend (₦)</label>
+            {{ form.marketing_spend(class="biz-input", placeholder="e.g.
+            120000") }}
+          </div>
+        </div>
+        <a
+          href="{{ url_for('simulation.decisions') }}"
+          class="biz-btn biz-btn-primary w-full mt-4 text-center block"
+        >
+          Open full decision form →
+        </a>
+      </form>
+      {% else %}
+      <div class="biz-alert biz-alert-info">
+        <p>
+          Decisions submitted. Results will appear once the simulation runs.
+        </p>
+      </div>
+      <div
+        id="sim-status"
+        class="text-xs mt-3"
+        style="color: var(--text-tertiary)"
+      >
+        Checking simulation status…
+      </div>
+      {% endif %}
+    </div>
+
+    {# Competitor summary #}
+    <div class="biz-card">
+      <div class="biz-card-header">
+        <span class="biz-card-title">Competitors</span>
+        <a
+          href="{{ url_for('competitors.index') }}"
+          class="text-xs text-brand hover:underline"
+        >
+          Full intel →
+        </a>
+      </div>
+
+      {% set all_players = competitors + [{'name': business.name, 'is_player':
+      true, 'market_share_pct': business.market_share_pct, 'current_price': 0,
+      'personality': 'you', 'current_reputation': business.reputation_score}] %}
+      {% if competitors %}
+      <div class="space-y-1">
+        {# Player row first #}
+        <div class="biz-stat-row">
+          <div class="flex items-center gap-2 flex-1 min-w-0">
+            <div
+              class="w-6 h-6 rounded flex items-center justify-center text-2xs font-semibold flex-shrink-0"
+              style="background: var(--brand-bg); color: var(--brand)"
+            >
+              YOU
+            </div>
+            <div class="min-w-0">
+              <p
+                class="text-xs font-medium truncate"
+                style="color: var(--brand)"
+              >
+                {{ business.name }}
+              </p>
+              <div class="biz-progress-wrap mt-1">
+                <div
+                  class="biz-progress-bar biz-progress-bar--brand"
+                  style="width: {{ business.market_share_pct }}%"
+                ></div>
+              </div>
+            </div>
+          </div>
+          <span class="biz-stat-value text-brand ml-2">
+            {{ "{:.1f}".format(business.market_share_pct) }}%
+          </span>
+        </div>
+
+        {% for comp in competitors %} {% set snap =
+        comp.snapshots.order_by('month_number desc').first() %}
+        <div class="biz-stat-row">
+          <div class="flex items-center gap-2 flex-1 min-w-0">
+            <div
+              class="w-6 h-6 rounded flex items-center justify-center text-2xs font-semibold flex-shrink-0"
+              style="background: var(--surface-3); color: var(--text-secondary)"
+            >
+              {{ comp.name[:2].upper() }}
+            </div>
+            <div class="min-w-0">
+              <p
+                class="text-xs font-medium truncate"
+                style="color: var(--text-primary)"
+              >
+                {{ comp.name }}
+              </p>
+              <div class="biz-progress-wrap mt-1">
+                <div
+                  class="biz-progress-bar"
+                  style="width: {{ comp.current_market_share_pct }}%;
+                                background: {{ 'var(--warn)' if comp.current_market_share_pct > business.market_share_pct else 'var(--text-tertiary)' }}"
+                ></div>
+              </div>
+            </div>
+          </div>
+          <span
+            class="biz-stat-value ml-2
+                {{ 'biz-stat-value--warn' if comp.current_market_share_pct > business.market_share_pct }}"
+          >
+            {{ "{:.1f}".format(comp.current_market_share_pct) }}%
+          </span>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="biz-empty">
+        <p class="biz-empty-title">No competitors yet</p>
+        <p class="biz-empty-body">
+          Rivals will appear once the simulation starts.
+        </p>
+      </div>
+      {% endif %}
+    </div>
+
+    {# Operational health #}
+    <div class="biz-card">
+      <div class="biz-card-header">
+        <span class="biz-card-title">Operational health</span>
+      </div>
+      <dl class="biz-stat-list">
+        <div class="biz-stat-row">
+          <dt class="biz-stat-label">Employees</dt>
+          <dd class="biz-stat-value">{{ business.employee_count }} active</dd>
+        </div>
+        {% if last_result %}
+        <div class="biz-stat-row">
+          <dt class="biz-stat-label">Avg morale</dt>
+          <dd
+            class="biz-stat-value
+              {{ 'biz-stat-value--profit' if last_result.customer_satisfaction >= 70
+                 else 'biz-stat-value--warn' if last_result.customer_satisfaction >= 45
+                 else 'biz-stat-value--loss' }}"
+          >
+            {{ "{:.0f}".format(last_result.customer_satisfaction) }} / 100
+          </dd>
+        </div>
+        <div class="biz-stat-row">
+          <dt class="biz-stat-label">Units sold</dt>
+          <dd class="biz-stat-value">
+            {{ "{:,}".format(last_result.units_sold) }}
+          </dd>
+        </div>
+        {% if last_result.stockout_occurred %}
+        <div class="biz-stat-row">
+          <dt class="biz-stat-label">Stockout</dt>
+          <dd class="biz-stat-value biz-stat-value--loss">⚠ Yes this month</dd>
+        </div>
+        {% endif %} {% endif %}
+        <div class="biz-stat-row">
+          <dt class="biz-stat-label">Net worth</dt>
+          <dd
+            class="biz-stat-value {{ 'biz-stat-value--profit' if business.net_worth >= 0 else 'biz-stat-value--loss' }}"
+          >
+            ₦{{ "{:,.0f}".format(business.net_worth) }}
+          </dd>
+        </div>
+        <div class="biz-stat-row">
+          <dt class="biz-stat-label">Market share</dt>
+          <dd class="biz-stat-value text-brand">
+            {{ "{:.1f}".format(business.market_share_pct) }}%
+          </dd>
+        </div>
+      </dl>
+    </div>
+  </div>
+</div>
+
+{% endblock %} {% block scripts %}
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+<script>
+  (function () {
+    {# ── Revenue chart ──────────────────────────────────────────────────── #}
+    const series = {{ revenue_series | tojson }};
+    if (series.length) {
+      const labels    = series.map(r => 'M' + r.month);
+      const revenues  = series.map(r => r.revenue);
+      const profits   = series.map(r => r.net_profit);
+      BizCharts.revenue('revenue-chart', labels, revenues, profits);
+    }
+
+    {# ── Simulation status polling ───────────────────────────────────────── #}
+    {% if not can_submit %}
+      const statusEl = document.getElementById('sim-status');
+      let polls = 0;
+      const poll = setInterval(async () => {
+        polls++;
+        if (polls > 60) { clearInterval(poll); return; }
+        try {
+          const res = await apiFetch(
+            '{{ url_for("api.sim_status", business_id=business.id, month=business.current_month) }}'
+          );
+          const data = await res.json();
+          if (statusEl) statusEl.textContent = 'Status: ' + data.status;
+          if (data.status === 'completed') {
+            clearInterval(poll);
+            window.location.reload();
+          }
+          if (data.status === 'failed') {
+            clearInterval(poll);
+            if (statusEl) statusEl.textContent = 'Simulation failed — please contact support.';
+          }
+        } catch (e) {}
+      }, 3000);
+    {% endif %}
+  })();
+</script>
+{% endblock %}

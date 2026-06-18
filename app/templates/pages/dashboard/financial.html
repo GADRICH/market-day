@@ -1,0 +1,404 @@
+{# templates/pages/dashboard/financial.html Financial Dashboard — deep dive into
+all three financial statements. Covers: Income Statement, Balance Sheet, Cash
+Flow, and KPI ratios. Context variables: business — Business model instance
+reports — list[FinancialReport] ordered newest first current_report —
+FinancialReport for latest completed month (or None) prev_report —
+FinancialReport for the month before (or None) cash_flow_series — list[dict]
+{month, net_cash_flow} last 12 months expense_series — list[dict] for stacked
+expense chart #} {% extends "layouts/dashboard.html" %} {% block title
+%}Financial Dashboard{% endblock %} {% block page_title %}Financial Dashboard{%
+endblock %} {% block topbar_actions %}
+<span class="biz-badge biz-badge-info">Month {{ business.current_month }}</span>
+<a
+  href="{{ url_for('analytics.export_financials') }}"
+  class="biz-btn biz-btn-secondary biz-btn-sm"
+>
+  Export CSV
+</a>
+{% endblock %} {% block content %} {# ── Financial KPIs
+──────────────────────────────────────────────────────── #}
+<div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
+  {% macro kpi_card(label, value, suffix='', delta=None, delta_positive=True,
+  tooltip=None) %}
+  <div class="biz-card-kpi">
+    <div class="kpi-label">
+      {% if tooltip %}
+      <span class="biz-tooltip" data-tip="{{ tooltip }}">{{ label }}</span>
+      {% else %} {{ label }} {% endif %}
+    </div>
+    <div class="kpi-value">
+      {{ value }}<span class="text-sm" style="color: var(--text-tertiary)"
+        >{{ suffix }}</span
+      >
+    </div>
+    {% if delta is not none %}
+    <div
+      class="kpi-delta {{ 'kpi-delta--up' if delta_positive else 'kpi-delta--down' }}"
+    >
+      {{ '▲' if delta_positive else '▼' }} {{ delta }}
+    </div>
+    {% endif %}
+  </div>
+  {% endmacro %} {% if current_report %} {{ kpi_card( 'Gross margin',
+  "{:.1f}".format(current_report.gross_margin_pct), suffix='%', tooltip='Gross
+  profit divided by revenue' ) }} {{ kpi_card( 'Net margin',
+  "{:.1f}".format(current_report.net_margin_pct), suffix='%',
+  delta_positive=(current_report.net_margin_pct >= 0), tooltip='Net profit
+  divided by revenue' ) }} {{ kpi_card( 'Return on equity',
+  "{:.1f}".format(current_report.return_on_equity_pct), suffix='%', tooltip='Net
+  profit divided by equity' ) }} {{ kpi_card( 'Debt-to-equity',
+  "{:.2f}".format(current_report.debt_to_equity_ratio), tooltip='Total
+  liabilities divided by equity — lower is safer' ) }} {% else %} {% for _ in
+  range(4) %}
+  <div class="biz-card-kpi">
+    <div class="kpi-label">—</div>
+    <div class="kpi-value" style="color: var(--text-tertiary)">No data</div>
+  </div>
+  {% endfor %} {% endif %}
+</div>
+
+{# ── Three-statement grid ───────────────────────────────────────────────────
+#}
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-4">
+  {# Income statement #}
+  <div class="biz-card">
+    <div class="biz-card-header">
+      <span class="biz-card-title">Income statement</span>
+      {% if current_report %}
+      <span class="text-xs" style="color: var(--text-tertiary)"
+        >Month {{ current_report.month_number }}</span
+      >
+      {% endif %}
+    </div>
+    {% if current_report %}
+    <dl class="biz-stat-list">
+      <div class="biz-stat-row">
+        <dt class="biz-stat-label">Revenue</dt>
+        <dd class="biz-stat-value">
+          ₦{{ "{:,.0f}".format(current_report.revenue) }}
+        </dd>
+      </div>
+      <div class="biz-stat-row">
+        <dt class="biz-stat-label">COGS</dt>
+        <dd class="biz-stat-value biz-stat-value--loss">
+          −₦{{ "{:,.0f}".format(current_report.cogs) }}
+        </dd>
+      </div>
+      <div class="biz-stat-row" style="font-weight: 600">
+        <dt class="biz-stat-label" style="color: var(--text-primary)">
+          Gross profit
+        </dt>
+        <dd class="biz-stat-value biz-stat-value--profit">
+          ₦{{ "{:,.0f}".format(current_report.gross_profit) }}
+        </dd>
+      </div>
+      <div class="biz-stat-row">
+        <dt class="biz-stat-label">Operating expenses</dt>
+        <dd class="biz-stat-value biz-stat-value--loss">
+          −₦{{ "{:,.0f}".format(current_report.operating_expenses) }}
+        </dd>
+      </div>
+      <div class="biz-stat-row">
+        <dt class="biz-stat-label">Operating profit</dt>
+        <dd
+          class="biz-stat-value {{ 'biz-stat-value--profit' if current_report.operating_profit >= 0 else 'biz-stat-value--loss' }}"
+        >
+          {{ '+' if current_report.operating_profit >= 0 }}₦{{
+          "{:,.0f}".format(current_report.operating_profit) }}
+        </dd>
+      </div>
+      <div class="biz-stat-row">
+        <dt class="biz-stat-label">Interest expense</dt>
+        <dd class="biz-stat-value biz-stat-value--loss">
+          −₦{{ "{:,.0f}".format(current_report.interest_expense) }}
+        </dd>
+      </div>
+      <div
+        class="biz-stat-row"
+        style="
+          border-top: 1px solid var(--border-strong);
+          margin-top: 4px;
+          padding-top: 8px;
+        "
+      >
+        <dt
+          class="biz-stat-label"
+          style="font-weight: 600; color: var(--text-primary)"
+        >
+          Net profit
+        </dt>
+        <dd
+          class="biz-stat-value text-base {{ 'biz-stat-value--profit' if current_report.net_profit >= 0 else 'biz-stat-value--loss' }}"
+        >
+          {{ '+' if current_report.net_profit >= 0 }}₦{{
+          "{:,.0f}".format(current_report.net_profit) }}
+        </dd>
+      </div>
+    </dl>
+    {% else %}
+    <div class="biz-empty"><p class="biz-empty-title">No data yet</p></div>
+    {% endif %}
+  </div>
+
+  {# Balance sheet #}
+  <div class="biz-card">
+    <div class="biz-card-header">
+      <span class="biz-card-title">Balance sheet</span>
+    </div>
+    {% if current_report %}
+    <dl class="biz-stat-list">
+      <div class="biz-stat-row">
+        <dt
+          class="biz-stat-label"
+          style="font-weight: 600; color: var(--text-primary)"
+        >
+          Assets
+        </dt>
+        <dd></dd>
+      </div>
+      <div class="biz-stat-row">
+        <dt class="biz-stat-label pl-3">Cash</dt>
+        <dd class="biz-stat-value">
+          ₦{{ "{:,.0f}".format(current_report.cash) }}
+        </dd>
+      </div>
+      <div class="biz-stat-row">
+        <dt class="biz-stat-label pl-3">Inventory value</dt>
+        <dd class="biz-stat-value">
+          ₦{{ "{:,.0f}".format(current_report.inventory_value) }}
+        </dd>
+      </div>
+      <div class="biz-stat-row" style="font-weight: 600">
+        <dt class="biz-stat-label" style="color: var(--text-primary)">
+          Total assets
+        </dt>
+        <dd class="biz-stat-value">
+          ₦{{ "{:,.0f}".format(current_report.total_assets) }}
+        </dd>
+      </div>
+      <div class="biz-stat-row">
+        <dt
+          class="biz-stat-label"
+          style="font-weight: 600; color: var(--text-primary)"
+        >
+          Liabilities
+        </dt>
+        <dd></dd>
+      </div>
+      <div class="biz-stat-row" style="font-weight: 600">
+        <dt class="biz-stat-label" style="color: var(--text-primary)">
+          Total liabilities
+        </dt>
+        <dd class="biz-stat-value biz-stat-value--loss">
+          ₦{{ "{:,.0f}".format(current_report.total_liabilities) }}
+        </dd>
+      </div>
+      <div
+        class="biz-stat-row"
+        style="
+          border-top: 1px solid var(--border-strong);
+          margin-top: 4px;
+          padding-top: 8px;
+        "
+      >
+        <dt
+          class="biz-stat-label"
+          style="font-weight: 600; color: var(--text-primary)"
+        >
+          Equity
+        </dt>
+        <dd
+          class="biz-stat-value text-base {{ 'biz-stat-value--profit' if current_report.equity >= 0 else 'biz-stat-value--loss' }}"
+        >
+          ₦{{ "{:,.0f}".format(current_report.equity) }}
+        </dd>
+      </div>
+    </dl>
+    {% else %}
+    <div class="biz-empty"><p class="biz-empty-title">No data yet</p></div>
+    {% endif %}
+  </div>
+
+  {# Cash flow statement #}
+  <div class="biz-card">
+    <div class="biz-card-header">
+      <span class="biz-card-title">Cash flow</span>
+    </div>
+    {% if current_report %}
+    <dl class="biz-stat-list">
+      <div class="biz-stat-row">
+        <dt class="biz-stat-label">Operating</dt>
+        <dd
+          class="biz-stat-value {{ 'biz-stat-value--profit' if current_report.operating_cash_flow >= 0 else 'biz-stat-value--loss' }}"
+        >
+          {{ '+' if current_report.operating_cash_flow >= 0 }}₦{{
+          "{:,.0f}".format(current_report.operating_cash_flow) }}
+        </dd>
+      </div>
+      <div class="biz-stat-row">
+        <dt class="biz-stat-label">Investing</dt>
+        <dd
+          class="biz-stat-value {{ 'biz-stat-value--profit' if current_report.investing_cash_flow >= 0 else 'biz-stat-value--loss' }}"
+        >
+          {{ '+' if current_report.investing_cash_flow >= 0 }}₦{{
+          "{:,.0f}".format(current_report.investing_cash_flow) }}
+        </dd>
+      </div>
+      <div class="biz-stat-row">
+        <dt class="biz-stat-label">Financing</dt>
+        <dd
+          class="biz-stat-value {{ 'biz-stat-value--profit' if current_report.financing_cash_flow >= 0 else 'biz-stat-value--loss' }}"
+        >
+          {{ '+' if current_report.financing_cash_flow >= 0 }}₦{{
+          "{:,.0f}".format(current_report.financing_cash_flow) }}
+        </dd>
+      </div>
+      <div
+        class="biz-stat-row"
+        style="
+          border-top: 1px solid var(--border-strong);
+          margin-top: 4px;
+          padding-top: 8px;
+        "
+      >
+        <dt
+          class="biz-stat-label"
+          style="font-weight: 600; color: var(--text-primary)"
+        >
+          Net cash flow
+        </dt>
+        <dd
+          class="biz-stat-value text-base {{ 'biz-stat-value--profit' if current_report.net_cash_flow >= 0 else 'biz-stat-value--loss' }}"
+        >
+          {{ '+' if current_report.net_cash_flow >= 0 }}₦{{
+          "{:,.0f}".format(current_report.net_cash_flow) }}
+        </dd>
+      </div>
+    </dl>
+    {% else %}
+    <div class="biz-empty"><p class="biz-empty-title">No data yet</p></div>
+    {% endif %}
+  </div>
+</div>
+
+{# ── Charts row ──────────────────────────────────────────────────────────── #}
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-4">
+  <div class="biz-card">
+    <div class="biz-card-header">
+      <span class="biz-card-title">Cash flow trend</span>
+    </div>
+    <div class="chart-container">
+      <canvas
+        id="cash-flow-chart"
+        aria-label="Monthly net cash flow chart"
+      ></canvas>
+    </div>
+  </div>
+
+  <div class="biz-card">
+    <div class="biz-card-header">
+      <span class="biz-card-title">Expense breakdown</span>
+    </div>
+    <div class="chart-container">
+      <canvas
+        id="expense-chart"
+        aria-label="Monthly expense breakdown by category"
+      ></canvas>
+    </div>
+  </div>
+</div>
+
+{# ── Report history table ───────────────────────────────────────────────────
+#}
+<div class="biz-card">
+  <div class="biz-card-header">
+    <span class="biz-card-title">Monthly report history</span>
+  </div>
+  {% if reports %}
+  <div class="biz-table-wrap">
+    <table class="biz-table">
+      <thead>
+        <tr>
+          <th>Month</th>
+          <th class="num">Revenue</th>
+          <th class="num">Gross profit</th>
+          <th class="num">Net profit</th>
+          <th class="num">Net margin</th>
+          <th class="num">Cash</th>
+          <th class="num">Equity</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for report in reports %}
+        <tr>
+          <td>
+            <a
+              href="{{ url_for('analytics.month_report', month=report.month_number) }}"
+              class="text-brand hover:underline text-xs"
+            >
+              Month {{ report.month_number }}
+            </a>
+          </td>
+          <td class="num">₦{{ "{:,.0f}".format(report.revenue) }}</td>
+          <td class="num text-profit">
+            ₦{{ "{:,.0f}".format(report.gross_profit) }}
+          </td>
+          <td
+            class="num {{ 'text-profit' if report.net_profit >= 0 else 'text-loss' }}"
+          >
+            {{ '+' if report.net_profit >= 0 }}₦{{
+            "{:,.0f}".format(report.net_profit) }}
+          </td>
+          <td
+            class="num {{ 'text-profit' if report.net_margin_pct >= 0 else 'text-loss' }}"
+          >
+            {{ "{:.1f}".format(report.net_margin_pct) }}%
+          </td>
+          <td class="num">₦{{ "{:,.0f}".format(report.cash) }}</td>
+          <td
+            class="num {{ 'text-profit' if report.equity >= 0 else 'text-loss' }}"
+          >
+            ₦{{ "{:,.0f}".format(report.equity) }}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="biz-empty py-8">
+    <p class="biz-empty-title">No financial reports yet</p>
+    <p class="biz-empty-body">
+      Reports are generated after each simulation month completes.
+    </p>
+  </div>
+  {% endif %}
+</div>
+
+{% endblock %} {% block scripts %}
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+<script>
+  (function () {
+    const cashFlowData = {{ cash_flow_series | tojson }};
+    if (cashFlowData.length) {
+      BizCharts.cashFlow(
+        'cash-flow-chart',
+        cashFlowData.map(r => 'M' + r.month),
+        cashFlowData.map(r => r.net_cash_flow)
+      );
+    }
+
+    const expenseData = {{ expense_series | tojson }};
+    if (expenseData.length) {
+      const labels = expenseData.map(r => 'M' + r.month);
+      BizCharts.expenseBreakdown('expense-chart', labels, [
+        { label: 'Salaries',   data: expenseData.map(r => r.salary),    color: '#818cf8' },
+        { label: 'Marketing',  data: expenseData.map(r => r.marketing), color: '#60a5fa' },
+        { label: 'Rent',       data: expenseData.map(r => r.rent),      color: '#fbbf24' },
+        { label: 'Loan int.',  data: expenseData.map(r => r.interest),  color: '#f87171' },
+        { label: 'Other',      data: expenseData.map(r => r.other),     color: '#5a5a70' },
+      ]);
+    }
+  })();
+</script>
+{% endblock %}

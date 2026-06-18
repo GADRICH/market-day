@@ -1,0 +1,83 @@
+# =============================================================================
+# requirements.txt — Core application dependencies
+# Business Simulation Platform
+# Target: Python 3.11+, PostgreSQL 15+
+# =============================================================================
+# Install: pip install -r requirements.txt
+
+# -----------------------------------------------------------------------------
+# Flask core
+# -----------------------------------------------------------------------------
+Flask==3.0.3
+# Web framework — routing, blueprints, request/response, Jinja2, Werkzeug
+
+Werkzeug==3.0.3
+# WSGI utilities, password hashing, request parsing — pinned for security
+
+Jinja2==3.1.4
+# Template engine — pinned to avoid silent rendering regressions
+
+# -----------------------------------------------------------------------------
+# Database
+# -----------------------------------------------------------------------------
+Flask-SQLAlchemy==3.1.1
+# SQLAlchemy integration with Flask app context and session management
+
+SQLAlchemy==2.0.31
+# ORM core — we use 2.x mapped_column / DeclarativeBase style throughout
+
+Flask-Migrate==4.0.7
+# Alembic wrapper — schema migrations via `flask db upgrade`
+
+alembic==1.13.2
+# Migration engine used by Flask-Migrate; pinned to keep CLI behaviour stable
+
+psycopg2-binary==2.9.9
+# PostgreSQL adapter — binary build avoids requiring libpq-dev on the server
+# NOTE: Use psycopg2 (non-binary) in Docker for production to avoid glibc issues
+
+# -----------------------------------------------------------------------------
+# Authentication and session management
+# -----------------------------------------------------------------------------
+Flask-Login==0.6.3
+# Session management, @login_required, current_user, remember-me cookies
+
+Flask-WTF==1.2.1
+# CSRF protection + WTForms integration for every form in the application
+
+WTForms==3.1.2
+# Form field definitions, validators — used by Flask-WTF
+
+email-validator==2.2.0
+# Required by WTForms EmailField for RFC-compliant email validation
+
+itsdangerous==2.2.0
+# Signed tokens for password reset URLs and email verification links
+
+# -----------------------------------------------------------------------------
+# Security
+# -----------------------------------------------------------------------------
+Flask-Talisman==1.1.0
+# HTTP security headers: HSTS, CSP, X-Frame-Options, X-Content-Type-Options
+
+Flask-Limiter==3.8.0
+# Rate limiting for /auth/* routes — prevents brute-force and credential stuffing
+
+cryptography==42.0.8
+# Cryptographic primitives required by Flask-Talisman and token operations
+
+# -----------------------------------------------------------------------------
+# Background task processing
+# -----------------------------------------------------------------------------
+celery==5.4.0
+# Distributed task queue — runs monthly simulation cycles asynchronously
+# so HTTP responses stay under 200ms while the engine computes in the background
+
+redis==5.0.8
+# Python Redis client — used by both Celery (broker) and Flask session store
+
+# -----------------------------------------------------------------------------
+# Configuration
+# -----------------------------------------------------------------------------
+python-dotenv==1.0.1
+# Loads .env files into os.en

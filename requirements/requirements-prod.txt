@@ -1,0 +1,56 @@
+# =============================================================================
+# requirements-prod.txt — Production-only additions
+# Business Simulation Platform
+# Target: Railway / Render / VPS with Docker
+# =============================================================================
+# Install: pip install -r requirements.txt -r requirements-prod.txt
+# Dev dependencies are NOT included here.
+
+-r requirements.txt
+
+# -----------------------------------------------------------------------------
+# WSGI application server
+# -----------------------------------------------------------------------------
+gunicorn==22.0.0
+# Production WSGI server — spawns multiple worker processes to handle
+# concurrent requests. Never use Flask's built-in dev server in production.
+
+gevent==24.2.1
+# Async I/O worker class for Gunicorn — handles many concurrent connections
+# without forking additional OS processes
+# gunicorn.conf.py: worker_class = "gevent"
+
+# -----------------------------------------------------------------------------
+# Production database driver
+# -----------------------------------------------------------------------------
+psycopg2==2.9.9
+# Non-binary PostgreSQL adapter — more reliable in Docker/Alpine than the
+# binary wheel; requires libpq-dev in Dockerfile
+# Replaces psycopg2-binary from requirements.txt in production builds
+
+# -----------------------------------------------------------------------------
+# Error tracking and observability
+# -----------------------------------------------------------------------------
+sentry-sdk[flask]==2.13.0
+# Exception tracking with full Flask context (user, request, session).
+# Captures unhandled errors and slow transactions in production.
+# Config: SENTRY_DSN environment variable
+
+python-json-logger==2.0.7
+# Emits structured JSON logs — required for log aggregation on Railway/Render
+# or any cloud logging service (Datadog, Loki, CloudWatch)
+
+# -----------------------------------------------------------------------------
+# Caching (production only — dev uses SimpleCache)
+# -----------------------------------------------------------------------------
+Flask-Caching==2.3.0
+# Caching extension — backs on to Redis in production for dashboard KPIs
+# and analytics queries that are expensive but not real-time
+
+# -----------------------------------------------------------------------------
+# Optional: metrics endpoint
+# -----------------------------------------------------------------------------
+prometheus-flask-exporter==0.23.1
+# Exposes GET /metrics in Prometheus exposition format.
+# Useful if your VPS or cloud deployment has a Prometheus/Grafana stack.
+# Safe to remove if not using Prometheus.

@@ -1,0 +1,115 @@
+# =============================================================================
+# BizPlatform .gitignore
+# Flask + PostgreSQL + Celery + Node/Tailwind
+# =============================================================================
+
+# ── Python ────────────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg
+*.egg-info/
+dist/
+build/
+eggs/
+parts/
+var/
+sdist/
+wheels/
+pip-wheel-metadata/
+share/python-wheels/
+.installed.cfg
+lib/
+lib64/
+MANIFEST
+
+# ── Virtual environments ──────────────────────────────────────────────────────
+venv/
+env/
+ENV/
+.venv/
+.env/
+
+# ── Environment variables — NEVER commit this ─────────────────────────────────
+.env
+.env.local
+.env.production
+.env.staging
+*.env
+
+# ── Flask / instance folder ───────────────────────────────────────────────────
+instance/
+.webassets-cache
+
+# ── Database ──────────────────────────────────────────────────────────────────
+*.db
+*.sqlite
+*.sqlite3
+
+# ── Migrations — commit these, but ignore local overrides ────────────────────
+# (keep migrations/ tracked — do NOT add it here)
+
+# ── Node / Tailwind ───────────────────────────────────────────────────────────
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+package-lock.json
+yarn.lock
+
+# ── Tailwind compiled output — regenerated on deploy ─────────────────────────
+app/static/css/output.css
+
+# ── Testing ───────────────────────────────────────────────────────────────────
+.pytest_cache/
+.coverage
+htmlcov/
+coverage.xml
+*.cover
+.hypothesis/
+nosetests.xml
+test-results/
+
+# ── Type checking ─────────────────────────────────────────────────────────────
+.mypy_cache/
+.dmypy.json
+dmypy.json
+.pytype/
+
+# ── IDEs and editors ──────────────────────────────────────────────────────────
+.vscode/
+!.vscode/extensions.json   # keep recommended extensions list
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# ── Celery ────────────────────────────────────────────────────────────────────
+celerybeat-schedule
+celerybeat.pid
+
+# ── Logs ─────────────────────────────────────────────────────────────────────
+*.log
+logs/
+log/
+
+# ── Docker ────────────────────────────────────────────────────────────────────
+# (keep Dockerfile and docker-compose.yml tracked)
+.docker/
+
+# ── Uploads / media ───────────────────────────────────────────────────────────
+app/static/uploads/
+media/
+
+# ── OS generated ─────────────────────────────────────────────────────────────
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+desktop.ini

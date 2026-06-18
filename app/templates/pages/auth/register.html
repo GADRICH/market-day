@@ -1,0 +1,92 @@
+{# templates/pages/auth/register.html Registration form. Extends auth layout. #}
+{% extends "layouts/auth.html" %} {% block title %}Create account{% endblock %}
+{% block auth_content %}
+
+<div class="mb-8">
+  <h2 class="text-2xl font-bold mb-1" style="color: var(--text-primary)">
+    Start your business
+  </h2>
+  <p class="text-sm" style="color: var(--text-secondary)">
+    Create a free account to begin the simulation
+  </p>
+</div>
+
+<form method="POST" action="{{ url_for('auth.register') }}" novalidate>
+  {{ form.hidden_tag() }}
+
+  <div class="space-y-4">
+    <div class="biz-field">
+      <label class="biz-label" for="display_name">Display name</label>
+      {{ form.display_name( id="display_name", class="biz-input" + ("
+      biz-input--error" if form.display_name.errors else ""), placeholder="e.g.
+      Richie Okonkwo", autocomplete="name", autofocus=true ) }} {% if
+      form.display_name.errors %} {% for e in form.display_name.errors %}
+      <p class="biz-field-error">{{ e }}</p>
+      {% endfor %} {% endif %}
+    </div>
+
+    <div class="biz-field">
+      <label class="biz-label" for="username">Username</label>
+      {{ form.username( id="username", class="biz-input" + (" biz-input--error"
+      if form.username.errors else ""), placeholder="e.g. richie_ceo",
+      autocomplete="username" ) }} {% if form.username.errors %} {% for e in
+      form.username.errors %}
+      <p class="biz-field-error">{{ e }}</p>
+      {% endfor %} {% endif %}
+    </div>
+
+    <div class="biz-field">
+      <label class="biz-label" for="email">Email address</label>
+      {{ form.email( id="email", class="biz-input" + (" biz-input--error" if
+      form.email.errors else ""), placeholder="you@example.com",
+      autocomplete="email" ) }} {% if form.email.errors %} {% for e in
+      form.email.errors %}
+      <p class="biz-field-error">{{ e }}</p>
+      {% endfor %} {% endif %}
+    </div>
+
+    <div class="biz-field">
+      <label class="biz-label" for="password">Password</label>
+      {{ form.password( id="password", class="biz-input" + (" biz-input--error"
+      if form.password.errors else ""), placeholder="At least 8 characters",
+      autocomplete="new-password" ) }} {% if form.password.errors %} {% for e in
+      form.password.errors %}
+      <p class="biz-field-error">{{ e }}</p>
+      {% endfor %} {% endif %}
+    </div>
+
+    <div class="biz-field">
+      <label class="biz-label" for="password2">Confirm password</label>
+      {{ form.password2( id="password2", class="biz-input" + ("
+      biz-input--error" if form.password2.errors else ""), placeholder="Repeat
+      password", autocomplete="new-password" ) }} {% if form.password2.errors %}
+      {% for e in form.password2.errors %}
+      <p class="biz-field-error">{{ e }}</p>
+      {% endfor %} {% endif %}
+    </div>
+  </div>
+
+  <button type="submit" class="biz-btn biz-btn-primary w-full mt-6">
+    Create account
+  </button>
+
+  <p class="text-xs text-center mt-4" style="color: var(--text-tertiary)">
+    By creating an account you agree to the
+    <a href="#" class="underline" style="color: var(--text-secondary)"
+      >terms of use</a
+    >.
+  </p>
+</form>
+
+<p class="text-center text-sm mt-6" style="color: var(--text-secondary)">
+  Already have an account?
+  <a
+    href="{{ url_for('auth.login') }}"
+    class="font-medium hover:underline"
+    style="color: var(--brand)"
+  >
+    Sign in
+  </a>
+</p>
+
+{% endblock %}

@@ -1,0 +1,123 @@
+{# templates/pages/business/new.html Business creation form — the first page a
+new player sees after registration. Uses the auth layout (no sidebar) since the
+player has no business yet. Context variables: form — BusinessCreationForm
+business_types — list[BusinessType] for the info cards below the form #} {%
+extends "layouts/base.html" %} {% block title %}Found your business{% endblock
+%} {% block body_class %}min-h-screen{% endblock %} {% block body %}
+<div
+  class="min-h-screen flex flex-col items-center justify-center p-6"
+  style="background-color: var(--surface-0)"
+>
+  {# Logo bar #}
+  <div class="flex items-center gap-3 mb-8">
+    <div
+      class="w-9 h-9 rounded-xl flex items-center justify-center"
+      style="background-color: var(--brand)"
+    >
+      <svg
+        width="18"
+        height="18"
+        viewBox="0 0 18 18"
+        fill="none"
+        aria-hidden="true"
+      >
+        <path d="M2 14L7 4L12 10L14 7L16 14H2Z" fill="white" opacity=".9" />
+      </svg>
+    </div>
+    <span class="text-base font-semibold" style="color: var(--text-primary)"
+      >BizPlatform</span
+    >
+  </div>
+
+  {# Form card #}
+  <div class="w-full max-w-lg">
+    <div class="text-center mb-8">
+      <h1 class="text-2xl font-bold mb-2" style="color: var(--text-primary)">
+        Found your business
+      </h1>
+      <p class="text-sm" style="color: var(--text-secondary)">
+        Choose your industry and name your company. Starting capital is
+        allocated from your industry's funding range.
+      </p>
+    </div>
+
+    <div class="biz-card">
+      <form method="POST" action="{{ url_for('business.new') }}" novalidate>
+        {{ form.hidden_tag() }}
+
+        <div class="space-y-5">
+          {# Business name #}
+          <div class="biz-field">
+            {{ form.name.label(class="biz-label") }} {{ form.name(
+            class="biz-input" + (" biz-input--error" if form.name.errors else
+            ""), autofocus=true ) }} {% for e in form.name.errors %}
+            <p class="biz-field-error">{{ e }}</p>
+            {% endfor %}
+          </div>
+
+          {# Industry type #}
+          <div class="biz-field">
+            {{ form.business_type_id.label(class="biz-label") }} {{
+            form.business_type_id( class="biz-select" + (" biz-input--error" if
+            form.business_type_id.errors else "") ) }} {% for e in
+            form.business_type_id.errors %}
+            <p class="biz-field-error">{{ e }}</p>
+            {% endfor %}
+          </div>
+
+          {# Tagline #}
+          <div class="biz-field">
+            {{ form.tagline.label(class="biz-label") }} {{
+            form.tagline(class="biz-input") }}
+            <p class="biz-field-hint">
+              Optional — shown on your business profile.
+            </p>
+          </div>
+        </div>
+
+        <button type="submit" class="biz-btn biz-btn-primary w-full mt-6">
+          Found business →
+        </button>
+      </form>
+    </div>
+
+    {# Industry info cards #} {% if business_types %}
+    <div class="mt-6">
+      <p
+        class="text-xs font-medium uppercase tracking-wider mb-3"
+        style="color: var(--text-tertiary)"
+      >
+        Available industries
+      </p>
+      <div class="grid grid-cols-2 gap-3">
+        {% for bt in business_types %}
+        <div
+          class="biz-card-sm cursor-pointer hover:border-brand transition-colors"
+          onclick="document.querySelector('[name=business_type_id]').value='{{ bt.id }}'"
+        >
+          <p class="text-xs font-semibold" style="color: var(--text-primary)">
+            {{ bt.name }}
+          </p>
+          <p class="text-2xs mt-1" style="color: var(--text-tertiary)">
+            ₦{{ "{:,.0f}".format(bt.min_starting_capital / 1_000_000) }}M– ₦{{
+            "{:,.0f}".format(bt.max_starting_capital / 1_000_000) }}M starting
+            capital
+          </p>
+          <p class="text-2xs mt-1" style="color: var(--text-tertiary)">
+            Difficulty:
+            <span
+              class="{{ 'text-profit' if bt.difficulty_multiplier < 1.1
+                            else 'text-warn' if bt.difficulty_multiplier < 1.3
+                            else 'text-loss' }}"
+            >
+              {{ '★' * ([1, (bt.difficulty_multiplier * 3)|int] | max) }}
+            </span>
+          </p>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,80 @@
+# =============================================================================
+# requirements-dev.txt — Development and testing dependencies
+# Business Simulation Platform
+# =============================================================================
+# Install: pip install -r requirements.txt -r requirements-dev.txt
+# These packages are NEVER installed in production.
+
+-r requirements.txt
+
+# -----------------------------------------------------------------------------
+# Testing framework
+# -----------------------------------------------------------------------------
+pytest==8.3.2
+# Test runner — used for unit, integration, and simulation engine tests
+
+pytest-flask==1.3.0
+# Flask-specific fixtures: test client, live_server, app context management
+
+pytest-cov==5.0.0
+# Coverage reporting — enforce per-module minimums in CI
+# Usage: pytest --cov=app --cov-report=html --cov-fail-under=80
+
+pytest-xdist==3.6.1
+# Parallel test execution — splits test suite across CPU cores for speed
+
+# -----------------------------------------------------------------------------
+# Test data generation
+# -----------------------------------------------------------------------------
+factory-boy==3.3.1
+# Model factory pattern — creates realistic test objects without repetitive fixtures
+# Example: BusinessFactory(owner=UserFactory(), industry='tech')
+
+Faker==26.0.0
+# Realistic fake data: Nigerian names, Lagos addresses, business names, etc.
+# Used inside factory-boy factories
+
+# -----------------------------------------------------------------------------
+# Code quality
+# -----------------------------------------------------------------------------
+black==24.8.0
+# Opinionated formatter — enforced via pre-commit hook
+# Config: pyproject.toml [tool.black]
+
+ruff==0.6.1
+# Fast linter — replaces flake8, isort, pep8-naming, and more in one binary
+# Config: pyproject.toml [tool.ruff]
+
+mypy==1.11.1
+# Static type checking — catches type errors in service and engine layers
+# Config: pyproject.toml [tool.mypy]
+
+# SQLAlchemy and Flask stubs for mypy
+sqlalchemy[mypy]==2.0.31
+types-flask
+
+# -----------------------------------------------------------------------------
+# Git hooks
+# -----------------------------------------------------------------------------
+pre-commit==3.8.0
+# Runs black + ruff + mypy before every git commit
+# Setup: pre-commit install
+
+# -----------------------------------------------------------------------------
+# Development utilities
+# -----------------------------------------------------------------------------
+ipython==8.26.0
+# Enhanced Flask shell: `flask shell` drops into IPython with app context loaded
+# Useful for exploring queries and testing service methods interactively
+
+Flask-DebugToolbar==0.15.1
+# In-browser debug panel showing queries, templates, config, and timing
+
+watchdog==5.0.2
+# File system watcher — used by Flask's reloader in development mode
+
+# -----------------------------------------------------------------------------
+# Database tools (dev only)
+# -----------------------------------------------------------------------------
+pgcli==4.1.0
+# Feature-rich PostgreSQL CLI with autocomplete — better than psql for explorationpp

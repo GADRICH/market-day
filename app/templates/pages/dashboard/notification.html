@@ -1,0 +1,67 @@
+{# templates/pages/dashboard/notifications.html Notification inbox — all alerts
+for the current user. #} {% extends "layouts/dashboard.html" %} {% block title
+%}Notifications{% endblock %} {% block page_title %}Notifications{% endblock %}
+{% block content %} {% if notifications %}
+<div class="biz-card max-w-2xl">
+  <div class="biz-card-header">
+    <span class="biz-card-title">All notifications</span>
+    <span class="biz-badge biz-badge-neutral"
+      >{{ notifications | length }}</span
+    >
+  </div>
+  <div class="space-y-1">
+    {% for n in notifications %}
+    <div
+      class="flex items-start gap-3 p-3 rounded-lg
+                  {{ 'opacity-60' if n.is_read else '' }}"
+      style="background-color: {{ 'transparent' if n.is_read else 'var(--surface-2)' }}"
+    >
+      <div
+        class="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5"
+        style="background-color: {{
+               'var(--profit-bg)' if n.notification_type.value == 'result'
+               else 'var(--warn-bg)' if n.notification_type.value == 'warning'
+               else 'var(--brand-bg)' if n.notification_type.value == 'achievement'
+               else 'var(--info-bg)' }}"
+      >
+        <span style="font-size: 14px"
+          >{{ '📈' if n.notification_type.value == 'result' else '⚠️' if
+          n.notification_type.value == 'warning' else '🏆' if
+          n.notification_type.value == 'achievement' else '🏦' if
+          n.notification_type.value == 'loan' else 'ℹ️' }}</span
+        >
+      </div>
+      <div class="flex-1 min-w-0">
+        <p class="text-sm font-medium" style="color: var(--text-primary)">
+          {{ n.title }}
+        </p>
+        <p class="text-xs mt-0.5" style="color: var(--text-secondary)">
+          {{ n.message }}
+        </p>
+        <p class="text-2xs mt-1" style="color: var(--text-tertiary)">
+          {{ n.created_at.strftime('%d %b %Y, %H:%M') }}
+        </p>
+      </div>
+      {% if n.action_url %}
+      <a
+        href="{{ n.action_url }}"
+        class="biz-btn biz-btn-ghost biz-btn-sm flex-shrink-0"
+      >
+        View →
+      </a>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% else %}
+<div class="biz-card max-w-2xl">
+  <div class="biz-empty py-12">
+    <p class="biz-empty-title">No notifications yet</p>
+    <p class="biz-empty-body">
+      Notifications appear here after simulation results, loan decisions, and
+      achievement unlocks.
+    </p>
+  </div>
+</div>
+{% endif %} {% endblock %}

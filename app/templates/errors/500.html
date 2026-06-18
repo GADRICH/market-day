@@ -1,0 +1,16 @@
+{# templates/errors/500.html #} {% extends "layouts/base.html" %} {% block title
+%}Server error{% endblock %} {% block body_class %}min-h-screen flex
+items-center justify-center{% endblock %} {% block body %}
+<div class="text-center p-8">
+  <p class="text-6xl font-bold text-warn mb-4">500</p>
+  <p class="text-xl font-semibold mb-2" style="color: var(--text-primary)">
+    Something went wrong
+  </p>
+  <p class="text-sm mb-6" style="color: var(--text-secondary)">
+    An unexpected error occurred. The team has been notified.
+  </p>
+  <a href="{{ url_for('dashboard.index') }}" class="biz-btn biz-btn-primary">
+    Back to dashboard
+  </a>
+</div>
+{% endblock %}

@@ -1,0 +1,889 @@
+/*
+ * bizplatform/app/static/css/base.css
+ *
+ * Design token layer — sits on top of Tailwind's reset.
+ * Every component class references these CSS variables so
+ * the entire theme can be switched in one block.
+ *
+ * Build: npx tailwindcss -i ./app/static/css/base.css \
+ *                        -o ./app/static/css/output.css \
+ *                        --watch
+ */
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ─── Design tokens ──────────────────────────────────────────────────────── */
+
+:root {
+  /* Surfaces */
+  --surface-0: #f8f8fc; /* page background — light mode */
+  --surface-1: #ffffff; /* card background */
+  --surface-2: #f1f1f7; /* input background */
+  --surface-3: #e8e8f0; /* hover states */
+  --border: #e2e2ec;
+  --border-strong: #c8c8d8;
+
+  /* Text */
+  --text-primary: #0d0d1a;
+  --text-secondary: #5a5a6e;
+  --text-tertiary: #9898aa;
+
+  /* Semantic */
+  --profit: #16a34a;
+  --profit-bg: #f0fdf4;
+  --loss: #dc2626;
+  --loss-bg: #fef2f2;
+  --warn: #d97706;
+  --warn-bg: #fffbeb;
+  --info: #2563eb;
+  --info-bg: #eff6ff;
+  --brand: #4f46e5;
+  --brand-bg: #eef2ff;
+}
+
+.dark {
+  /* Surfaces */
+  --surface-0: #0a0a0f;
+  --surface-1: #13131f;
+  --surface-2: #1a1a2e;
+  --surface-3: #1e1e35;
+  --border: #252540;
+  --border-strong: #3a3a60;
+
+  /* Text */
+  --text-primary: #f0f0f5;
+  --text-secondary: #9898b0;
+  --text-tertiary: #5a5a70;
+
+  /* Semantic — slightly desaturated in dark for eye comfort */
+  --profit: #4ade80;
+  --profit-bg: #052e16;
+  --loss: #f87171;
+  --loss-bg: #450a0a;
+  --warn: #fbbf24;
+  --warn-bg: #451a03;
+  --info: #60a5fa;
+  --info-bg: #172554;
+  --brand: #818cf8;
+  --brand-bg: #1e1b4b;
+}
+
+/* ─── Base resets ─────────────────────────────────────────────────────────── */
+
+@layer base {
+  html {
+    @apply antialiased;
+    background-color: var(--surface-0);
+    color: var(--text-primary);
+    font-family: "Inter", system-ui, sans-serif;
+  }
+
+  /* Smooth scroll for same-page anchors */
+  html {
+    scroll-behavior: smooth;
+  }
+
+  /* Number inputs — remove spinners for cleaner financial inputs */
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+}
+
+/* ─── Layout components ───────────────────────────────────────────────────── */
+
+@layer components {
+  /* ── Page shell ──────────────────────────────────────────────────────────
+
+     Usage:
+       <body class="biz-shell">
+         <aside class="biz-sidebar">...</aside>
+         <div class="biz-main">
+           <header class="biz-topbar">...</header>
+           <main class="biz-content">...</main>
+         </div>
+       </body>
+  */
+
+  .biz-shell {
+    @apply flex h-screen overflow-hidden;
+    background-color: var(--surface-0);
+  }
+
+  .biz-sidebar {
+    @apply flex-shrink-0 flex flex-col h-full overflow-y-auto;
+    width: 260px;
+    background-color: var(--surface-1);
+    border-right: 1px solid var(--border);
+  }
+
+  .biz-main {
+    @apply flex flex-col flex-1 min-w-0 overflow-hidden;
+  }
+
+  .biz-topbar {
+    @apply flex-shrink-0 flex items-center justify-between px-6;
+    height: 56px;
+    background-color: var(--surface-1);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .biz-content {
+    @apply flex-1 overflow-y-auto p-6;
+    background-color: var(--surface-0);
+  }
+
+  /* ── Cards ───────────────────────────────────────────────────────────────
+
+     .biz-card        — standard content card
+     .biz-card-sm     — compact card (notifications, list items)
+     .biz-card-kpi    — KPI metric highlight card
+  */
+
+  .biz-card {
+    @apply rounded-xl p-5;
+    background-color: var(--surface-1);
+    border: 1px solid var(--border);
+  }
+
+  .biz-card-sm {
+    @apply rounded-lg p-4;
+    background-color: var(--surface-1);
+    border: 1px solid var(--border);
+  }
+
+  .biz-card-kpi {
+    @apply rounded-xl p-5 relative overflow-hidden;
+    background-color: var(--surface-2);
+    border: 1px solid var(--border);
+    transition:
+      border-color 150ms ease,
+      box-shadow 150ms ease;
+  }
+
+  .biz-card-kpi:hover {
+    border-color: var(--border-strong);
+    box-shadow: 0 0 0 1px var(--brand-bg);
+  }
+
+  /* Card section divider */
+  .biz-card-divider {
+    border-top: 1px solid var(--border);
+    @apply my-4;
+  }
+
+  /* Card header (title row with optional action) */
+  .biz-card-header {
+    @apply flex items-center justify-between mb-4;
+  }
+
+  .biz-card-title {
+    @apply text-sm font-semibold;
+    color: var(--text-primary);
+  }
+
+  /* ── KPI metric display ───────────────────────────────────────────────────
+
+     Usage:
+       <div class="biz-card-kpi">
+         <div class="kpi-label">Revenue</div>
+         <div class="kpi-value">₦2,450,000</div>
+         <div class="kpi-delta kpi-delta--up">+12.4%</div>
+       </div>
+  */
+
+  .kpi-label {
+    @apply text-xs font-medium uppercase tracking-wider mb-2;
+    color: var(--text-secondary);
+  }
+
+  .kpi-value {
+    @apply text-2xl font-bold font-mono;
+    color: var(--text-primary);
+    letter-spacing: -0.02em;
+  }
+
+  .kpi-value--lg {
+    @apply text-3xl font-bold font-mono;
+    color: var(--text-primary);
+    letter-spacing: -0.02em;
+  }
+
+  .kpi-delta {
+    @apply inline-flex items-center gap-1 text-xs font-medium mt-2 px-1.5 py-0.5 rounded;
+  }
+
+  .kpi-delta--up {
+    color: var(--profit);
+    background-color: var(--profit-bg);
+  }
+
+  .kpi-delta--down {
+    color: var(--loss);
+    background-color: var(--loss-bg);
+  }
+
+  .kpi-delta--neutral {
+    color: var(--warn);
+    background-color: var(--warn-bg);
+  }
+
+  /* ── Navigation sidebar ──────────────────────────────────────────────────
+
+     Usage:
+       <nav class="biz-nav">
+         <a href="/" class="biz-nav-item biz-nav-item--active">Dashboard</a>
+         <a href="/business" class="biz-nav-item">Business</a>
+       </nav>
+  */
+
+  .biz-nav {
+    @apply flex flex-col gap-0.5 px-3 py-4;
+  }
+
+  .biz-nav-section {
+    @apply text-2xs font-semibold uppercase tracking-widest px-3 pt-4 pb-1;
+    color: var(--text-tertiary);
+  }
+
+  .biz-nav-item {
+    @apply flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium
+           transition-colors duration-100 no-underline;
+    color: var(--text-secondary);
+  }
+
+  .biz-nav-item:hover {
+    background-color: var(--surface-2);
+    color: var(--text-primary);
+  }
+
+  .biz-nav-item--active {
+    background-color: var(--brand-bg) !important;
+    color: var(--brand) !important;
+  }
+
+  .biz-nav-icon {
+    @apply w-4 h-4 flex-shrink-0;
+  }
+
+  /* ── Buttons ─────────────────────────────────────────────────────────────
+
+     .biz-btn               — base button (never use alone)
+     .biz-btn-primary       — primary CTA (submit, confirm)
+     .biz-btn-secondary     — secondary action (cancel, back)
+     .biz-btn-danger        — destructive action (fire, delete)
+     .biz-btn-ghost         — low-emphasis (icon buttons, table actions)
+     .biz-btn-sm / .biz-btn-lg — size modifiers
+  */
+
+  .biz-btn {
+    @apply inline-flex items-center justify-center gap-2 px-4 py-2
+           rounded-lg text-sm font-medium
+           transition-all duration-150 cursor-pointer
+           focus:outline-none focus:ring-2 focus:ring-offset-2;
+    border: 1px solid transparent;
+  }
+
+  .biz-btn:disabled {
+    @apply opacity-50 cursor-not-allowed pointer-events-none;
+  }
+
+  .biz-btn-primary {
+    @apply biz-btn;
+    background-color: var(--brand);
+    color: #ffffff;
+  }
+  .biz-btn-primary:hover {
+    filter: brightness(1.1);
+  }
+  .biz-btn-primary:focus {
+    --tw-ring-color: var(--brand);
+  }
+
+  .biz-btn-secondary {
+    @apply biz-btn;
+    background-color: var(--surface-2);
+    color: var(--text-primary);
+    border-color: var(--border);
+  }
+  .biz-btn-secondary:hover {
+    background-color: var(--surface-3);
+  }
+
+  .biz-btn-danger {
+    @apply biz-btn;
+    background-color: var(--loss);
+    color: #ffffff;
+  }
+  .biz-btn-danger:hover {
+    filter: brightness(1.1);
+  }
+
+  .biz-btn-ghost {
+    @apply biz-btn;
+    background-color: transparent;
+    color: var(--text-secondary);
+  }
+  .biz-btn-ghost:hover {
+    background-color: var(--surface-2);
+    color: var(--text-primary);
+  }
+
+  .biz-btn-sm {
+    @apply text-xs px-3 py-1.5;
+  }
+  .biz-btn-lg {
+    @apply text-base px-6 py-3;
+  }
+
+  /* ── Form inputs ─────────────────────────────────────────────────────────
+
+     Usage:
+       <div class="biz-field">
+         <label class="biz-label">Price</label>
+         <input type="number" class="biz-input">
+         <p class="biz-field-error">Price must be positive</p>
+       </div>
+  */
+
+  .biz-field {
+    @apply flex flex-col gap-1.5;
+  }
+
+  .biz-label {
+    @apply text-xs font-medium;
+    color: var(--text-secondary);
+  }
+
+  .biz-input {
+    @apply w-full px-3 py-2 rounded-md text-sm
+           transition-all duration-150
+           focus:outline-none focus:ring-2;
+    background-color: var(--surface-2);
+    color: var(--text-primary);
+    border: 1px solid var(--border);
+    --tw-ring-color: var(--brand);
+  }
+
+  .biz-input:hover {
+    border-color: var(--border-strong);
+  }
+  .biz-input:focus {
+    border-color: var(--brand);
+  }
+  .biz-input--error {
+    border-color: var(--loss) !important;
+  }
+
+  .biz-input-prefix {
+    @apply relative;
+  }
+  .biz-input-prefix .biz-input {
+    @apply pl-8;
+  }
+  .biz-input-prefix-symbol {
+    @apply absolute left-3 top-1/2 -translate-y-1/2 text-sm;
+    color: var(--text-tertiary);
+  }
+
+  .biz-select {
+    @apply biz-input appearance-none pr-8;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%239898aa' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+  }
+
+  .biz-textarea {
+    @apply biz-input resize-none;
+    min-height: 80px;
+  }
+
+  .biz-field-error {
+    @apply text-xs;
+    color: var(--loss);
+  }
+
+  .biz-field-hint {
+    @apply text-xs;
+    color: var(--text-tertiary);
+  }
+
+  /* ── Tables ──────────────────────────────────────────────────────────────
+
+     Usage:
+       <div class="biz-table-wrap">
+         <table class="biz-table">
+           <thead><tr><th>Col</th></tr></thead>
+           <tbody><tr><td>Data</td></tr></tbody>
+         </table>
+       </div>
+  */
+
+  .biz-table-wrap {
+    @apply w-full overflow-x-auto rounded-xl;
+    border: 1px solid var(--border);
+  }
+
+  .biz-table {
+    @apply w-full text-sm border-collapse;
+    color: var(--text-primary);
+  }
+
+  .biz-table thead {
+    background-color: var(--surface-2);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .biz-table th {
+    @apply px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider;
+    color: var(--text-tertiary);
+  }
+
+  .biz-table td {
+    @apply px-4 py-3;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .biz-table tbody tr:last-child td {
+    border-bottom: none;
+  }
+
+  .biz-table tbody tr {
+    transition: background-color 100ms ease;
+  }
+
+  .biz-table tbody tr:hover {
+    background-color: var(--surface-2);
+  }
+
+  /* Number cells — right-aligned, monospaced */
+  .biz-table .num {
+    @apply text-right font-mono;
+    letter-spacing: -0.01em;
+  }
+
+  /* ── Badges ───────────────────────────────────────────────────────────────
+
+     Inline status labels. Use sparingly — one per row maximum.
+
+     .biz-badge-profit  — green
+     .biz-badge-loss    — red
+     .biz-badge-warn    — amber
+     .biz-badge-info    — blue
+     .biz-badge-neutral — gray
+  */
+
+  .biz-badge {
+    @apply inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium;
+  }
+
+  .biz-badge-profit {
+    color: var(--profit);
+    background-color: var(--profit-bg);
+  }
+  .biz-badge-loss {
+    color: var(--loss);
+    background-color: var(--loss-bg);
+  }
+  .biz-badge-warn {
+    color: var(--warn);
+    background-color: var(--warn-bg);
+  }
+  .biz-badge-info {
+    color: var(--info);
+    background-color: var(--info-bg);
+  }
+  .biz-badge-neutral {
+    color: var(--text-secondary);
+    background-color: var(--surface-2);
+  }
+
+  /* ── Alerts / banners ────────────────────────────────────────────────────
+
+     Usage:
+       <div class="biz-alert biz-alert-warn">
+         <svg>...</svg>
+         <p>Your stock levels are critically low.</p>
+       </div>
+  */
+
+  .biz-alert {
+    @apply flex items-start gap-3 p-4 rounded-lg text-sm;
+    border-left: 3px solid;
+  }
+
+  .biz-alert-profit {
+    background-color: var(--profit-bg);
+    border-color: var(--profit);
+    color: var(--profit);
+  }
+
+  .biz-alert-loss {
+    background-color: var(--loss-bg);
+    border-color: var(--loss);
+    color: var(--loss);
+  }
+
+  .biz-alert-warn {
+    background-color: var(--warn-bg);
+    border-color: var(--warn);
+    color: var(--warn);
+  }
+
+  .biz-alert-info {
+    background-color: var(--info-bg);
+    border-color: var(--info);
+    color: var(--info);
+  }
+
+  /* ── Modals ───────────────────────────────────────────────────────────────
+
+     Usage:
+       <div class="biz-modal-backdrop" id="modal-backdrop">
+         <div class="biz-modal">
+           <div class="biz-modal-header">
+             <h2>Confirm Action</h2>
+             <button class="biz-modal-close">✕</button>
+           </div>
+           <div class="biz-modal-body">...</div>
+           <div class="biz-modal-footer">...</div>
+         </div>
+       </div>
+  */
+
+  .biz-modal-backdrop {
+    @apply fixed inset-0 z-50 flex items-center justify-center p-4;
+    background-color: rgba(0, 0, 0, 0.7);
+    backdrop-filter: blur(4px);
+  }
+
+  .biz-modal {
+    @apply w-full max-w-md rounded-xl shadow-card-lg;
+    background-color: var(--surface-1);
+    border: 1px solid var(--border);
+    animation: slideUp 200ms ease-out;
+  }
+
+  .biz-modal-header {
+    @apply flex items-center justify-between px-6 py-4;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .biz-modal-title {
+    @apply text-base font-semibold;
+    color: var(--text-primary);
+  }
+
+  .biz-modal-close {
+    @apply biz-btn-ghost biz-btn-sm w-8 h-8 p-0;
+  }
+
+  .biz-modal-body {
+    @apply px-6 py-5 text-sm;
+    color: var(--text-secondary);
+  }
+
+  .biz-modal-footer {
+    @apply flex items-center justify-end gap-3 px-6 py-4;
+    border-top: 1px solid var(--border);
+  }
+
+  /* ── News / event feed items ─────────────────────────────────────────────
+
+     Usage:
+       <div class="biz-news-item biz-news-item--negative">
+         <div class="biz-news-icon">📉</div>
+         <div>
+           <p class="biz-news-title">Market downturn hits retail sector</p>
+           <p class="biz-news-meta">Month 7 · Economic</p>
+         </div>
+       </div>
+  */
+
+  .biz-news-item {
+    @apply flex items-start gap-3 p-4 rounded-lg;
+    background-color: var(--surface-2);
+    border-left: 3px solid var(--border);
+  }
+
+  .biz-news-item--positive {
+    border-left-color: var(--profit);
+  }
+  .biz-news-item--negative {
+    border-left-color: var(--loss);
+  }
+  .biz-news-item--neutral {
+    border-left-color: var(--info);
+  }
+  .biz-news-item--warning {
+    border-left-color: var(--warn);
+  }
+
+  .biz-news-title {
+    @apply text-sm font-medium;
+    color: var(--text-primary);
+  }
+
+  .biz-news-meta {
+    @apply text-xs mt-0.5;
+    color: var(--text-tertiary);
+  }
+
+  /* ── Progress / reputation bar ───────────────────────────────────────────
+
+     Usage:
+       <div class="biz-progress-wrap">
+         <div class="biz-progress-bar biz-progress-bar--profit"
+              style="width: 72%"></div>
+       </div>
+  */
+
+  .biz-progress-wrap {
+    @apply w-full rounded-full overflow-hidden h-2;
+    background-color: var(--surface-3);
+  }
+
+  .biz-progress-bar {
+    @apply h-full rounded-full transition-all duration-500;
+    background-color: var(--info);
+  }
+
+  .biz-progress-bar--profit {
+    background-color: var(--profit);
+  }
+  .biz-progress-bar--loss {
+    background-color: var(--loss);
+  }
+  .biz-progress-bar--warn {
+    background-color: var(--warn);
+  }
+  .biz-progress-bar--brand {
+    background-color: var(--brand);
+  }
+
+  /* ── Data stat row ───────────────────────────────────────────────────────
+
+     Inline key-value pairs inside cards.
+     Usage:
+       <dl class="biz-stat-list">
+         <div class="biz-stat-row">
+           <dt class="biz-stat-label">Gross Margin</dt>
+           <dd class="biz-stat-value">42.3%</dd>
+         </div>
+       </dl>
+  */
+
+  .biz-stat-list {
+    @apply space-y-2;
+  }
+
+  .biz-stat-row {
+    @apply flex items-center justify-between py-2;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .biz-stat-row:last-child {
+    border-bottom: none;
+  }
+
+  .biz-stat-label {
+    @apply text-xs;
+    color: var(--text-secondary);
+  }
+
+  .biz-stat-value {
+    @apply text-sm font-medium font-mono;
+    color: var(--text-primary);
+  }
+
+  /* Semantic coloring for stat values */
+  .biz-stat-value--profit {
+    color: var(--profit);
+  }
+  .biz-stat-value--loss {
+    color: var(--loss);
+  }
+  .biz-stat-value--warn {
+    color: var(--warn);
+  }
+
+  /* ── Tooltip ─────────────────────────────────────────────────────────────
+
+     Pure CSS tooltip — no JS required for simple data hints.
+     Usage:
+       <span class="biz-tooltip" data-tip="Gross profit / Revenue">
+         Gross Margin
+       </span>
+  */
+
+  .biz-tooltip {
+    @apply relative cursor-help underline decoration-dotted;
+    text-decoration-color: var(--text-tertiary);
+  }
+
+  .biz-tooltip::after {
+    content: attr(data-tip);
+    @apply absolute bottom-full left-1/2 -translate-x-1/2 mb-2
+           px-2 py-1 rounded text-xs whitespace-nowrap
+           opacity-0 pointer-events-none transition-opacity duration-150 z-50;
+    background-color: var(--surface-3);
+    color: var(--text-primary);
+    border: 1px solid var(--border);
+  }
+
+  .biz-tooltip:hover::after {
+    @apply opacity-100;
+  }
+
+  /* ── Loading spinner ─────────────────────────────────────────────────────
+
+     Usage:
+       <div class="biz-spinner"></div>
+       <div class="biz-spinner biz-spinner--sm"></div>
+  */
+
+  .biz-spinner {
+    @apply inline-block rounded-full border-2;
+    width: 20px;
+    height: 20px;
+    border-color: var(--border) var(--border) var(--brand) var(--border);
+    animation: spin 0.7s linear infinite;
+  }
+
+  .biz-spinner--sm {
+    width: 14px;
+    height: 14px;
+    border-width: 1.5px;
+  }
+
+  /* ── Empty state ─────────────────────────────────────────────────────────
+
+     Usage:
+       <div class="biz-empty">
+         <svg>...</svg>
+         <p class="biz-empty-title">No competitors yet</p>
+         <p class="biz-empty-body">Rivals will appear once the simulation starts.</p>
+       </div>
+  */
+
+  .biz-empty {
+    @apply flex flex-col items-center justify-center py-12 text-center;
+  }
+
+  .biz-empty-title {
+    @apply text-sm font-medium mt-3;
+    color: var(--text-secondary);
+  }
+
+  .biz-empty-body {
+    @apply text-xs mt-1 max-w-xs;
+    color: var(--text-tertiary);
+  }
+
+  /* ── Divider with label ──────────────────────────────────────────────────
+
+     Usage:
+       <div class="biz-divider">or</div>
+  */
+
+  .biz-divider {
+    @apply flex items-center gap-3 text-xs;
+    color: var(--text-tertiary);
+  }
+
+  .biz-divider::before,
+  .biz-divider::after {
+    content: "";
+    @apply flex-1;
+    border-top: 1px solid var(--border);
+  }
+}
+
+/* ─── Utility overrides ──────────────────────────────────────────────────── */
+
+@layer utilities {
+  /* Profit / loss text utilities */
+  .text-profit {
+    color: var(--profit);
+  }
+  .text-loss {
+    color: var(--loss);
+  }
+  .text-warn {
+    color: var(--warn);
+  }
+  .text-info {
+    color: var(--info);
+  }
+  .text-brand {
+    color: var(--brand);
+  }
+
+  /* Muted text hierarchy */
+  .text-primary {
+    color: var(--text-primary);
+  }
+  .text-secondary {
+    color: var(--text-secondary);
+  }
+  .text-tertiary {
+    color: var(--text-tertiary);
+  }
+
+  /* Background utilities */
+  .bg-surface-0 {
+    background-color: var(--surface-0);
+  }
+  .bg-surface-1 {
+    background-color: var(--surface-1);
+  }
+  .bg-surface-2 {
+    background-color: var(--surface-2);
+  }
+  .bg-surface-3 {
+    background-color: var(--surface-3);
+  }
+
+  /* Border utilities */
+  .border-default {
+    border-color: var(--border);
+  }
+  .border-strong {
+    border-color: var(--border-strong);
+  }
+
+  /* Number formatting — always use font-mono for financial figures */
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Chart container — fixed height for consistent chart sizing */
+  .chart-container-sm {
+    height: 180px;
+  }
+  .chart-container {
+    height: 240px;
+  }
+  .chart-container-lg {
+    height: 320px;
+  }
+
+  /* Scrollbar styling for dark mode */
+  .dark ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  .dark ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .dark ::-webkit-scrollbar-thumb {
+    background-color: var(--border-strong);
+    border-radius: 3px;
+  }
+  .dark ::-webkit-scrollbar-thumb:hover {
+    background-color: var(--text-tertiary);
+  }
+}

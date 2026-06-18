@@ -1,0 +1,132 @@
+{# templates/layouts/auth.html Extends base.html. Used by login, register, and
+password reset pages. Centered card layout — no sidebar, no topbar. Split-screen
+on desktop: branding panel left, form right. #} {% extends "layouts/base.html"
+%} {% block body_class %}min-h-screen flex{% endblock %} {% block body %}
+
+<div class="min-h-screen flex w-full">
+  {# ── Left panel — branding ────────────────────────────────────────────────
+  #}
+  <div
+    class="hidden lg:flex flex-col justify-between w-[420px] flex-shrink-0 p-10"
+    style="
+      background-color: var(--surface-1);
+      border-right: 1px solid var(--border);
+    "
+  >
+    {# Logo #}
+    <div class="flex items-center gap-3">
+      <div
+        class="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0"
+        style="background-color: var(--brand)"
+      >
+        <svg
+          width="18"
+          height="18"
+          viewBox="0 0 18 18"
+          fill="none"
+          aria-hidden="true"
+        >
+          <path d="M2 14L7 4L12 10L14 7L16 14H2Z" fill="white" opacity="0.9" />
+        </svg>
+      </div>
+      <span class="text-base font-semibold" style="color: var(--text-primary)"
+        >BizPlatform</span
+      >
+    </div>
+
+    {# Tagline #}
+    <div>
+      <h1
+        class="text-3xl font-bold leading-tight mb-4"
+        style="color: var(--text-primary)"
+      >
+        Run your company.<br />Beat the market.
+      </h1>
+      <p
+        class="text-sm leading-relaxed mb-8"
+        style="color: var(--text-secondary)"
+      >
+        Make real CEO decisions — pricing, hiring, marketing, loans. Watch the
+        simulation respond. Learn business by doing it.
+      </p>
+
+      {# Feature bullets #}
+      <ul class="space-y-3">
+        {% for feature in [ ('Monthly simulation cycles', 'Every decision has
+        consequences'), ('AI-driven competitors', 'Rivals respond to your
+        moves'), ('Full financial reporting', 'P&L, balance sheet, cash flow'),
+        ('Achievement system', 'Milestones track your growth'), ] %}
+        <li class="flex items-start gap-3">
+          <div
+            class="w-5 h-5 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5"
+            style="background-color: var(--brand-bg)"
+          >
+            <svg
+              width="10"
+              height="10"
+              viewBox="0 0 10 10"
+              fill="none"
+              aria-hidden="true"
+            >
+              <path
+                d="M2 5l2 2 4-4"
+                stroke="var(--brand)"
+                stroke-width="1.5"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+          </div>
+          <div>
+            <p class="text-sm font-medium" style="color: var(--text-primary)">
+              {{ feature[0] }}
+            </p>
+            <p class="text-xs mt-0.5" style="color: var(--text-tertiary)">
+              {{ feature[1] }}
+            </p>
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+
+    {# Footer #}
+    <p class="text-xs" style="color: var(--text-tertiary)">
+      © {{ now.year }} BizPlatform · Business Simulation Platform
+    </p>
+  </div>
+
+  {# ── Right panel — form ───────────────────────────────────────────────────
+  #}
+  <div
+    class="flex-1 flex items-center justify-center p-6"
+    style="background-color: var(--surface-0)"
+  >
+    <div class="w-full max-w-sm">
+      {# Mobile logo — only shown when left panel is hidden #}
+      <div class="flex items-center gap-2 mb-8 lg:hidden">
+        <div
+          class="w-8 h-8 rounded-lg flex items-center justify-center"
+          style="background-color: var(--brand)"
+        >
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 16 16"
+            fill="none"
+            aria-hidden="true"
+          >
+            <path d="M2 12L6 4L10 9L12 6L14 12H2Z" fill="white" opacity="0.9" />
+          </svg>
+        </div>
+        <span class="text-sm font-semibold" style="color: var(--text-primary)"
+          >BizPlatform</span
+        >
+      </div>
+
+      {% block auth_content %}{% endblock %}
+    </div>
+  </div>
+</div>
+
+{% endblock %}

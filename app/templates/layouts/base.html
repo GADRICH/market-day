@@ -1,0 +1,146 @@
+{# templates/layouts/base.html Root layout. Every page inherits from this.
+Provides: - Dark mode class on
+<html>
+  (persisted via localStorage) - Font imports (Inter + JetBrains Mono) - CSS
+  output.css - Flash message rendering - Chart.js - Block definitions: title,
+  head, body, scripts Child templates extend this and override blocks. Dashboard
+  pages extend layouts/dashboard.html which extends this. #}
+  <!doctype html>
+  <html lang="en" class="dark">
+    <head>
+      <meta charset="UTF-8" />
+      <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+      <meta
+        name="description"
+        content="BizPlatform — Business Simulation Platform"
+      />
+      <meta name="csrf-token" content="{{ csrf_token() }}" />
+
+      <title>{% block title %}BizPlatform{% endblock %} — BizPlatform</title>
+
+      {# Fonts — Inter for UI, JetBrains Mono for financial figures #}
+      <link rel="preconnect" href="https://fonts.googleapis.com" />
+      <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+      <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+        rel="stylesheet"
+      />
+
+      {# Tailwind compiled output #}
+      <link
+        rel="stylesheet"
+        href="{{ url_for('static', filename='css/output.css') }}"
+      />
+
+      {# Favicon #}
+      <link
+        rel="icon"
+        type="image/svg+xml"
+        href="{{ url_for('static', filename='img/favicon.svg') }}"
+      />
+
+      {% block head %}{% endblock %}
+    </head>
+    <body class="{% block body_class %}{% endblock %}">
+      {# ── Flash messages ───────────────────────────────────────────────────
+      #} {% with messages = get_flashed_messages(with_categories=True) %} {% if
+      messages %}
+      <div
+        id="flash-messages"
+        class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full"
+        aria-live="polite"
+      >
+        {% for category, message in messages %}
+        <div
+          class="biz-alert biz-alert-{{ 'profit' if category == 'success'
+                                           else 'loss' if category == 'error' or category == 'danger'
+                                           else 'warn' if category == 'warning'
+                                           else 'info' }}
+                      animate-fade-in flex items-start justify-between gap-3"
+          role="alert"
+        >
+          <span class="text-sm">{{ message }}</span>
+          <button
+            onclick="this.parentElement.remove()"
+            class="flex-shrink-0 opacity-60 hover:opacity-100 transition-opacity text-lg leading-none"
+            aria-label="Dismiss"
+          >
+            &times;
+          </button>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %} {% endwith %} {% block body %}{% endblock %} {# ── Chart.js
+      ────────────────────────────────────────────────────────── #}
+      <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+      {# ── Global JS utilities ───────────────────────────────────────────────
+      #}
+      <script>
+        /* ── Dark mode persistence ───────────────────────────────────────────
+         * On load: read preference from localStorage and apply to <html>.
+         * Toggle: flip class and persist.
+         */
+        (function () {
+          const stored = localStorage.getItem("biz-theme");
+          if (stored === "light") {
+            document.documentElement.classList.remove("dark");
+          } else {
+            document.documentElement.classList.add("dark");
+          }
+        })();
+
+        function toggleDarkMode() {
+          const html = document.documentElement;
+          const isDark = html.classList.toggle("dark");
+          localStorage.setItem("biz-theme", isDark ? "dark" : "light");
+        }
+
+        /* ── CSRF header injection for fetch calls ────────────────────────── */
+        const CSRF_TOKEN = document
+          .querySelector('meta[name="csrf-token"]')
+          ?.getAttribute("content");
+
+        function apiFetch(url, options = {}) {
+          return fetch(url, {
+            ...options,
+            headers: {
+              "Content-Type": "application/json",
+              "X-CSRFToken": CSRF_TOKEN,
+              ...(options.headers || {}),
+            },
+          });
+        }
+
+        /* ── Auto-dismiss flash messages after 5 seconds ─────────────────── */
+        setTimeout(() => {
+          document.getElementById("flash-messages")?.remove();
+        }, 5000);
+
+        /* ── Chart.js global defaults ────────────────────────────────────────
+         * Set once here so every chart gets consistent styling.
+         * Font, color, and grid line defaults for the dark theme.
+         */
+        if (typeof Chart !== "undefined") {
+          Chart.defaults.font.family = "'Inter', system-ui, sans-serif";
+          Chart.defaults.font.size = 12;
+          Chart.defaults.color = "#9898b0";
+          Chart.defaults.borderColor = "#252540";
+          Chart.defaults.plugins.legend.display = false;
+          Chart.defaults.plugins.tooltip.backgroundColor = "#1a1a2e";
+          Chart.defaults.plugins.tooltip.borderColor = "#252540";
+          Chart.defaults.plugins.tooltip.borderWidth = 1;
+          Chart.defaults.plugins.tooltip.titleColor = "#f0f0f5";
+          Chart.defaults.plugins.tooltip.bodyColor = "#9898b0";
+          Chart.defaults.plugins.tooltip.padding = 10;
+          Chart.defaults.plugins.tooltip.cornerRadius = 8;
+          Chart.defaults.scale.grid.color = "#1e1e35";
+          Chart.defaults.scale.ticks.color = "#5a5a70";
+        }
+      </script>
+
+      {# ── Page-specific scripts ──────────────────────────────────────────────
+      #} {% block scripts %}{% endblock %}
+    </body>
+  </html>
+</html>
