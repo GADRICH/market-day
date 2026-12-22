@@ -66,7 +66,6 @@ export function setMuted(value) {
   } catch {
     /* private browsing: keep the choice for this visit only */
   }
-  if (value) stopSpeaking();
   const a = audio();
   if (a) {
     master.gain.setTargetAtTime(value ? 0 : 0.8, a.currentTime, 0.05);
@@ -215,53 +214,4 @@ export function startCrowd() {
       setTimeout(() => out.disconnect(), 1200);
     },
   };
-}
-
-// Shoppers speaking, with the browser's built-in voices. One at a time: if
-// someone is already talking, say() returns false and the caller can play a
-// plain sound instead.
-let voices = [];
-function loadVoices() {
-  const all = window.speechSynthesis.getVoices();
-  // Nigerian English first, then other English voices.
-  const rank = (v) => (/^en[-_]NG/i.test(v.lang) ? 0 : /^en[-_](GB|ZA|KE|GH)/i.test(v.lang) ? 1 : /^en/i.test(v.lang) ? 2 : 9);
-  const english = all.filter((v) => rank(v) < 9).sort((a, b) => rank(a) - rank(b));
-  const best = english.length ? rank(english[0]) : 9;
-  voices = english.filter((v) => rank(v) === best);
-}
-const speech = typeof window !== 'undefined' && 'speechSynthesis' in window ? window.speechSynthesis : null;
-if (speech) {
-  loadVoices();
-  speech.addEventListener?.('voiceschanged', loadVoices);
-  document.addEventListener('visibilitychange', () => document.hidden && speech.cancel());
-}
-let speaking = false;
-
-// `who` (any whole number) picks the voice and pitch, so a shopper keeps theirs.
-export function say(text, who = 0) {
-  if (muted || !speech || speaking || speech.speaking) return false;
-  const u = new SpeechSynthesisUtterance(text);
-  if (voices.length) {
-    u.voice = voices[who % voices.length];
-    u.lang = u.voice.lang;
-  } else {
-    u.lang = 'en-NG';
-  }
-  u.pitch = 0.8 + ((who * 7) % 6) * 0.1; // 0.8 – 1.3
-  u.rate = 1.1;
-  u.volume = 1;
-  speaking = true;
-  // Some browsers never fire onend; don't let that silence everyone after.
-  const done = setTimeout(() => (speaking = false), 3000);
-  u.onend = u.onerror = () => {
-    clearTimeout(done);
-    speaking = false;
-  };
-  speech.speak(u);
-  return true;
-}
-
-export function stopSpeaking() {
-  speaking = false;
-  speech?.cancel();
 }

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { naira } from '../format.js';
 import { useMedia, TABLET } from '../layout.js';
-import { isMuted, setMuted, playCoin, playClink, playHmm, startCrowd, say, stopSpeaking } from '../sound.js';
+import { isMuted, setMuted, playCoin, playClink, playHmm, startCrowd } from '../sound.js';
 
 // Replays the day's shoppers (already decided by the engine) as an animation.
 // Every shopper walks in, goes to the stall they chose (or the one they
@@ -19,11 +19,11 @@ const NARROW_H = 400;
 const STALL_H = 118; // px, approximate stall height
 const AISLE = 0.5;
 
-// What shoppers say (shown in their bubble, and spoken at your stall).
+// What shoppers say in their speech bubble, in English and Pidgin.
 const SAY = {
-  too_expensive: ['Too expensive!', "I won't buy.", 'Reduce the price!', 'Ah, too much!'],
-  sold_out: ['Ah, sold out!', 'No more left?'],
-  bargain: ['Too cheap! I will buy.', 'So cheap!', 'Cheap! I will take it.'],
+  too_expensive: ['Too expensive!', 'E too cost!', "I won't buy.", 'Abeg reduce am!', 'Ah, too much!', 'I no go buy.'],
+  sold_out: ['Ah, sold out!', 'E don finish?', 'No more left?'],
+  bargain: ['Too cheap!', 'E cheap o!', 'So cheap!', 'Cheap! I go buy.'],
 };
 // A bargain: your price is well under what this shopper was ready to pay.
 const BARGAIN = 0.6;
@@ -109,10 +109,7 @@ export default function MarketScene({ report, product, onDone }) {
   useEffect(() => {
     const crowd = startCrowd();
     crowdRef.current = crowd;
-    return () => {
-      crowd.stop();
-      stopSpeaking();
-    };
+    return () => crowd.stop();
   }, []);
   // About 0.3 on a quiet day, 0.55 on a normal one, up to 1 on the busiest.
   const busyness = report.shoppers / product.shoppers;
@@ -130,8 +127,7 @@ export default function MarketScene({ report, product, onDone }) {
         if (s.stall === 'you') playCoin();
         else playClink();
       }
-      // At your stall, the shopper says their remark if nobody else is talking.
-      if (s.stall === 'you' && s.words && !say(s.words, s.i) && s.outcome === 'too_expensive') playHmm();
+      if (s.stall === 'you' && s.outcome === 'too_expensive') playHmm();
     }
   }, [elapsed, shoppers]);
 
