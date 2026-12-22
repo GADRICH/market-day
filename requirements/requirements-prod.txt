@@ -23,10 +23,9 @@ gevent==24.2.1
 # -----------------------------------------------------------------------------
 # Production database driver
 # -----------------------------------------------------------------------------
-psycopg2==2.9.9
-# Non-binary PostgreSQL adapter — more reliable in Docker/Alpine than the
-# binary wheel; requires libpq-dev in Dockerfile
-# Replaces psycopg2-binary from requirements.txt in production builds
+# psycopg2-binary from requirements.txt is used. The source-built psycopg2
+# was removed: it needs libpq-dev and a compiler, which Render's native
+# Python environment does not guarantee.
 
 # -----------------------------------------------------------------------------
 # Error tracking and observability

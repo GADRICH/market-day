@@ -43,19 +43,12 @@ class BaseConfig:
     CACHE_DEFAULT_TIMEOUT = 300
 
     # ── Rate limiting ─────────────────────────────────────────────────────────
-    RATELIMIT_DEFAULT = "200 per day;50 per hour"
+    # Per IP address. A class of 30+ students usually shares one school IP.
+    RATELIMIT_DEFAULT = "3000 per hour"
     RATELIMIT_STORAGE_URI = os.environ.get("REDIS_URL", "memory://")
 
-    # ── Celery ────────────────────────────────────────────────────────────────
-    CELERY_BROKER_URL = os.environ.get("REDIS_URL", "redis://localhost:6379/0")
-    CELERY_RESULT_BACKEND = os.environ.get("REDIS_URL", "redis://localhost:6379/0")
-
-    # ── Simulation ────────────────────────────────────────────────────────────
-    SIM_ENGINE_VERSION = "1.0.0"
-    SIM_MAX_MONTHS = 60                  # 5-year game cap
-    SIM_BANKRUPTCY_LOSS_MONTHS = 3       # months of net loss before bankruptcy
-    SIM_STARTING_REPUTATION = 50.0
-    SIM_BASE_MARKET_SIZE = 10_000        # base units demanded per month
+    # ── Hosting ───────────────────────────────────────────────────────────────
+    BEHIND_PROXY = False
 
     # ── Pagination ────────────────────────────────────────────────────────────
     ITEMS_PER_PAGE = 20
@@ -109,7 +102,9 @@ class ProductionConfig(BaseConfig):
     SESSION_COOKIE_SECURE = True
     SESSION_COOKIE_HTTPONLY = True
     WTF_CSRF_SSL_STRICT = True
-    CACHE_TYPE = "RedisCache"
+    BEHIND_PROXY = True
+    # Redis is optional: use it for the cache only when REDIS_URL is set.
+    CACHE_TYPE = "RedisCache" if os.environ.get("REDIS_URL") else "SimpleCache"
     CACHE_REDIS_URL = os.environ.get("REDIS_URL", "redis://localhost:6379/1")
 
     # Force SSL in production

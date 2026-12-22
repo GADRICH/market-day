@@ -36,7 +36,7 @@ def _post_login_redirect():
 
 
 @auth_bp.route("/login", methods=["GET", "POST"])
-@limiter.limit("20 per minute")
+@limiter.limit("30 per minute", methods=["POST"])  # per IP; a class signs in together
 def login():
     """
     GET  /auth/login  — render login form
@@ -71,7 +71,7 @@ def login():
 
 
 @auth_bp.route("/register", methods=["GET", "POST"])
-@limiter.limit("10 per hour")
+@limiter.limit("60 per hour", methods=["POST"])  # per IP; a class registers together
 def register():
     """
     GET  /auth/register  — render registration form

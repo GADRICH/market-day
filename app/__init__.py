@@ -16,6 +16,7 @@ function — which is critical for test isolation.
 from __future__ import annotations
 import logging
 from flask import Flask
+from werkzeug.middleware.proxy_fix import ProxyFix
 from app.extensions import db, migrate, login_manager, csrf, cache, limiter
 from app.config import config_by_name
 
@@ -31,7 +32,14 @@ def create_app(config_name: str = "development") -> Flask:
         Configured Flask application instance
     """
     app = Flask(__name__, instance_relative_config=False)
-    app.config.from_object(config_by_name[config_name])
+    # Load from an instance, not the class: ProductionConfig reads SECRET_KEY and
+    # DATABASE_URL through properties, which only resolve on an instance.
+    app.config.from_object(config_by_name[config_name]())
+
+    # Behind a hosting proxy (Render, nginx) trust one hop of X-Forwarded-*
+    # headers so client IPs (rate limiting) and https URLs are correct.
+    if app.config.get("BEHIND_PROXY"):
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 
     # ── Initialise extensions ─────────────────────────────────────────────────
     db.init_app(app)

@@ -37,8 +37,6 @@ csrf = CSRFProtect()
 cache = Cache()
 
 # ── Rate limiting ─────────────────────────────────────────────────────────────
-limiter = Limiter(
-    key_func=get_remote_address,
-    default_limits=["200 per day", "50 per hour"],
-    storage_uri="memory://",    # overridden by config in production
-)
+# Default limits come from RATELIMIT_DEFAULT in config.py. They are per IP
+# address, and a whole classroom often shares one school IP, so keep them roomy.
+limiter = Limiter(key_func=get_remote_address)
