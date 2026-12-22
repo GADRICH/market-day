@@ -64,7 +64,8 @@ def index():
     )
     bust_games = GameResult.query.filter_by(went_bust=True).count()
 
-    recent_logs = AuditLog.query.order_by(AuditLog.created_at.desc()).limit(20).all()
+    recent_logs = AuditLog.query.order_by(AuditLog.created_at.desc()).limit(12).all()
+    recent_games = GameResult.query.order_by(GameResult.created_at.desc()).limit(6).all()
 
     ctx = {
         "total_users": sum(user_counts.values()),
@@ -76,6 +77,7 @@ def index():
         "grade_counts": grade_counts,
         "bust_games": bust_games,
         "recent_logs": recent_logs,
+        "recent_games": recent_games,
     }
     return render_template("pages/admin/index.html", **ctx)
 

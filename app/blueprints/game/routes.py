@@ -70,7 +70,18 @@ def history():
         .order_by(GameResult.created_at.desc())
         .limit(50)
     ).scalars().all()
-    return render_template("pages/game/history.html", results=results)
+    met: list[str] = []
+    for r in results:
+        for c in r.concepts:
+            if c not in met:
+                met.append(c)
+    return render_template(
+        "pages/game/history.html",
+        results=results,
+        best=max(results, key=lambda g: g.final_cash) if results else None,
+        best_grade=min((r.grade for r in results), default=None),
+        met=met,
+    )
 
 
 @game_bp.route("/game/class")
@@ -106,7 +117,20 @@ def class_view():
             "concepts": concepts,
         })
     rows.sort(key=lambda r: (r["best"] is None, -(r["best"].final_cash if r["best"] else 0)))
-    return render_template("pages/game/class.html", rows=rows)
+
+    # How many students have met each idea, most-met first; never-met ideas last.
+    concept_counts = sorted(
+        ((cid, label, sum(1 for r in rows if cid in r["concepts"])) for cid, label in CONCEPT_LABELS.items()),
+        key=lambda t: -t[2],
+    )
+    played = [r for r in rows if r["games"]]
+    return render_template(
+        "pages/game/class.html",
+        rows=rows,
+        played_count=len(played),
+        game_count=sum(len(r["games"]) for r in rows),
+        concept_counts=concept_counts,
+    )
 
 
 # ── API ───────────────────────────────────────────────────────────────────────

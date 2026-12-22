@@ -7,19 +7,15 @@ name / avatar. Referenced by GET/POST /auth/profile. #} {% extends
   Your Profile
 {% endblock %}
 {% block content %}
-  {# ── Profile header ──────────────────────────────────────────────────── #}
-  <div class="biz-card mb-4">
-    <div class="flex items-center gap-4">
-      <div class="w-14 h-14 rounded-full bg-brand flex items-center justify-center flex-shrink-0">
-        <span class="text-lg font-semibold text-white">{{ current_user.display_name[0].upper() }}</span>
-      </div>
-      <div class="min-w-0 flex-1">
-        <p class="text-base font-semibold text-primary truncate">{{ current_user.display_name }}</p>
-        <p class="text-xs text-tertiary truncate">@{{ current_user.username }} · {{ current_user.email }}</p>
-      </div>
-      <span class="biz-badge biz-badge-info flex-shrink-0">{{ current_user.role.value | title }}</span>
+  {% set role_names = {'player': 'Student', 'teacher': 'Teacher', 'admin': 'Admin'} %}
+  <header class="mk-head">
+    <span class="mk-avatar {{ current_user.role.value }}" style="width: 64px; height: 64px; font-size: 30px; border: 2px solid var(--mk-ink); box-shadow: var(--mk-shadow)">{{ current_user.display_name[0].upper() }}</span>
+    <div class="mk-head-text">
+      <span class="mk-kicker">{{ role_names.get(current_user.role.value, current_user.role.value) }} · @{{ current_user.username }}</span>
+      <h2 class="mk-h1">{{ current_user.display_name }}</h2>
+      <p class="mk-lede">Change the name other players see, or set a new password.</p>
     </div>
-  </div>
+  </header>
   <div class="grid grid-cols-1 xl:grid-cols-[280px_1fr] gap-4">
     {# ── Left column: account summary ──────────────────────────────────── #}
     <div class="biz-card h-fit">

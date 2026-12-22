@@ -135,9 +135,7 @@ export function ShopperBar({ stats }) {
           const pct = (stats[s.key] / total) * 100;
           return (
             <div key={s.key} style={{ width: `${pct}%`, background: s.color }} title={`${s.label}: ${stats[s.key]}`}
-              onMouseEnter={() => setHover(s)} onMouseLeave={() => setHover(null)}>
-              {pct >= 12 ? stats[s.key] : ''}
-            </div>
+              onMouseEnter={() => setHover(s)} onMouseLeave={() => setHover(null)} />
           );
         })}
       </div>

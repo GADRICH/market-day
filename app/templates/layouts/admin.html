@@ -1,344 +1,76 @@
-{% extends "layouts/base.html" %}
-{% block body %}
-  <style>
-  .admin-sidebar {
-    position: fixed;
-    left: 0;
-    top: 0;
-    z-index: 40;
-    height: 100vh;
-    width: 16rem;
-    display: flex;
-    flex-direction: column;
-    background: linear-gradient(180deg, #13131f 0%, #1a1a2e 100%);
-    border-right: 1px solid #252540;
-  }
-  .admin-brand {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    padding: 1.5rem;
-    border-bottom: 1px solid #252540;
-  }
-  .admin-brand-icon {
-    width: 2.5rem;
-    height: 2.5rem;
-    border-radius: 0.5rem;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-weight: 700;
-    font-size: 1.125rem;
-    color: #f0f0f5;
-    background: linear-gradient(135deg, #3b82f6, #8b5cf6);
-  }
-  .admin-nav {
-    flex: 1;
-    overflow-y: auto;
-    padding: 1.5rem 0.75rem;
-  }
-  .admin-nav-section {
-    padding: 0.5rem 1rem;
-    font-size: 0.75rem;
-    font-weight: 700;
-    letter-spacing: 0.1em;
-    color: #5a5a70;
-    text-transform: uppercase;
-  }
-  .admin-nav-item {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    padding: 0.75rem 1rem;
-    border-radius: 0.5rem;
-    color: #9898b0;
-    font-size: 0.875rem;
-    font-weight: 500;
-    transition: all 200ms;
-    position: relative;
-    text-decoration: none;
-    cursor: pointer;
-  }
-  .admin-nav-item:hover {
-    background-color: #1e1e35;
-    color: #f0f0f5;
-  }
-  .admin-nav-item.active {
-    background-color: rgba(59, 130, 246, 0.15);
-    color: #f0f0f5;
-  }
-  .admin-nav-item.active::before {
-    content: "";
-    position: absolute;
-    left: 0;
-    top: 0;
-    height: 100%;
-    width: 0.25rem;
-    background-color: #3b82f6;
-    border-top-right-radius: 0.5rem;
-    border-bottom-right-radius: 0.5rem;
-  }
-  .admin-nav-icon {
-    width: 1.25rem;
-    height: 1.25rem;
-    flex-shrink: 0;
-  }
-  .admin-footer {
-    border-top: 1px solid #252540;
-    padding: 1rem;
-  }
-  .admin-logout {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    padding: 0.75rem 1rem;
-    border-radius: 0.5rem;
-    color: #f87171;
-    font-size: 0.875rem;
-    font-weight: 500;
-    transition: all 200ms;
-    text-decoration: none;
-    cursor: pointer;
-  }
-  .admin-logout:hover {
-    background-color: rgba(239, 68, 68, 0.1);
-  }
-  .admin-topbar {
-    position: fixed;
-    top: 0;
-    right: 0;
-    left: 16rem;
-    z-index: 30;
-    background-color: #13131f;
-    border-bottom: 1px solid #252540;
-    padding: 1rem 2rem;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
-  .admin-main {
-    margin-left: 16rem;
-    margin-top: 5rem;
-    min-height: 100vh;
-    background: #0f0f1e;
-  }
-  .admin-content {
-    padding: 2rem;
-    max-width: 80rem;
-    margin: 0 auto;
-  }
-  .admin-user-badge {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    padding: 0.5rem 1rem;
-    border-radius: 0.5rem;
-    background-color: #1a1a2e;
-    border: 1px solid #252540;
-  }
-  /* Shell: the column must be allowed to shrink (min-width: 0) or wide
-     tables push the whole page wider than the screen. */
-  .admin-shell { display: flex; min-height: 100vh; background-color: #0f0f1e; }
-  .admin-column { display: flex; flex-direction: column; flex: 1; min-width: 0; }
-  .admin-title { font-size: 1.875rem; font-weight: 700; color: #f0f0f5; margin: 0; }
-  .admin-mobile-brand, .admin-mobile-logout, .admin-mobilenav { display: none; }
-  .admin-page-title { font-size: 1.875rem; line-height: 2.25rem; font-weight: 700; color: #f0f0f5; margin: 0; }
-  .admin-page-sub { color: #9898b0; margin-top: 0.5rem; }
-  .admin-back {
-    display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem 1rem; border-radius: 0.5rem;
-    color: #9898b0; font-size: 0.875rem; font-weight: 500; text-decoration: none;
-  }
-  .admin-back:hover { background-color: #1e1e35; color: #f0f0f5; }
+{#
+  templates/layouts/admin.html
 
-  /* ── Phones and small tablets ─────────────────────────────────────────── */
-  @media (max-width: 768px) {
-    .admin-sidebar { display: none; }
-    .admin-topbar {
-      position: sticky; left: 0; padding: 0.5rem 1rem; padding-top: calc(0.5rem + env(safe-area-inset-top));
-      flex-wrap: wrap; gap: 0.5rem;
-    }
-    .admin-title, .admin-user-badge { display: none; }
-    .admin-mobile-brand {
-      display: flex; align-items: center; gap: 0.5rem; color: #f0f0f5; font-weight: 700;
-      font-size: 0.95rem; text-decoration: none;
-    }
-    .admin-mobile-brand .admin-brand-icon { width: 2rem; height: 2rem; font-size: 0.95rem; }
-    .admin-mobile-logout {
-      display: inline-flex; align-items: center; justify-content: center; width: 2.75rem; height: 2.75rem;
-      border-radius: 0.5rem; color: #f87171;
-    }
-    .admin-mobilenav {
-      display: flex; gap: 0.5rem; overflow-x: auto; width: 100%; padding: 0.25rem 0 0.25rem;
-      scrollbar-width: none; -webkit-overflow-scrolling: touch;
-    }
-    .admin-mobilenav::-webkit-scrollbar { display: none; }
-    .admin-mobilenav a {
-      flex-shrink: 0; display: inline-flex; align-items: center; min-height: 2.5rem; padding: 0 0.9rem;
-      border-radius: 999px; border: 1px solid #252540; background: #1a1a2e; color: #9898b0;
-      font-size: 0.85rem; font-weight: 600; text-decoration: none; white-space: nowrap;
-    }
-    .admin-mobilenav a.active { background: rgba(59, 130, 246, 0.2); border-color: #3b82f6; color: #f0f0f5; }
-    .admin-main { margin-left: 0; margin-top: 0; }
-    .admin-content { padding: 1rem; }
-    .admin-page-title { font-size: 1.5rem; line-height: 2rem; }
-  }
-  </style>
-  <div class="admin-shell">
-    <!-- Sidebar -->
-    <aside class="admin-sidebar">
-      <div class="admin-brand">
-        <div class="admin-brand-icon">M</div>
-        <div>
-          <p style="color: #f0f0f5;
-                    font-weight: 700;
-                    font-size: 0.875rem;
-                    line-height: 1;
-                    margin: 0">{{ app_name }}</p>
-          <p style="color: #5a5a70;
-                    font-size: 0.75rem;
-                    margin-top: 0.125rem;
-                    margin: 0.125rem 0 0 0">Admin Portal</p>
-        </div>
-      </div>
-      <nav class="admin-nav">
-        <span class="admin-nav-section">Overview</span>
-        <a href="{{ url_for('admin.index') }}"
-           class="admin-nav-item {% if request.endpoint == 'admin.index' %}active{% endif %}">
-          <svg class="admin-nav-icon"
-               fill="none"
-               stroke="currentColor"
-               viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
-          </svg>
-          <span>Dashboard</span>
-        </a>
-        <span class="admin-nav-section" style="margin-top: 1rem">Management</span>
-        <a href="{{ url_for('admin.users') }}"
-           class="admin-nav-item {% if request.endpoint == 'admin.users' %}active{% endif %}">
-          <svg class="admin-nav-icon"
-               fill="none"
-               stroke="currentColor"
-               viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 12H9m6 0a9 9 0 11-18 0 9 9 0 0118 0z" />
-          </svg>
-          <span>Users</span>
-        </a>
-        <a href="{{ url_for('admin.admin_login') }}"
-           class="admin-nav-item {% if request.endpoint == 'admin.admin_login' %}active{% endif %}">
-          <svg class="admin-nav-icon"
-               fill="none"
-               stroke="currentColor"
-               viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
-          </svg>
-          <span>Login as User</span>
-        </a>
-        <a href="{{ url_for('admin.games') }}"
-           class="admin-nav-item {% if request.endpoint == 'admin.games' %}active{% endif %}">
-          <svg class="admin-nav-icon"
-               fill="none"
-               stroke="currentColor"
-               viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4 0h1m-1-4h1" />
-          </svg>
-          <span>Games</span>
-        </a>
-        <a href="{{ url_for('admin.announcements') }}"
-           class="admin-nav-item {% if request.endpoint == 'admin.announcements' %}active{% endif %}">
-          <svg class="admin-nav-icon"
-               fill="none"
-               stroke="currentColor"
-               viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5a3 3 0 116 0 3 3 0 01-6 0zM14 7a6 6 0 11-12 0 6 6 0 0112 0z" />
-          </svg>
-          <span>Announcements</span>
-        </a>
-      </nav>
-      <div class="admin-footer">
-        <a href="{{ url_for('game.play') }}" class="admin-back">
-          <svg class="admin-nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-          </svg>
-          <span>Back to Market Day</span>
-        </a>
-        <a href="{{ url_for('auth.logout') }}" class="admin-logout">
-          <svg class="admin-nav-icon"
-               fill="none"
-               stroke="currentColor"
-               viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
-          </svg>
-          <span>Logout</span>
-        </a>
-      </div>
-    </aside>
-    <!-- Main Content -->
-    <div class="admin-column">
-      <!-- Top Bar -->
-      <header class="admin-topbar">
-        <a href="{{ url_for('admin.index') }}" class="admin-mobile-brand">
-          <span class="admin-brand-icon">M</span>Market Day Admin
-        </a>
-        <h1 class="admin-title">
-          {% block admin_title %}{% endblock %}
-        </h1>
-        <div class="admin-user-badge">
-          <div style="display: flex; align-items: center; gap: 0.5rem; flex: 1">
-            <div style="width: 2.25rem;
-                        height: 2.25rem;
-                        border-radius: 9999px;
-                        display: flex;
-                        align-items: center;
-                        justify-content: center;
-                        font-size: 0.875rem;
-                        font-weight: 700;
-                        color: #f0f0f5;
-                        background: linear-gradient(135deg, #3b82f6, #8b5cf6)">
-              {{ (current_user.display_name or current_user.username or '?')[0].upper() }}
-            </div>
-            <div>
-              <p style="font-size: 0.875rem;
-                        font-weight: 600;
-                        color: #f0f0f5;
-                        margin: 0">{{ current_user.display_name or current_user.username }}</p>
-              <p style="font-size: 0.75rem; color: #5a5a70; margin: 0">Admin Account</p>
-            </div>
-          </div>
-          <span style="margin-left: 1rem;
-                       display: inline-flex;
-                       align-items: center;
-                       gap: 0.375rem;
-                       padding: 0.25rem 0.75rem;
-                       border-radius: 9999px;
-                       font-size: 0.75rem;
-                       font-weight: 700;
-                       background-color: rgba(239, 68, 68, 0.15);
-                       color: #f87171"><span style="width: 0.5rem;
-             height: 0.5rem;
-             border-radius: 50%;
-             background-color: currentColor"></span>
-        ADMIN</span>
-      </div>
-      <a href="{{ url_for('auth.logout') }}" class="admin-mobile-logout" aria-label="Log out" title="Log out">
-        <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
-        </svg>
+  The back office: same shell as the student pages (static/css/market.css)
+  in palm green instead of indigo, so it's always clear where you are.
+
+  Blocks: title, admin_title (top bar heading), admin_content.
+#}
+{% extends "layouts/base.html" %}
+{% from "components/icons.html" import icon %}
+{% set ep = request.endpoint %}
+{% set admin_pages = [
+  ('admin.index', 'Overview', 'chart'),
+  ('admin.users', 'People', 'class'),
+  ('admin.games', 'Games', 'receipt'),
+  ('admin.announcements', 'Announcements', 'megaphone'),
+] %}
+{% block body_class %}mk mk-admin{% endblock %}
+{% block head %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/market.css') }}" />
+{% endblock %}
+{% block body %}
+<div class="mk-shell">
+  <aside class="mk-side" aria-label="Sidebar">
+    <div class="mk-side-awning" aria-hidden="true"></div>
+    <div class="mk-side-brand">
+      <a href="{{ url_for('admin.index') }}" class="mk-wordmark">
+        <img src="{{ url_for('static', filename='img/favicon.svg') }}" class="mk-logo" alt="" />Market <b>Day</b>
       </a>
-      {# Phones: admin pages as a sideways-scrolling row of tabs #}
-      <nav class="admin-mobilenav" aria-label="Admin pages">
-        {% for endpoint, label in [('admin.index', 'Dashboard'), ('admin.users', 'Users'), ('admin.games', 'Games'), ('admin.announcements', 'Announcements'), ('admin.admin_login', 'Login as user')] %}
-        <a href="{{ url_for(endpoint) }}" class="{{ 'active' if request.endpoint == endpoint }}"
-           {{ 'aria-current="page"'|safe if request.endpoint == endpoint }}>{{ label }}</a>
-        {% endfor %}
-        <a href="{{ url_for('game.play') }}">← Back to the game</a>
-      </nav>
+    </div>
+    <div class="mk-trader">
+      <span class="mk-avatar">{{ (current_user.display_name or current_user.username or '?')[0] | upper }}</span>
+      <span style="min-width: 0">
+        <span class="mk-trader-name" style="display: block">{{ current_user.display_name or current_user.username }}</span>
+        <span class="mk-trader-role">Back office</span>
+      </span>
+    </div>
+    <nav class="mk-nav" aria-label="Back office">
+      {% for endpoint, label, ic in admin_pages %}
+      <a href="{{ url_for(endpoint) }}" class="{{ 'on' if ep == endpoint }}" {{ 'aria-current="page"'|safe if ep == endpoint }}>{{ icon(ic) }}{{ label }}</a>
+      {% endfor %}
+      <span class="mk-nav-label">Tools</span>
+      <a href="{{ url_for('admin.admin_login') }}" class="{{ 'on' if ep == 'admin.admin_login' }}" {{ 'aria-current="page"'|safe if ep == 'admin.admin_login' }}>{{ icon('enter') }}Log in as someone</a>
+    </nav>
+    <div class="mk-side-foot">
+      <a href="{{ url_for('game.play') }}">{{ icon('back') }}Back to the market</a>
+      <a href="{{ url_for('auth.logout') }}">{{ icon('logout') }}Log out</a>
+    </div>
+  </aside>
+
+  <div class="mk-main">
+    <header class="mk-top">
+      <a href="{{ url_for('admin.index') }}" class="mk-wordmark" aria-label="Back office home">
+        <img src="{{ url_for('static', filename='img/favicon.svg') }}" class="mk-logo" alt="" />Market <b>Day</b> <small>Office</small>
+      </a>
+      <h1 class="mk-top-title">{% block admin_title %}Back office{% endblock %}</h1>
+      <div class="mk-top-actions">
+        <a href="{{ url_for('auth.logout') }}" class="mk-iconbtn mk-phone-only" aria-label="Log out" title="Log out">{{ icon('logout') }}</a>
+      </div>
     </header>
-    <!-- Content Area -->
-    <main class="admin-main">
-      <div class="admin-content">
+
+    <main class="mk-content" role="main" id="main-content">
+      <div class="mk-content-inner">
         {% block admin_content %}{% endblock %}
       </div>
     </main>
+
+    <nav class="mk-tabbar" aria-label="Back office">
+      {% for endpoint, label, ic in admin_pages %}
+      <a href="{{ url_for(endpoint) }}" class="mk-tab {{ 'mk-tab--on' if ep == endpoint }}" {{ 'aria-current="page"'|safe if ep == endpoint }}>{{ icon(ic) }}{{ 'Notices' if endpoint == 'admin.announcements' else label }}</a>
+      {% endfor %}
+      <a href="{{ url_for('game.play') }}" class="mk-tab">{{ icon('stall') }}Market</a>
+    </nav>
   </div>
 </div>
 {% endblock %}

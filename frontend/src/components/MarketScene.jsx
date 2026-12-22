@@ -31,7 +31,7 @@ export default function MarketScene({ report, product, onDone }) {
 
   const stalls = useMemo(() => {
     const list = [
-      { id: 'you', name: 'You', emoji: product.emoji, price: report.price, stock: report.stockStart, color: '#ffb627' },
+      { id: 'you', name: 'You', emoji: product.emoji, price: report.price, stock: report.stockStart, color: '#f2b01e' },
       ...report.rivals.map((r) => ({ id: r.id, name: r.name, emoji: r.emoji, price: r.price, stock: r.stock, color: r.color })),
     ];
     if (!narrow) {

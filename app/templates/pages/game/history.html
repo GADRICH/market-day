@@ -1,54 +1,74 @@
+{# A student's finished games: their record, the ideas they've met, one receipt per game. #}
 {% extends "layouts/dashboard.html" %}
+{% from "components/icons.html" import icon %}
 {% block title %}My games{% endblock %}
 {% block page_title %}My games{% endblock %}
-{% block topbar_actions %}
-<a href="{{ url_for('game.play') }}" class="biz-btn biz-btn-primary biz-btn-sm">Play Market Day</a>
-{% endblock %}
 {% block content %}
-{% if results %}
-{# Phones: one card per game #}
-<div class="biz-cardlist biz-narrow-only">
-  {% for r in results %}
-  <div class="biz-rowcard">
-    <div class="biz-rowcard-title">{{ product_labels.get(r.product, r.product) }} · {{ r.final_cash | naira }}</div>
-    <div class="biz-rowcard-grade" aria-label="Grade {{ r.grade }}">{{ r.grade }}</div>
-    <div class="biz-rowcard-meta">
-      <span class="{{ 'text-profit' if r.profit >= 0 else 'text-loss' }}">{{ '+' if r.profit >= 0 }}{{ r.profit | naira }}</span>
-      · {{ r.days_played }} days{% if r.went_bust %} · <span class="text-loss">went bust</span>{% endif %}
-      · {{ r.created_at.strftime('%d %b') }}
-    </div>
-    <div class="biz-rowcard-foot">Ideas met: {{ r.concepts | concept_names or '—' }}</div>
+<header class="mk-head">
+  <div class="mk-head-text">
+    <span class="mk-kicker">Your market record</span>
+    <h2 class="mk-h1">{% if results %}{{ results | length }} market{{ 's' if results | length != 1 }} traded{% else %}No markets yet{% endif %}</h2>
+    <p class="mk-lede">Every game you finish lands here as a receipt. Beat your best cash, and collect every economics idea along the way.</p>
   </div>
+  {% if results %}<a href="{{ url_for('game.play') }}" class="mk-btn mk-btn-go">{{ icon('stall') }}Play again</a>{% endif %}
+</header>
+
+{% if results %}
+<dl class="mk-ledger">
+  <div><dt>Best cash</dt><dd class="num">{{ best.final_cash | naira }}</dd><span class="note">{{ product_labels.get(best.product, best.product) }}, {{ best.created_at.strftime('%d %b') }}</span></div>
+  <div><dt>Best grade</dt><dd><span class="mk-grade g-{{ best_grade }}" style="font-size: 22px">{{ best_grade }}</span></dd></div>
+  {% set bust = results | selectattr('went_bust') | list | length %}
+  <div><dt>Games finished</dt><dd class="num">{{ results | length }}</dd><span class="note">{% if bust %}{{ bust }} ended in going bust{% else %}None went bust{% endif %}</span></div>
+  <div><dt>Ideas found</dt><dd class="num">{{ met | length }}<span class="mk-faint" style="font-size: 0.6em"> / {{ concept_labels | length }}</span></dd></div>
+</dl>
+
+<section class="mk-panel" aria-labelledby="ideas-h">
+  <div class="mk-panel-head">
+    <div>
+      <h3 class="mk-h2" id="ideas-h">Ideas you've met</h3>
+      <p class="mk-sub">Each one gets stamped the first time it happens at your stall.{% if met | length < concept_labels | length %} Try a different product or a bolder price to find the rest.{% endif %}</p>
+    </div>
+  </div>
+  <div class="mk-panel-body">
+    <ul class="mk-stamps" role="list">
+      {% for cid, label in concept_labels.items() %}
+      <li class="mk-stamp {{ 'got' if cid in met }}">{% if cid in met %}{{ label }}{% else %}<span><span class="mk-sr">Not found yet: </span>{{ label }}</span>{% endif %}</li>
+      {% endfor %}
+    </ul>
+  </div>
+</section>
+
+<h3 class="mk-h2 mk-mt" style="margin-bottom: 14px">Receipts</h3>
+<div class="mk-receipts">
+  {% for r in results %}
+  <article class="mk-receipt-wrap">
+    <div class="mk-receipt">
+      <div class="mk-receipt-top">
+        <div>
+          <div class="mk-receipt-what">{{ product_labels.get(r.product, r.product) }}</div>
+          <div class="mk-receipt-when">{{ r.created_at.strftime('%a %d %b, %H:%M') }}</div>
+        </div>
+        <span class="mk-grade g-{{ r.grade }}" aria-label="Grade {{ r.grade }}">{{ r.grade }}</span>
+      </div>
+      <dl class="mk-receipt-lines">
+        <div class="mk-receipt-line"><dt>Started with</dt><dd>{{ r.start_cash | naira }}</dd></div>
+        <div class="mk-receipt-line"><dt>Days traded</dt><dd>{{ r.days_played }}{% if r.went_bust %} <span class="mk-chip bad" style="margin-left: 4px">went bust</span>{% endif %}</dd></div>
+        <div class="mk-receipt-line"><dt>Profit</dt><dd class="{{ 'mk-up' if r.profit >= 0 else 'mk-down' }}">{{ '+' if r.profit >= 0 else '−' }}{{ (r.profit | abs) | naira }}</dd></div>
+        <div class="mk-receipt-line mk-receipt-total"><dt>Cash at the end</dt><dd>{{ r.final_cash | naira }}</dd></div>
+      </dl>
+      {% if r.concepts %}<p class="mk-receipt-ideas"><strong>Ideas:</strong> {{ r.concepts | concept_names }}</p>{% endif %}
+    </div>
+  </article>
   {% endfor %}
 </div>
-<div class="biz-card biz-wide-only">
-  <div class="biz-table-wrap">
-    <table class="biz-table">
-      <thead>
-        <tr><th>Played</th><th>Sold</th><th>Days</th><th class="text-right">Final cash</th><th class="text-right">Profit</th><th>Grade</th><th>Ideas met</th></tr>
-      </thead>
-      <tbody>
-        {% for r in results %}
-        <tr>
-          <td>{{ r.created_at.strftime('%d %b, %H:%M') }}</td>
-          <td>{{ product_labels.get(r.product, r.product) }}</td>
-          <td>{{ r.days_played }}{% if r.went_bust %} <span class="biz-badge biz-badge-loss">bust</span>{% endif %}</td>
-          <td class="text-right font-mono">{{ r.final_cash | naira }}</td>
-          <td class="text-right font-mono {{ 'text-profit' if r.profit >= 0 else 'text-loss' }}">{{ '+' if r.profit >= 0 }}{{ r.profit | naira }}</td>
-          <td><strong>{{ r.grade }}</strong></td>
-          <td class="text-xs">{{ r.concepts | concept_names }}</td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </div>
-</div>
 {% else %}
-<div class="biz-card text-center py-10">
-  <p class="text-4xl mb-3">🏪</p>
-  <p class="font-semibold">You haven't finished a game yet.</p>
-  <p class="text-sm mt-1" style="color: var(--text-secondary)">Run a market stall for 12 days and your results will appear here.</p>
-  <a href="{{ url_for('game.play') }}" class="biz-btn biz-btn-primary mt-4 inline-block">Play Market Day</a>
+<div class="mk-panel">
+  <div class="mk-empty">
+    <div class="mk-empty-art" aria-hidden="true">🧾</div>
+    <h2>Your receipts will show up here</h2>
+    <p>Run a stall for 12 market days. When the last day closes, your result is saved here and you can try to beat it.</p>
+    <a href="{{ url_for('game.play') }}" class="mk-btn mk-btn-go">Open my stall</a>
+  </div>
 </div>
 {% endif %}
 {% endblock %}

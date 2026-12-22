@@ -1,0 +1,23 @@
+{#
+  components/icons.html — Market Day's small line icons (24px grid, 2px stroke).
+  Usage: {% from "components/icons.html" import icon %} … {{ icon('stall') }}
+#}
+{% set _paths = {
+  'stall': 'M3 9l1.5-5h15L21 9M3 9a3 3 0 006 0 3 3 0 006 0 3 3 0 006 0M5 12v8h14v-8M10 20v-5h4v5',
+  'ledger': 'M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3zM5 17a3 3 0 013-3h11M9 8h6',
+  'class': 'M9 11a3 3 0 100-6 3 3 0 000 6zM3 20a6 6 0 0112 0M16 5.3a3 3 0 010 5.4M18 14.5a5 5 0 013 5.5',
+  'office': 'M4 10h16v10H4zM7 10V5h10v5M8 14h2M14 14h2M8 17h8',
+  'person': 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0',
+  'bell': 'M6 16v-5a6 6 0 1112 0v5l1.5 2h-15zM10 21h4',
+  'logout': 'M9 4H6a2 2 0 00-2 2v12a2 2 0 002 2h3M14 8l4 4-4 4M18 12H9',
+  'back': 'M19 12H5M11 6l-6 6 6 6',
+  'chart': 'M4 20V11M10 20V5M16 20v-7M3 20h18',
+  'receipt': 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',
+  'megaphone': 'M3 11v3a1 1 0 001 1h2l5 4V6L6 10H4a1 1 0 00-1 1zM15 9a4 4 0 010 6M18 6a8 8 0 010 12',
+  'search': 'M11 18a7 7 0 100-14 7 7 0 000 14zM20 20l-4-4',
+  'enter': 'M15 4h3a2 2 0 012 2v12a2 2 0 01-2 2h-3M10 8l4 4-4 4M14 12H4',
+  'plus': 'M12 5v14M5 12h14',
+} %}
+{% macro icon(name) -%}
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="{{ _paths[name] }}"/></svg>
+{%- endmacro %}

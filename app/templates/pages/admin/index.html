@@ -1,418 +1,124 @@
-{% extends "layouts/admin.html" %} {% block title %}Admin Dashboard{% endblock
-%} {% block admin_title %}Dashboard{% endblock %} {% block admin_content %}
+{# Back office overview: who's signed up, how games are going, what happened lately. #}
+{% extends "layouts/admin.html" %}
+{% from "components/icons.html" import icon %}
+{% block title %}Back office{% endblock %}
+{% block admin_title %}Overview{% endblock %}
 
-<style>
-  .kpi-card {
-    position: relative;
-    overflow: hidden;
-    border-radius: 0.75rem;
-    border: 1px solid #e5e7eb;
-    background-color: white;
-    padding: 1.5rem;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
-    transition: all 300ms;
-  }
-  .kpi-card:hover {
-    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-    border-color: #d1d5db;
-  }
-  .kpi-card.accent-brand {
-    --accent: #3b82f6;
-    --accent-bg: #dbeafe;
-  }
-  .kpi-card.accent-profit {
-    --accent: #10b981;
-    --accent-bg: #d1fae5;
-  }
-  .kpi-card.accent-info {
-    --accent: #f59e0b;
-    --accent-bg: #fef3c7;
-  }
-  .kpi-card.accent-loss {
-    --accent: #ef4444;
-    --accent-bg: #fee2e2;
-  }
-  .kpi-card::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    left: 0;
-    height: 0.25rem;
-    width: 100%;
-    background: linear-gradient(90deg, var(--accent), transparent);
-  }
-  .kpi-icon {
-    display: flex;
-    height: 3rem;
-    width: 3rem;
-    align-items: center;
-    justify-content: center;
-    border-radius: 0.5rem;
-    background: var(--accent-bg);
-    color: var(--accent);
-  }
-  .kpi-value {
-    font-size: 2.25rem;
-    font-weight: 700;
-    color: #111827;
-  }
-  .kpi-label {
-    font-size: 0.875rem;
-    font-weight: 500;
-    color: #4b5563;
-  }
-  .kpi-change {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.25rem;
-    border-radius: 9999px;
-    padding: 0.75rem;
-    font-size: 0.75rem;
-    font-weight: 600;
-  }
-  .kpi-change.positive {
-    background-color: #d1fae5;
-    color: #047857;
-  }
-  .kpi-change.negative {
-    background-color: #fee2e2;
-    color: #dc2626;
-  }
-  .activity-feed {
-    border-top: 1px solid #f3f4f6;
-    border-bottom: 1px solid #f3f4f6;
-  }
-  .activity-item {
-    display: flex;
-    align-items: flex-start;
-    gap: 1rem;
-    padding: 1rem 1.5rem;
-    transition: background-color 300ms;
-  }
-  .activity-item:hover {
-    background-color: #f9fafb;
-  }
-  .activity-avatar {
-    display: flex;
-    height: 2.5rem;
-    width: 2.5rem;
-    flex-shrink: 0;
-    align-items: center;
-    justify-content: center;
-    border-radius: 0.5rem;
-    font-size: 0.875rem;
-    font-weight: 600;
-    color: white;
-    background: linear-gradient(135deg, #3b82f6, #7c3aed);
-  }
-  .activity-content {
-    flex: 1;
-    min-width: 0;
-  }
-  .activity-time {
-    font-size: 0.75rem;
-    color: #9ca3af;
-  }
-</style>
+{% macro what(log) -%}
+  {%- set p = log.payload or {} -%}
+  {%- set kind = p.get('action') or p.get('event') -%}
+  {%- if log.action.value == 'user_login' -%}Logged in
+  {%- elif kind == 'announcement' -%}Sent “{{ p.get('title') }}” to {{ p.get('recipient_count') }} {{ 'person' if p.get('recipient_count') == 1 else 'people' }}
+  {%- elif kind == 'impersonate_start' -%}Viewed the site as {{ p.get('target_username') }}
+  {%- elif kind == 'admin_login_as' -%}Logged in as {{ p.get('target_username') }}
+  {%- elif kind == 'reset_password' -%}Reset the password for {{ p.get('target_username') }}
+  {%- elif kind == 'disable_account' -%}Disabled an account
+  {%- else -%}{{ log.action.value.replace('_', ' ') | capitalize }}
+  {%- endif -%}
+{%- endmacro %}
 
-<!-- Header Section -->
-<div class="mb-8">
-  <div
-    class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
-  >
-    <div>
-      <h1 class="admin-page-title">Dashboard</h1>
-      <p class="admin-page-sub">Real-time platform metrics and activity</p>
-    </div>
-    <div class="flex items-center gap-2 text-sm admin-page-sub">
-      <svg
-        class="w-4 h-4"
-        fill="none"
-        stroke="currentColor"
-        viewBox="0 0 24 24"
-      >
-        <path
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          stroke-width="2"
-          d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
-        />
-      </svg>
-      <span>Last updated: <span class="font-medium">just now</span></span>
-    </div>
+{% block admin_content %}
+<header class="mk-head">
+  <div class="mk-head-text">
+    <span class="mk-kicker">Back office</span>
+    <h2 class="mk-h1">{{ total_users }} {{ 'person' if total_users == 1 else 'people' }}, {{ total_games }} game{{ 's' if total_games != 1 }} played</h2>
+    <p class="mk-lede">Who has signed up, how their games are going, and what's happened on the site lately.</p>
   </div>
-</div>
-
-<!-- KPI Grid -->
-<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-  <!-- Users Card -->
-  <div class="kpi-card accent-brand">
-    <div class="flex items-start justify-between mb-4">
-      <div>
-        <p class="kpi-label">Total Users</p>
-        <p class="kpi-value mt-2">{{ total_users }}</p>
-      </div>
-      <div class="kpi-icon">
-        <svg
-          class="w-6 h-6"
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
-        >
-          <path
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="2"
-            d="M12 4.354a4 4 0 110 5.292M15 12H9m6 0a9 9 0 11-18 0 9 9 0 0118 0z"
-          />
-        </svg>
-      </div>
-    </div>
-    <div class="flex gap-2 flex-wrap">
-      <span
-        class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-700"
-      >
-        {{ player_count }} Players
-      </span>
-      <span
-        class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-cyan-100 text-cyan-700"
-      >
-        {{ teacher_count }} Teachers
-      </span>
-      <span
-        class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-purple-100 text-purple-700"
-      >
-        {{ admin_count }} Admins
-      </span>
-    </div>
+  <div class="mk-gap-row">
+    <a href="{{ url_for('admin.announcements') }}" class="mk-btn mk-btn-go">{{ icon('megaphone') }}Post a notice</a>
   </div>
+</header>
 
-  <!-- Games Card -->
-  <div class="kpi-card accent-profit">
-    <div class="flex items-start justify-between mb-4">
-      <div>
-        <p class="kpi-label">Games Played</p>
-        <p class="kpi-value mt-2">{{ total_games }}</p>
-      </div>
-      <div class="kpi-icon" style="font-size: 22px">🏪</div>
-    </div>
-    <div class="flex gap-2 flex-wrap">
-      <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-green-100 text-green-700">
-        {{ players_who_played }} students played
-      </span>
-      <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-orange-100 text-orange-700">
-        {{ bust_games }} went bust
-      </span>
-    </div>
-  </div>
+<dl class="mk-ledger">
+  <div><dt>People</dt><dd class="num">{{ total_users }}</dd><span class="note">{{ player_count }} student{{ 's' if player_count != 1 }} · {{ teacher_count }} teacher{{ 's' if teacher_count != 1 }} · {{ admin_count }} admin{{ 's' if admin_count != 1 }}</span></div>
+  <div><dt>Students playing</dt><dd class="num">{{ players_who_played }}<span class="mk-faint" style="font-size: 0.6em"> / {{ player_count }}</span></dd><span class="note">have finished at least one game</span></div>
+  <div><dt>Games finished</dt><dd class="num">{{ total_games }}</dd></div>
+  <div><dt>Went bust</dt><dd class="num">{{ bust_games }}</dd><span class="note">{% if total_games %}{{ (100 * bust_games / total_games) | round | int }}% of games{% else %}no games yet{% endif %}</span></div>
+</dl>
 
-  <!-- Grades Card -->
-  <div class="kpi-card accent-info">
-    <div class="flex items-start justify-between mb-4">
-      <div>
-        <p class="kpi-label">Grades</p>
-        <p class="kpi-value mt-2">{{ grade_counts.get('A', 0) }} <span class="text-sm font-medium text-gray-500">A grades</span></p>
-      </div>
-      <div class="kpi-icon" style="font-size: 22px">🎓</div>
-    </div>
-    <div class="flex gap-2 flex-wrap">
-      {% for g in ['A', 'B', 'C', 'D', 'E', 'F'] %}
-      <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-700">
-        {{ g }}: {{ grade_counts.get(g, 0) }}
-      </span>
-      {% endfor %}
-    </div>
-  </div>
-</div>
-
-<!-- Two Column Section -->
-<div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-  <!-- Activity Feed (2/3 width) -->
-  <div class="lg:col-span-2">
-    <div class="bg-white rounded-xl shadow-sm border border-gray-200">
-      <div
-        class="px-6 py-5 border-b border-gray-100 flex items-center justify-between"
-      >
+<div class="mk-grid mk-grid-main">
+  <div class="mk-stack">
+    <section class="mk-panel" aria-labelledby="grades-h">
+      <div class="mk-panel-head">
         <div>
-          <h2 class="text-lg font-bold text-gray-900">Recent Activity</h2>
-          <p class="text-sm text-gray-600 mt-1">
-            Latest platform events and actions
-          </p>
+          <h3 class="mk-h2" id="grades-h">Grades so far</h3>
+          <p class="mk-sub">Every finished game, by the grade it earned.</p>
         </div>
-        <span
-          class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-gray-100 text-gray-700"
-        >
-          <span class="w-2 h-2 rounded-full bg-green-500"></span>
-          Live
-        </span>
       </div>
+      <div class="mk-panel-body">
+        {% set gmax = (grade_counts.values() | max) if grade_counts else 0 %}
+        <div class="mk-cols" role="img" aria-label="{% for g in ['A','B','C','D','E','F'] %}{{ g }}: {{ grade_counts.get(g, 0) }}{{ ', ' if not loop.last }}{% endfor %}">
+          {% for g in ['A', 'B', 'C', 'D', 'E', 'F'] %}
+          {% set c = grade_counts.get(g, 0) %}
+          <div class="mk-col">
+            <span class="mk-col-n">{{ c }}</span>
+            <span class="mk-col-bar {{ 'low' if g in ['E', 'F'] else 'mid' if g in ['C', 'D'] }}" style="height: {{ (100 * c / gmax) | round(1) if gmax else 0 }}%"></span>
+            <span class="mk-col-label">{{ g }}</span>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </section>
 
-      <div class="divide-y divide-gray-100">
-        {% if recent_logs %} {% for log in recent_logs %}
-        <div
-          class="px-6 py-4 hover:bg-gray-50 transition-colors flex items-start gap-4"
-        >
-          <div class="flex-shrink-0">
-            <div
-              class="flex h-10 w-10 items-center justify-center rounded-lg bg-gradient-to-br from-blue-500 to-purple-500 text-white font-semibold text-sm"
-            >
-              {{ (log.user.username or 'S')[0].upper() if log.user else 'S' }}
-            </div>
-          </div>
-          <div class="flex-1 min-w-0">
-            <div class="flex items-center gap-2 flex-wrap">
-              <p class="text-sm font-medium text-gray-900">
-                {{ log.user.username if log.user else "System" }}
-              </p>
-              <span
-                class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-100 text-blue-700"
-              >
-                {{ log.action.value.replace('_', ' ').title() }}
-              </span>
-            </div>
-            <div class="mt-2 flex items-center gap-4 text-xs text-gray-600">
-              <span>{{ log.created_at.strftime("%b %d, %H:%M %p") }}</span>
-              {% if log.business_id %}
-              <span class="flex items-center gap-1">
-                <svg
-                  class="w-3 h-3"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="2"
-                    d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4 0h1m-1-4h1"
-                  />
-                </svg>
-                Business #{{ log.business_id }}
-              </span>
-              {% endif %} {% if log.month_number %}
-              <span class="flex items-center gap-1">
-                <svg
-                  class="w-3 h-3"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="2"
-                    d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
-                  />
-                </svg>
-                Month {{ log.month_number }}
-              </span>
-              {% endif %}
-            </div>
-          </div>
-        </div>
-        {% endfor %} {% else %}
-        <div class="px-6 py-12 text-center">
-          <svg
-            class="mx-auto h-12 w-12 text-gray-400"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"
-            />
-          </svg>
-          <p class="mt-4 text-sm font-medium text-gray-900">No activity yet</p>
-          <p class="mt-2 text-sm text-gray-600">
-            Audit log entries will appear here as users take actions.
-          </p>
-        </div>
-        {% endif %}
+    <section class="mk-panel" aria-labelledby="latest-h">
+      <div class="mk-panel-head">
+        <h3 class="mk-h2" id="latest-h">Latest games</h3>
+        <a href="{{ url_for('admin.games') }}" class="mk-btn mk-btn-sm">All games</a>
       </div>
-    </div>
+      {% if recent_games %}
+      <ul class="mk-rows" role="list">
+        {% for r in recent_games %}
+        {% set name = r.user.display_name or r.user.username %}
+        <li class="mk-row">
+          <span class="mk-avatar sm">{{ name[0] | upper }}</span>
+          <span class="mk-row-main">
+            <span class="mk-row-title" style="display: block">{{ name }}</span>
+            <span class="mk-row-meta"><span>{{ product_labels.get(r.product, r.product) }}</span><span>{{ r.created_at.strftime('%d %b, %H:%M') }}</span></span>
+          </span>
+          <span class="mk-row-side">
+            <strong class="num">{{ r.final_cash | naira }}</strong>
+            <span class="mk-grade g-{{ r.grade }}" aria-label="Grade {{ r.grade }}">{{ r.grade }}</span>
+          </span>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <div class="mk-empty"><h2>No games yet</h2><p>Finished games will appear here as students play.</p></div>
+      {% endif %}
+    </section>
   </div>
 
-  <!-- Quick Stats Sidebar -->
-  <div class="space-y-6">
-    <!-- System Status -->
-    <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-      <h3 class="text-sm font-bold text-gray-900 mb-4 flex items-center gap-2">
-        <svg
-          class="w-5 h-5 text-green-600"
-          fill="currentColor"
-          viewBox="0 0 20 20"
-        >
-          <path
-            fill-rule="evenodd"
-            d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"
-            clip-rule="evenodd"
-          />
-        </svg>
-        System Status
-      </h3>
-      <div class="space-y-3">
-        <div
-          class="flex items-center justify-between py-2 border-b border-gray-100"
-        >
-          <span class="text-sm text-gray-600">Database</span>
-          <span class="inline-flex items-center gap-1.5 text-xs font-semibold">
-            <span class="w-2 h-2 rounded-full bg-green-500"></span>
-            Operational
-          </span>
-        </div>
-        <div
-          class="flex items-center justify-between py-2 border-b border-gray-100"
-        >
-          <span class="text-sm text-gray-600">API Server</span>
-          <span class="inline-flex items-center gap-1.5 text-xs font-semibold">
-            <span class="w-2 h-2 rounded-full bg-green-500"></span>
-            Operational
-          </span>
-        </div>
-        <div class="flex items-center justify-between py-2">
-          <span class="text-sm text-gray-600">Simulation Engine</span>
-          <span class="inline-flex items-center gap-1.5 text-xs font-semibold">
-            <span class="w-2 h-2 rounded-full bg-green-500"></span>
-            Operational
-          </span>
-        </div>
+  <div class="mk-stack">
+    <section class="mk-panel" aria-labelledby="act-h">
+      <div class="mk-panel-head">
+        <h3 class="mk-h2" id="act-h">Recent activity</h3>
       </div>
-    </div>
+      {% if recent_logs %}
+      <ul class="mk-rows" role="list">
+        {% for log in recent_logs %}
+        <li class="mk-row" style="grid-template-columns: minmax(0, 1fr) auto; padding: 11px 16px">
+          <span class="mk-row-main">
+            <strong>{{ (log.user.display_name or log.user.username) if log.user else 'System' }}</strong>
+            <span class="mk-muted" style="display: block; font-size: 14px">{{ what(log) }}</span>
+          </span>
+          <span class="mk-faint num" style="font-size: 13px; white-space: nowrap">{{ log.created_at.strftime('%d %b, %H:%M') }}</span>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <div class="mk-empty"><h2>Quiet so far</h2><p>Logins and admin actions will be listed here.</p></div>
+      {% endif %}
+    </section>
 
-    <!-- Quick Links -->
-    <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-      <h3 class="text-sm font-bold text-gray-900 mb-4">Quick Actions</h3>
-      <div class="space-y-2">
-        <a
-          href="{{ url_for('admin.users') }}"
-          class="block px-4 py-2 rounded-lg bg-blue-50 text-blue-700 text-sm font-medium hover:bg-blue-100 transition-colors"
-        >
-          Manage Users
-        </a>
-        <a
-          href="{{ url_for('admin.games') }}"
-          class="block px-4 py-2 rounded-lg bg-green-50 text-green-700 text-sm font-medium hover:bg-green-100 transition-colors"
-        >
-          View Games
-        </a>
-        <a
-          href="{{ url_for('admin.admin_login') }}"
-          class="block px-4 py-2 rounded-lg bg-purple-50 text-purple-700 text-sm font-medium hover:bg-purple-100 transition-colors"
-        >
-          Login as User
-        </a>
-        <a
-          href="{{ url_for('admin.announcements') }}"
-          class="block px-4 py-2 rounded-lg bg-orange-50 text-orange-700 text-sm font-medium hover:bg-orange-100 transition-colors"
-        >
-          Send Announcement
-        </a>
+    <section class="mk-panel" aria-labelledby="go-h">
+      <div class="mk-panel-head"><h3 class="mk-h2" id="go-h">Jump to</h3></div>
+      <div class="mk-panel-body mk-gap-row">
+        <a href="{{ url_for('admin.users') }}" class="mk-btn mk-btn-sm">{{ icon('class') }}People</a>
+        <a href="{{ url_for('admin.games') }}" class="mk-btn mk-btn-sm">{{ icon('receipt') }}Games</a>
+        <a href="{{ url_for('admin.admin_login') }}" class="mk-btn mk-btn-sm">{{ icon('enter') }}Log in as someone</a>
+        <a href="{{ url_for('auth.register') }}" class="mk-btn mk-btn-sm">{{ icon('plus') }}Add an account</a>
       </div>
-    </div>
+    </section>
   </div>
 </div>
-
 {% endblock %}

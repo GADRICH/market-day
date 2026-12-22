@@ -1,67 +1,35 @@
-{# templates/pages/dashboard/notifications.html Notification inbox — all alerts
-for the current user. #} {% extends "layouts/dashboard.html" %} {% block title
-%}Notifications{% endblock %} {% block page_title %}Notifications{% endblock %}
-{% block content %} {% if notifications %}
-<div class="biz-card max-w-2xl">
-  <div class="biz-card-header">
-    <span class="biz-card-title">All notifications</span>
-    <span class="biz-badge biz-badge-neutral"
-      >{{ notifications | length }}</span
-    >
+{# Notices: announcements sent by a teacher or the site admin. Opening this page marks them read. #}
+{% extends "layouts/dashboard.html" %}
+{% block title %}Notices{% endblock %}
+{% block page_title %}Notices{% endblock %}
+{% block content %}
+<header class="mk-head">
+  <div class="mk-head-text">
+    <span class="mk-kicker">Notice board</span>
+    <h2 class="mk-h1">{% if notifications %}{{ notifications | length }} notice{{ 's' if notifications | length != 1 }}{% else %}Nothing posted yet{% endif %}</h2>
   </div>
-  <div class="space-y-1">
+</header>
+<section class="mk-panel" style="max-width: 760px">
+  {% if notifications %}
+  <ul class="mk-rows" role="list">
     {% for n in notifications %}
-    <div
-      class="flex items-start gap-3 p-3 rounded-lg
-                  {{ 'opacity-60' if n.is_read else '' }}"
-      style="background-color: {{ 'transparent' if n.is_read else 'var(--surface-2)' }}"
-    >
-      <div
-        class="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5"
-        style="background-color: {{
-               'var(--profit-bg)' if n.notification_type.value == 'result'
-               else 'var(--warn-bg)' if n.notification_type.value == 'warning'
-               else 'var(--brand-bg)' if n.notification_type.value == 'achievement'
-               else 'var(--info-bg)' }}"
-      >
-        <span style="font-size: 14px"
-          >{{ '📈' if n.notification_type.value == 'result' else '⚠️' if
-          n.notification_type.value == 'warning' else '🏆' if
-          n.notification_type.value == 'achievement' else '🏦' if
-          n.notification_type.value == 'loan' else 'ℹ️' }}</span
-        >
+    <li class="mk-row" style="grid-template-columns: minmax(0, 1fr) auto">
+      <div class="mk-row-main">
+        <p style="margin: 0; font-weight: 700">{% if not n.is_read %}<span class="mk-chip warn" style="margin-right: 6px">New</span>{% endif %}{{ n.title }}</p>
+        <p style="margin: 4px 0 0" class="mk-muted">{{ n.message }}</p>
+        <p style="margin: 6px 0 0; font-size: 13px" class="mk-faint">{{ n.created_at.strftime('%d %b %Y, %H:%M') }}</p>
       </div>
-      <div class="flex-1 min-w-0">
-        <p class="text-sm font-medium" style="color: var(--text-primary)">
-          {{ n.title }}
-        </p>
-        <p class="text-xs mt-0.5" style="color: var(--text-secondary)">
-          {{ n.message }}
-        </p>
-        <p class="text-2xs mt-1" style="color: var(--text-tertiary)">
-          {{ n.created_at.strftime('%d %b %Y, %H:%M') }}
-        </p>
-      </div>
-      {% if n.action_url %}
-      <a
-        href="{{ n.action_url }}"
-        class="biz-btn biz-btn-ghost biz-btn-sm flex-shrink-0"
-      >
-        View →
-      </a>
-      {% endif %}
-    </div>
+      {% if n.action_url %}<a href="{{ n.action_url }}" class="mk-btn mk-btn-sm">Open</a>{% endif %}
+    </li>
     {% endfor %}
+  </ul>
+  {% else %}
+  <div class="mk-empty">
+    <div class="mk-empty-art" aria-hidden="true">📌</div>
+    <h2>The notice board is empty</h2>
+    <p>When your teacher or the site admin posts an announcement, it will be pinned here.</p>
+    <a href="{{ url_for('game.play') }}" class="mk-btn mk-btn-go">Back to the market</a>
   </div>
-</div>
-{% else %}
-<div class="biz-card max-w-2xl">
-  <div class="biz-empty py-12">
-    <p class="biz-empty-title">No notifications yet</p>
-    <p class="biz-empty-body">
-      Notifications appear here after simulation results, loan decisions, and
-      achievement unlocks.
-    </p>
-  </div>
-</div>
-{% endif %} {% endblock %}
+  {% endif %}
+</section>
+{% endblock %}

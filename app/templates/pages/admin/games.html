@@ -1,36 +1,43 @@
+{# Back office: every finished Market Day game, newest first. #}
 {% extends "layouts/admin.html" %}
 {% block title %}Games{% endblock %}
-{% block admin_title %}Market Day games{% endblock %}
+{% block admin_title %}Games{% endblock %}
 {% block admin_content %}
-<p class="admin-page-sub mb-4">Every finished game, newest first.</p>
-<div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-x-auto">
-  <table class="w-full text-sm">
-    <thead class="bg-gray-50 text-left text-xs uppercase tracking-wider text-gray-500">
-      <tr>
-        <th class="px-4 py-3">Played</th>
-        <th class="px-4 py-3">Student</th>
-        <th class="px-4 py-3">Product</th>
-        <th class="px-4 py-3">Days</th>
-        <th class="px-4 py-3 text-right">Final cash</th>
-        <th class="px-4 py-3 text-right">Profit</th>
-        <th class="px-4 py-3">Grade</th>
-      </tr>
-    </thead>
-    <tbody class="divide-y divide-gray-100 text-gray-900">
-      {% for r in results %}
-      <tr>
-        <td class="px-4 py-3 text-gray-600 whitespace-nowrap">{{ r.created_at.strftime('%d %b %Y, %H:%M') }}</td>
-        <td class="px-4 py-3 font-medium text-gray-900">{{ r.user.display_name or r.user.username }}</td>
-        <td class="px-4 py-3">{{ product_labels.get(r.product, r.product) }}</td>
-        <td class="px-4 py-3">{{ r.days_played }}{% if r.went_bust %} <span class="text-red-600 font-semibold">(bust)</span>{% endif %}</td>
-        <td class="px-4 py-3 text-right font-mono">{{ r.final_cash | naira }}</td>
-        <td class="px-4 py-3 text-right font-mono {{ 'text-green-700' if r.profit >= 0 else 'text-red-600' }}">{{ r.profit | naira }}</td>
-        <td class="px-4 py-3 font-bold">{{ r.grade }}</td>
-      </tr>
-      {% else %}
-      <tr><td colspan="7" class="px-4 py-8 text-center text-gray-500">No games finished yet.</td></tr>
-      {% endfor %}
-    </tbody>
-  </table>
-</div>
+<header class="mk-head">
+  <div class="mk-head-text">
+    <span class="mk-kicker">Every finished game</span>
+    <h2 class="mk-h1">{{ results | length }} game{{ 's' if results | length != 1 }}</h2>
+    <p class="mk-lede">Newest first{% if results | length == 200 %}, showing the latest 200{% endif %}.</p>
+  </div>
+</header>
+<section class="mk-panel">
+  {% if results %}
+  <div class="mk-tablewrap">
+    <table class="mk-table sticky-first">
+      <thead>
+        <tr><th>Student</th><th>Played</th><th>Product</th><th class="r">Days</th><th class="r">Final cash</th><th class="r">Profit</th><th>Grade</th></tr>
+      </thead>
+      <tbody>
+        {% for r in results %}
+        <tr>
+          <td><strong>{{ r.user.display_name or r.user.username }}</strong></td>
+          <td class="num mk-muted">{{ r.created_at.strftime('%d %b %Y, %H:%M') }}</td>
+          <td style="white-space: nowrap">{{ product_labels.get(r.product, r.product) }}</td>
+          <td class="r num">{{ r.days_played }}{% if r.went_bust %} <span class="mk-chip bad">bust</span>{% endif %}</td>
+          <td class="r num"><strong>{{ r.final_cash | naira }}</strong></td>
+          <td class="r num {{ 'mk-up' if r.profit >= 0 else 'mk-down' }}">{{ '+' if r.profit >= 0 else '−' }}{{ (r.profit | abs) | naira }}</td>
+          <td><span class="mk-grade g-{{ r.grade }}" style="height: 32px; min-width: 38px; font-size: 17px" aria-label="Grade {{ r.grade }}">{{ r.grade }}</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="mk-empty">
+    <div class="mk-empty-art" aria-hidden="true">🧾</div>
+    <h2>No games finished yet</h2>
+    <p>When a student finishes all 12 market days, their result is listed here.</p>
+  </div>
+  {% endif %}
+</section>
 {% endblock %}

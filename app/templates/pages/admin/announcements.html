@@ -1,341 +1,70 @@
+{# Back office: post a notice to everyone, students only, or teachers only. It lands on their notice board. #}
 {% extends "layouts/admin.html" %}
 {% block title %}Announcements{% endblock %}
-{% block admin_title %}Send Announcement{% endblock %}
+{% block admin_title %}Announcements{% endblock %}
 {% block admin_content %}
-  <style>
-  .announcement-card {
-    background-color: white;
-    border-radius: 0.75rem;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
-    border: 1px solid #e5e7eb;
-    padding: 2rem;
-    max-width: 48rem;
-  }
-  .form-section {
-    margin-bottom: 2rem;
-  }
-  .form-section-title {
-    font-size: 1.125rem;
-    font-weight: 700;
-    color: #111827;
-    margin-bottom: 1rem;
-  }
-  .form-group {
-    margin-bottom: 1.5rem;
-  }
-  .form-label {
-    display: block;
-    font-size: 0.875rem;
-    font-weight: 600;
-    color: #111827;
-    margin-bottom: 0.75rem;
-  }
-  .form-input {
-    width: 100%;
-    padding: 0.75rem 1rem;
-    border-radius: 0.5rem;
-    border: 1px solid #e5e7eb;
-    background-color: white;
-    color: #111827;
-    transition: all 200ms;
-  }
-  .form-input::placeholder {
-    color: #9ca3af;
-  }
-  .form-input:focus {
-    border-color: #3b82f6;
-    outline: none;
-    box-shadow: inset 0 0 0 1px #3b82f6;
-  }
-  .form-textarea {
-    width: 100%;
-    padding: 0.75rem 1rem;
-    border-radius: 0.5rem;
-    border: 1px solid #e5e7eb;
-    background-color: white;
-    color: #111827;
-    transition: all 200ms;
-    resize: none;
-    min-height: 8rem;
-  }
-  .form-textarea::placeholder {
-    color: #9ca3af;
-  }
-  .form-textarea:focus {
-    border-color: #3b82f6;
-    outline: none;
-    box-shadow: inset 0 0 0 1px #3b82f6;
-  }
-  .form-select {
-    width: 100%;
-    padding: 0.75rem 1rem;
-    border-radius: 0.5rem;
-    border: 1px solid #e5e7eb;
-    background-color: white;
-    color: #111827;
-    transition: all 200ms;
-  }
-  .form-select:focus {
-    border-color: #3b82f6;
-    outline: none;
-    box-shadow: inset 0 0 0 1px #3b82f6;
-  }
-  .audience-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
-    gap: 0.75rem;
-  }
-  .audience-option {
-    position: relative;
-  }
-  .audience-input {
-    position: absolute;
-    opacity: 0;
-    width: 0;
-    height: 0;
-  }
-  .audience-label {
-    display: block;
-    padding: 1rem;
-    border-radius: 0.5rem;
-    border: 2px solid #e5e7eb;
-    background-color: white;
-    color: #374151;
-    text-align: center;
-    cursor: pointer;
-    transition: all 200ms;
-  }
-  .audience-label:hover {
-    border-color: #bfdbfe;
-    background-color: #eff6ff;
-  }
-  .audience-input:checked + .audience-label {
-    border-color: #2563eb;
-    background-color: #eff6ff;
-    color: #1e3a8a;
-    font-weight: 600;
-  }
-  .audience-input:focus-visible + .audience-label {
-    outline: 2px solid #2563eb;
-    outline-offset: 2px;
-  }
-  .submit-actions {
-    display: flex;
-    gap: 0.75rem;
-    padding-top: 2rem;
-    border-top: 1px solid #f3f4f6;
-  }
-  .btn-submit {
-    padding: 0.75rem 2rem;
-    background-color: #2563eb;
-    color: white;
-    border-radius: 0.5rem;
-    font-weight: 600;
-    transition: all 200ms;
-    border: none;
-    cursor: pointer;
-  }
-  .btn-submit:hover {
-    background-color: #1d4ed8;
-  }
-  .btn-cancel {
-    padding: 0.75rem 2rem;
-    background-color: #f3f4f6;
-    color: #111827;
-    border-radius: 0.5rem;
-    font-weight: 600;
-    transition: all 200ms;
-    border: none;
-    cursor: pointer;
-    text-decoration: none;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-  }
-  .btn-cancel:hover {
-    background-color: #e5e7eb;
-  }
-  .info-banner {
-    border-radius: 0.5rem;
-    border: 1px solid #bfdbfe;
-    background-color: #eff6ff;
-    padding: 1rem;
-    margin-bottom: 1.5rem;
-  }
-  .info-banner-title {
-    font-weight: 600;
-    color: #1e3a8a;
-    font-size: 0.875rem;
-  }
-  .info-banner-text {
-    color: #1e40af;
-    font-size: 0.875rem;
-    margin-top: 0.25rem;
-  }
-  .preview-box {
-    background-color: #f9fafb;
-    border: 1px solid #e5e7eb;
-    border-radius: 0.5rem;
-    padding: 1rem;
-    margin-top: 1rem;
-    display: none;
-  }
-  .preview-box.show {
-    display: block;
-  }
-  </style>
-  <!-- Header -->
-  <div class="mb-8">
-    <h2 class="admin-page-title">Send Announcement</h2>
-    <p class="admin-page-sub">Broadcast notifications to your entire user base</p>
+<header class="mk-head">
+  <div class="mk-head-text">
+    <span class="mk-kicker">Notice board</span>
+    <h2 class="mk-h1">Post a notice</h2>
+    <p class="mk-lede">It's pinned to each person's notice board (the bell). Good for "the class tournament ends Friday" or "try selling zobo this week".</p>
   </div>
-  <div class="announcement-card">
-    <div class="info-banner">
-      <div class="info-banner-title">
-        <svg class="w-4 h-4 inline mr-2" fill="currentColor" viewBox="0 0 20 20">
-          <path fill-rule="evenodd" d="M18 5v8a2 2 0 01-2 2h-5l-5 4v-4H4a2 2 0 01-2-2V5a2 2 0 012-2h12a2 2 0 012 2zm-11-1a1 1 0 11-2 0 1 1 0 012 0zM8 7a1 1 0 000 2h6a1 1 0 000-2H8zm0 4a1 1 0 000 2h3a1 1 0 000-2H8z" clip-rule="evenodd" />
-        </svg>
-        Reach Your Users
-      </div>
-      <div class="info-banner-text">
-        All recipients will receive this announcement in their notification
-        center. Send important updates, maintenance notices, or feature
-        announcements.
-      </div>
-    </div>
-    <form method="POST" class="space-y-8">
+</header>
+
+<div class="mk-grid mk-grid-main">
+  <section class="mk-panel">
+    <form method="POST" class="mk-panel-body">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
-      <!-- Audience Selection -->
-      <div class="form-section">
-        <h3 class="form-section-title">
-          <svg class="w-5 h-5 inline mr-2 text-gray-400"
-               fill="none"
-               stroke="currentColor"
-               viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 12H9m6 0a9 9 0 11-18 0 9 9 0 0118 0z" />
-          </svg>
-          Select Audience
-        </h3>
-        <div class="audience-grid">
-          <div class="audience-option">
-            <input type="radio"
-                   name="audience"
-                   value="all"
-                   id="audience-all"
-                   class="audience-input"
-                   checked />
-            <label for="audience-all" class="audience-label">
-              <div class="text-lg font-bold">👥</div>
-              <div class="text-sm mt-1">Everyone</div>
-            </label>
-          </div>
-          <div class="audience-option">
-            <input type="radio"
-                   name="audience"
-                   value="players"
-                   id="audience-players"
-                   class="audience-input" />
-            <label for="audience-players" class="audience-label">
-              <div class="text-lg font-bold">🎮</div>
-              <div class="text-sm mt-1">Players Only</div>
-            </label>
-          </div>
-          <div class="audience-option">
-            <input type="radio"
-                   name="audience"
-                   value="teachers"
-                   id="audience-teachers"
-                   class="audience-input" />
-            <label for="audience-teachers" class="audience-label">
-              <div class="text-lg font-bold">👨‍🏫</div>
-              <div class="text-sm mt-1">Teachers Only</div>
-            </label>
-          </div>
+      <fieldset class="mk-field" style="border: 0; padding: 0; margin: 0 0 18px">
+        <legend class="mk-label" style="margin-bottom: 8px">Who should get it?</legend>
+        <div class="mk-seg">
+          <span><input type="radio" name="audience" value="all" id="audience-all" checked /><label for="audience-all">Everyone</label></span>
+          <span><input type="radio" name="audience" value="players" id="audience-players" /><label for="audience-players">Students</label></span>
+          <span><input type="radio" name="audience" value="teachers" id="audience-teachers" /><label for="audience-teachers">Teachers</label></span>
         </div>
+      </fieldset>
+      <div class="mk-field">
+        <label for="title" class="mk-label">Headline</label>
+        <input type="text" id="title" name="title" required maxlength="100" class="mk-input"
+               placeholder="e.g. Class tournament ends on Friday" oninput="updatePreview()" />
       </div>
-      <!-- Message Content -->
-      <div class="form-section">
-        <h3 class="form-section-title">
-          <svg class="w-5 h-5 inline mr-2 text-gray-400"
-               fill="none"
-               stroke="currentColor"
-               viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
-          </svg>
-          Message Content
-        </h3>
-        <div class="form-group">
-          <label for="title" class="form-label">Title</label>
-          <input type="text"
-                 id="title"
-                 name="title"
-                 required
-                 class="form-input"
-                 placeholder="e.g. System Maintenance Scheduled"
-                 maxlength="100"
-                 oninput="updatePreview()" />
-        </div>
-        <div class="form-group">
-          <label for="message" class="form-label">Message</label>
-          <textarea id="message"
-                    name="message"
-                    required
-                    class="form-textarea"
-                    placeholder="Write your announcement message..."
-                    maxlength="500"
-                    oninput="updatePreview()"></textarea>
-          <p class="text-xs text-gray-500 mt-2">Maximum 500 characters</p>
-        </div>
+      <div class="mk-field">
+        <label for="message" class="mk-label">Message</label>
+        <textarea id="message" name="message" required maxlength="500" class="mk-input"
+                  placeholder="What do people need to know?" oninput="updatePreview()"></textarea>
+        <span class="mk-hint"><span id="charCount">0</span> of 500 characters</span>
       </div>
-      <!-- Preview -->
-      <div class="form-section" id="previewSection" style="display: none">
-        <h3 class="form-section-title">Preview</h3>
-        <div class="bg-gray-50 border-2 border-gray-200 rounded-lg p-6">
-          <div class="flex items-start gap-3">
-            <div class="w-12 h-12 rounded-lg bg-gradient-to-br from-blue-500 to-purple-500 flex items-center justify-center text-white font-bold flex-shrink-0">
-              B
-            </div>
-            <div class="flex-1">
-              <p class="font-semibold text-gray-900" id="previewTitle">Message title</p>
-              <p class="text-gray-600 text-sm mt-2" id="previewMessage">Your message will appear here...</p>
-              <p class="text-xs text-gray-500 mt-3">Just now</p>
-            </div>
-          </div>
-        </div>
-      </div>
-      <!-- Actions -->
-      <div class="submit-actions">
-        <button type="submit" class="btn-submit">
-          <svg class="w-5 h-5 inline mr-2"
-               fill="none"
-               stroke="currentColor"
-               viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
-          </svg>
-          Send Announcement
-        </button>
-        <a href="{{ url_for('admin.index') }}"
-           class="btn-cancel inline-flex items-center justify-center">Cancel</a>
+      <div class="mk-gap-row">
+        <button type="submit" class="mk-btn mk-btn-go">Post it</button>
+        <a href="{{ url_for('admin.index') }}" class="mk-btn">Cancel</a>
       </div>
     </form>
-  </div>
-  <script>
+  </section>
+
+  <section class="mk-panel" aria-labelledby="prev-h">
+    <div class="mk-panel-head">
+      <div>
+        <h3 class="mk-h2" id="prev-h">How it will look</h3>
+        <p class="mk-sub">On their notice board.</p>
+      </div>
+    </div>
+    <div class="mk-panel-body">
+      <div style="border: 2px dashed var(--mk-line); border-radius: 8px; padding: 14px; background: var(--mk-paper-2)">
+        <p style="margin: 0; font-weight: 700"><span class="mk-chip warn" style="margin-right: 6px">New</span><span id="previewTitle">Your headline</span></p>
+        <p style="margin: 6px 0 0; white-space: pre-line; overflow-wrap: anywhere" class="mk-muted" id="previewMessage">Your message will appear here.</p>
+        <p style="margin: 8px 0 0; font-size: 13px" class="mk-faint">Just now</p>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
   function updatePreview() {
-    const title = document.getElementById("title").value || "Message title";
-    const message =
-      document.getElementById("message").value ||
-      "Your message will appear here...";
-    const section = document.getElementById("previewSection");
-
-    document.getElementById("previewTitle").textContent = title;
-    document.getElementById("previewMessage").textContent = message;
-
-    if (
-      document.getElementById("title").value ||
-      document.getElementById("message").value
-    ) {
-      section.style.display = "block";
-    }
+    const title = document.getElementById("title").value;
+    const message = document.getElementById("message").value;
+    document.getElementById("previewTitle").textContent = title || "Your headline";
+    document.getElementById("previewMessage").textContent = message || "Your message will appear here.";
+    document.getElementById("charCount").textContent = message.length;
   }
-  </script>
+</script>
 {% endblock %}

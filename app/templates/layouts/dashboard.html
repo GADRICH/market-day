@@ -1,196 +1,101 @@
 {#
   templates/layouts/dashboard.html
 
-  Extends base.html. All authenticated dashboard pages extend this.
-  Provides the full sidebar + topbar + content shell.
+  The signed-in shell for students and teachers. Styles: static/css/market.css.
+  Laptops get an indigo sidebar; phones and tablets get a top bar and a
+  bottom tab bar.
 
-  Blocks available to child templates:
-    page_title      — <title> tag and topbar heading
-    topbar_actions  — right side of topbar (page-specific buttons)
-    content         — main page content area
+  Blocks for child templates:
+    page_title      — <title> and the top bar heading
+    topbar_actions  — buttons on the right of the top bar
+    page_head       — extra <head> tags (e.g. the game's CSS)
+    content         — the page itself
 #}
 {% extends "layouts/base.html" %}
-{% block body_class %}biz-shell{% endblock %}
+{% from "components/icons.html" import icon %}
+{% set role_names = {'player': 'Student', 'teacher': 'Teacher', 'admin': 'Admin'} %}
+{% set role = current_user.role.value if current_user.is_authenticated else 'player' %}
+{% set ep = request.endpoint %}
+{% block body_class %}mk{% endblock %}
 {% block head %}
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/shell.css') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/market.css') }}" />
   {% block page_head %}{% endblock %}
 {% endblock %}
 {% block body %}
-  {# ── Sidebar ─────────────────────────────────────────────────────────────── #}
-  <aside class="biz-sidebar">
-    {# Logo / brand #}
-    <a href="{{ url_for('marketing.landing') }}"
-       class="flex items-center gap-2.5 px-5 py-4 border-b border-default hover:bg-surface-2 transition-colors">
-      <span style="font-family: 'Archivo Black', sans-serif;
-                   font-size: 15px;
-                   letter-spacing: -0.02em;
-                   color: var(--text-primary)">
-        Market<span style="color: #FFB627;"> Day</span>
+<div class="mk-shell">
+  {# ── Sidebar (laptops) ─────────────────────────────────────────────── #}
+  <aside class="mk-side" aria-label="Sidebar">
+    <div class="mk-side-awning" aria-hidden="true"></div>
+    <div class="mk-side-brand">
+      <a href="{{ url_for('dashboard.index') }}" class="mk-wordmark">
+        <img src="{{ url_for('static', filename='img/favicon.svg') }}" class="mk-logo" alt="" />Market <b>Day</b>
+      </a>
+    </div>
+    <a href="{{ url_for('auth.profile') }}" class="mk-trader" title="Your profile">
+      <span class="mk-avatar {{ role }}">{{ (current_user.display_name or current_user.username or '?')[0] | upper }}</span>
+      <span style="min-width: 0">
+        <span class="mk-trader-name" style="display: block">{{ current_user.display_name or current_user.username }}</span>
+        <span class="mk-trader-role">{{ role_names.get(role, role) }}</span>
       </span>
     </a>
-    {# Main navigation #}
-    <nav class="biz-nav flex-1" aria-label="Main navigation">
-      <a href="{{ url_for('game.play') }}"
-         class="biz-nav-item {{ 'biz-nav-item--active' if request.endpoint == 'game.play' }}">
-        <span class="biz-nav-icon" aria-hidden="true">🏪</span>
-        Play Market Day
-      </a>
-      <a href="{{ url_for('game.history') }}"
-         class="biz-nav-item {{ 'biz-nav-item--active' if request.endpoint == 'game.history' }}">
-        <span class="biz-nav-icon" aria-hidden="true">📋</span>
-        My games
-      </a>
+    <nav class="mk-nav" aria-label="Main">
+      <a href="{{ url_for('game.play') }}" class="{{ 'on' if ep == 'game.play' }}" {{ 'aria-current="page"'|safe if ep == 'game.play' }}>{{ icon('stall') }}Play Market Day</a>
+      <a href="{{ url_for('game.history') }}" class="{{ 'on' if ep == 'game.history' }}" {{ 'aria-current="page"'|safe if ep == 'game.history' }}>{{ icon('ledger') }}My games</a>
       {% if current_user.is_authenticated and current_user.is_teacher %}
-      <span class="biz-nav-section">Teacher</span>
-      <a href="{{ url_for('game.class_view') }}"
-         class="biz-nav-item {{ 'biz-nav-item--active' if request.endpoint == 'game.class_view' }}">
-        <span class="biz-nav-icon" aria-hidden="true">🎓</span>
-        Class results
-      </a>
+      <span class="mk-nav-label">Teaching</span>
+      <a href="{{ url_for('game.class_view') }}" class="{{ 'on' if ep == 'game.class_view' }}" {{ 'aria-current="page"'|safe if ep == 'game.class_view' }}>{{ icon('class') }}My class</a>
       {% endif %}
       {% if current_user.is_authenticated and current_user.is_admin %}
-      <a href="{{ url_for('admin.index') }}" class="biz-nav-item">
-        <span class="biz-nav-icon" aria-hidden="true">🛠️</span>
-        Admin
-      </a>
+      <span class="mk-nav-label">Running the site</span>
+      <a href="{{ url_for('admin.index') }}">{{ icon('office') }}Back office</a>
       {% endif %}
     </nav>
-    {# User menu at bottom #}
-    <div class="px-3 py-4 border-t border-default">
-      <div class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-surface-2 transition-colors">
-        <a href="{{ url_for('auth.profile') }}"
-           class="flex items-center gap-3 flex-1 min-w-0"
-           title="Your profile"
-           aria-label="View your profile">
-          <div class="w-7 h-7 rounded-full bg-brand flex items-center justify-center flex-shrink-0">
-            <span class="text-xs font-medium text-white">
-              {{ current_user.display_name[0].upper() if current_user.is_authenticated else '?' }}
-            </span>
-          </div>
-          <div class="flex-1 min-w-0">
-            <p class="text-xs font-medium text-primary truncate">
-              {{ current_user.display_name if current_user.is_authenticated else 'Guest' }}
-            </p>
-            <p class="text-2xs text-tertiary truncate">{{ current_user.role.value if current_user.is_authenticated else '' }}</p>
-          </div>
-        </a>
-        <a href="{{ url_for('auth.logout') }}"
-           class="text-tertiary hover:text-loss transition-colors text-xs flex-shrink-0"
-           title="Logout"
-           aria-label="Logout">
-          <svg width="14"
-               height="14"
-               viewBox="0 0 14 14"
-               fill="none"
-               stroke="currentColor"
-               stroke-width="1.5"
-               aria-hidden="true">
-            <path d="M5 1H2a1 1 0 00-1 1v10a1 1 0 001 1h3M9 10l4-3-4-3M5 7h8" />
-          </svg>
-        </a>
-      </div>
+    <div class="mk-side-foot">
+      <a href="{{ url_for('dashboard.notifications') }}">{{ icon('bell') }}Notices</a>
+      <a href="{{ url_for('auth.logout') }}">{{ icon('logout') }}Log out</a>
     </div>
   </aside>
-  {# ── Main area ────────────────────────────────────────────────────────────── #}
-  <div class="biz-main">
-    {# Topbar #}
-    <header class="biz-topbar" role="banner">
-      <div class="flex items-center gap-3 min-w-0">
-        <a href="{{ url_for('dashboard.index') }}" class="biz-topbar-brand" aria-label="Market Day home">Market<span> Day</span></a>
-        <h1 class="biz-topbar-title text-sm font-semibold text-primary truncate">{% block page_title %}Dashboard{% endblock %}</h1>
-        {% block page_breadcrumb %}
-        {% endblock %}
-      </div>
-      <div class="flex items-center gap-2">
+
+  {# ── Main column ───────────────────────────────────────────────────── #}
+  <div class="mk-main">
+    <header class="mk-top">
+      <a href="{{ url_for('dashboard.index') }}" class="mk-wordmark" aria-label="Market Day home">
+        <img src="{{ url_for('static', filename='img/favicon.svg') }}" class="mk-logo" alt="" />Market <b>Day</b>
+      </a>
+      <h1 class="mk-top-title">{% block page_title %}Market Day{% endblock %}</h1>
+      {% block page_breadcrumb %}{% endblock %}
+      <div class="mk-top-actions">
         {% block topbar_actions %}{% endblock %}
-        {# Logout — phones only; on laptops it lives in the sidebar #}
-        <a href="{{ url_for('auth.logout') }}"
-           class="biz-btn-ghost biz-btn-sm p-0 flex items-center justify-center biz-phone-only"
-           title="Log out"
-           aria-label="Log out">
-          <svg width="16" height="16" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-            <path d="M5 1H2a1 1 0 00-1 1v10a1 1 0 001 1h3M9 10l4-3-4-3M5 7h8" />
-          </svg>
-        </a>
-        {# Notification bell #}
-        <a href="{{ url_for('dashboard.notifications') }}"
-           class="biz-btn-ghost biz-btn-sm relative w-8 h-8 p-0"
-           aria-label="Notifications">
-          <svg width="16"
-               height="16"
-               viewBox="0 0 16 16"
-               fill="none"
-               stroke="currentColor"
-               stroke-width="1.5"
-               aria-hidden="true">
-            <path d="M8 1a5 5 0 015 5v3l1.5 2H1.5L3 9V6a5 5 0 015-5zM6.5 13a1.5 1.5 0 003 0" />
-          </svg>
-          {# Unread badge — rendered if there are unread notifications #}
-          {# {% if unread_count > 0 %} #}
-          {# <span class="absolute -top-0.5 -right-0.5 w-4 h-4 bg-loss rounded-full text-2xs text-white flex items-center justify-center">3</span> #}
-          {# {% endif %} #}
-        </a>
-        {# Dark mode toggle #}
-        <button onclick="toggleDarkMode()"
-                class="biz-btn-ghost biz-btn-sm w-8 h-8 p-0"
-                aria-label="Toggle dark mode">
-          <svg class="dark:hidden"
-               width="16"
-               height="16"
-               viewBox="0 0 16 16"
-               fill="none"
-               stroke="currentColor"
-               stroke-width="1.5"
-               aria-hidden="true">
-            <circle cx="8" cy="8" r="3" />
-            <path d="M8 1v1.5M8 13.5V15M1 8h1.5M13.5 8H15M3.2 3.2l1 1M11.8 11.8l1 1M11.8 3.2l-1 1M3.2 11.8l1-1" />
-          </svg>
-          <svg class="hidden dark:block"
-               width="16"
-               height="16"
-               viewBox="0 0 16 16"
-               fill="none"
-               stroke="currentColor"
-               stroke-width="1.5"
-               aria-hidden="true">
-            <path d="M13 9A6 6 0 017 3a6 6 0 100 10 6 6 0 006-4z" />
-          </svg>
-        </button>
+        <a href="{{ url_for('dashboard.notifications') }}" class="mk-iconbtn mk-phone-only" aria-label="Notices" title="Notices">{{ icon('bell') }}</a>
+        <a href="{{ url_for('auth.logout') }}" class="mk-iconbtn mk-phone-only" aria-label="Log out" title="Log out">{{ icon('logout') }}</a>
       </div>
     </header>
-    {# Content #}
-    <main class="biz-content" role="main" id="main-content">
-      {% block content %}{% endblock %}
+
+    {% if session.get('impersonator_admin_id') %}
+    <div class="mk-viewing" role="status">
+      <span>You're viewing Market Day as {{ current_user.display_name or current_user.username }}.</span>
+      <a href="{{ url_for('admin.stop_impersonating') }}">Back to my admin account</a>
+    </div>
+    {% endif %}
+
+    <main class="mk-content" role="main" id="main-content">
+      <div class="mk-content-inner">
+        {% block content %}{% endblock %}
+      </div>
     </main>
-    {# Bottom tab bar — phones and tablets only (hidden from 1024px by shell.css) #}
-    <nav class="biz-tabbar" aria-label="Main navigation (mobile)">
-      <a href="{{ url_for('game.play') }}"
-         class="biz-tab {{ 'biz-tab--active' if request.endpoint == 'game.play' }}"
-         {{ 'aria-current="page"'|safe if request.endpoint == 'game.play' }}>
-        <span class="biz-tab-icon" aria-hidden="true">🏪</span>Play
-      </a>
-      <a href="{{ url_for('game.history') }}"
-         class="biz-tab {{ 'biz-tab--active' if request.endpoint == 'game.history' }}"
-         {{ 'aria-current="page"'|safe if request.endpoint == 'game.history' }}>
-        <span class="biz-tab-icon" aria-hidden="true">📋</span>My games
-      </a>
+
+    {# ── Bottom tabs (phones and tablets) ──────────────────────────────── #}
+    <nav class="mk-tabbar" aria-label="Main">
+      <a href="{{ url_for('game.play') }}" class="mk-tab {{ 'mk-tab--on' if ep == 'game.play' }}" {{ 'aria-current="page"'|safe if ep == 'game.play' }}>{{ icon('stall') }}Play</a>
+      <a href="{{ url_for('game.history') }}" class="mk-tab {{ 'mk-tab--on' if ep == 'game.history' }}" {{ 'aria-current="page"'|safe if ep == 'game.history' }}>{{ icon('ledger') }}My games</a>
       {% if current_user.is_authenticated and current_user.is_teacher %}
-      <a href="{{ url_for('game.class_view') }}"
-         class="biz-tab {{ 'biz-tab--active' if request.endpoint == 'game.class_view' }}"
-         {{ 'aria-current="page"'|safe if request.endpoint == 'game.class_view' }}>
-        <span class="biz-tab-icon" aria-hidden="true">🎓</span>Class
-      </a>
+      <a href="{{ url_for('game.class_view') }}" class="mk-tab {{ 'mk-tab--on' if ep == 'game.class_view' }}" {{ 'aria-current="page"'|safe if ep == 'game.class_view' }}>{{ icon('class') }}Class</a>
       {% endif %}
       {% if current_user.is_authenticated and current_user.is_admin %}
-      <a href="{{ url_for('admin.index') }}" class="biz-tab">
-        <span class="biz-tab-icon" aria-hidden="true">🛠️</span>Admin
-      </a>
+      <a href="{{ url_for('admin.index') }}" class="mk-tab">{{ icon('office') }}Office</a>
       {% endif %}
-      <a href="{{ url_for('auth.profile') }}"
-         class="biz-tab {{ 'biz-tab--active' if request.endpoint == 'auth.profile' }}"
-         {{ 'aria-current="page"'|safe if request.endpoint == 'auth.profile' }}>
-        <span class="biz-tab-icon" aria-hidden="true">👤</span>Me
-      </a>
+      <a href="{{ url_for('auth.profile') }}" class="mk-tab {{ 'mk-tab--on' if ep == 'auth.profile' }}" {{ 'aria-current="page"'|safe if ep == 'auth.profile' }}>{{ icon('person') }}Me</a>
     </nav>
   </div>
+</div>
 {% endblock %}
