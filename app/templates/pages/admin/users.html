@@ -41,6 +41,16 @@
     border-bottom: 1px solid #f3f4f6;
     transition: background-color 200ms;
   }
+  /* Phones: avatar + name on top, badges below, buttons full width */
+  @media (max-width: 640px) {
+    .user-list { max-height: none; }
+    .user-row { flex-wrap: wrap; gap: 0.75rem; padding: 1rem; }
+    .user-info { flex: 1 1 calc(100% - 3.5rem); }
+    .user-meta { width: 100%; flex-wrap: wrap; gap: 0.5rem; }
+    .user-actions { width: 100%; margin-left: 0; }
+    .user-actions form { flex: 1; display: flex !important; }
+    .user-actions .action-btn { width: 100%; min-height: 2.75rem; }
+  }
   .user-row:hover {
     background-color: #f9fafb;
   }
@@ -298,8 +308,8 @@
   <div class="mb-8">
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
       <div>
-        <h2 class="text-3xl font-bold text-gray-900">Users</h2>
-        <p class="text-gray-600 mt-2">{{ users|length }} registered accounts</p>
+        <h2 class="admin-page-title">Users</h2>
+        <p class="admin-page-sub">{{ users|length }} registered accounts</p>
       </div>
       <a href="{{ url_for('auth.register') }}"
          class="px-6 py-3 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 transition-colors inline-flex items-center gap-2 w-fit">
@@ -335,7 +345,7 @@
   </div>
   <!-- Users Table -->
   <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
-    <div class="divide-y divide-gray-100 max-h-96 overflow-y-auto">
+    <div class="divide-y divide-gray-100 max-h-96 overflow-y-auto user-list">
       {% if users %}
         {% for u in users %}
           <div class="user-row user-item"
@@ -346,7 +356,7 @@
               <div class="user-name">{{ u.display_name or u.username }}</div>
               <div class="user-email">{{ u.email }}</div>
             </div>
-            <div class="flex items-center gap-3">
+            <div class="flex items-center gap-3 user-meta">
               <span class="user-role {{ u.role.value }}">{{ u.role.value.title() }}</span>
               <span class="user-status {% if u.is_active %}active{% else %}inactive{% endif %}">
                 {% if u.is_active %}
@@ -357,7 +367,7 @@
               </span>
               <span class="text-xs text-gray-600">Joined {{ u.created_at.strftime("%b %d, %Y") }}</span>
             </div>
-            <div class="ml-auto flex-shrink-0 flex items-center gap-2">
+            <div class="ml-auto flex-shrink-0 flex items-center gap-2 user-actions">
               {% if not u.is_admin %}
                 <form method="POST"
                       action="{{ url_for('admin.impersonate', user_id=u.id) }}"

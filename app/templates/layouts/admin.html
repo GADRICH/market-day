@@ -136,19 +136,54 @@
     background-color: #1a1a2e;
     border: 1px solid #252540;
   }
+  /* Shell: the column must be allowed to shrink (min-width: 0) or wide
+     tables push the whole page wider than the screen. */
+  .admin-shell { display: flex; min-height: 100vh; background-color: #0f0f1e; }
+  .admin-column { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+  .admin-title { font-size: 1.875rem; font-weight: 700; color: #f0f0f5; margin: 0; }
+  .admin-mobile-brand, .admin-mobile-logout, .admin-mobilenav { display: none; }
+  .admin-page-title { font-size: 1.875rem; line-height: 2.25rem; font-weight: 700; color: #f0f0f5; margin: 0; }
+  .admin-page-sub { color: #9898b0; margin-top: 0.5rem; }
+  .admin-back {
+    display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem 1rem; border-radius: 0.5rem;
+    color: #9898b0; font-size: 0.875rem; font-weight: 500; text-decoration: none;
+  }
+  .admin-back:hover { background-color: #1e1e35; color: #f0f0f5; }
+
+  /* ── Phones and small tablets ─────────────────────────────────────────── */
   @media (max-width: 768px) {
-    .admin-sidebar {
-      width: 0;
-    }
+    .admin-sidebar { display: none; }
     .admin-topbar {
-      left: 0;
+      position: sticky; left: 0; padding: 0.5rem 1rem; padding-top: calc(0.5rem + env(safe-area-inset-top));
+      flex-wrap: wrap; gap: 0.5rem;
     }
-    .admin-main {
-      margin-left: 0;
+    .admin-title, .admin-user-badge { display: none; }
+    .admin-mobile-brand {
+      display: flex; align-items: center; gap: 0.5rem; color: #f0f0f5; font-weight: 700;
+      font-size: 0.95rem; text-decoration: none;
     }
+    .admin-mobile-brand .admin-brand-icon { width: 2rem; height: 2rem; font-size: 0.95rem; }
+    .admin-mobile-logout {
+      display: inline-flex; align-items: center; justify-content: center; width: 2.75rem; height: 2.75rem;
+      border-radius: 0.5rem; color: #f87171;
+    }
+    .admin-mobilenav {
+      display: flex; gap: 0.5rem; overflow-x: auto; width: 100%; padding: 0.25rem 0 0.25rem;
+      scrollbar-width: none; -webkit-overflow-scrolling: touch;
+    }
+    .admin-mobilenav::-webkit-scrollbar { display: none; }
+    .admin-mobilenav a {
+      flex-shrink: 0; display: inline-flex; align-items: center; min-height: 2.5rem; padding: 0 0.9rem;
+      border-radius: 999px; border: 1px solid #252540; background: #1a1a2e; color: #9898b0;
+      font-size: 0.85rem; font-weight: 600; text-decoration: none; white-space: nowrap;
+    }
+    .admin-mobilenav a.active { background: rgba(59, 130, 246, 0.2); border-color: #3b82f6; color: #f0f0f5; }
+    .admin-main { margin-left: 0; margin-top: 0; }
+    .admin-content { padding: 1rem; }
+    .admin-page-title { font-size: 1.5rem; line-height: 2rem; }
   }
   </style>
-  <div style="display: flex; height: 100vh; background-color: #0f0f1e">
+  <div class="admin-shell">
     <!-- Sidebar -->
     <aside class="admin-sidebar">
       <div class="admin-brand">
@@ -220,6 +255,12 @@
         </a>
       </nav>
       <div class="admin-footer">
+        <a href="{{ url_for('game.play') }}" class="admin-back">
+          <svg class="admin-nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+          </svg>
+          <span>Back to Market Day</span>
+        </a>
         <a href="{{ url_for('auth.logout') }}" class="admin-logout">
           <svg class="admin-nav-icon"
                fill="none"
@@ -232,13 +273,13 @@
       </div>
     </aside>
     <!-- Main Content -->
-    <div style="display: flex; flex-direction: column; flex: 1">
+    <div class="admin-column">
       <!-- Top Bar -->
       <header class="admin-topbar">
-        <h1 style="font-size: 1.875rem;
-                   font-weight: 700;
-                   color: #f0f0f5;
-                   margin: 0">
+        <a href="{{ url_for('admin.index') }}" class="admin-mobile-brand">
+          <span class="admin-brand-icon">M</span>Market Day Admin
+        </a>
+        <h1 class="admin-title">
           {% block admin_title %}{% endblock %}
         </h1>
         <div class="admin-user-badge">
@@ -278,6 +319,19 @@
              background-color: currentColor"></span>
         ADMIN</span>
       </div>
+      <a href="{{ url_for('auth.logout') }}" class="admin-mobile-logout" aria-label="Log out" title="Log out">
+        <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+        </svg>
+      </a>
+      {# Phones: admin pages as a sideways-scrolling row of tabs #}
+      <nav class="admin-mobilenav" aria-label="Admin pages">
+        {% for endpoint, label in [('admin.index', 'Dashboard'), ('admin.users', 'Users'), ('admin.games', 'Games'), ('admin.announcements', 'Announcements'), ('admin.admin_login', 'Login as user')] %}
+        <a href="{{ url_for(endpoint) }}" class="{{ 'active' if request.endpoint == endpoint }}"
+           {{ 'aria-current="page"'|safe if request.endpoint == endpoint }}>{{ label }}</a>
+        {% endfor %}
+        <a href="{{ url_for('game.play') }}">← Back to the game</a>
+      </nav>
     </header>
     <!-- Content Area -->
     <main class="admin-main">

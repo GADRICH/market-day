@@ -45,7 +45,8 @@ class BaseConfig:
     # ── Rate limiting ─────────────────────────────────────────────────────────
     # Per IP address. A class of 30+ students usually shares one school IP.
     RATELIMIT_DEFAULT = "3000 per hour"
-    RATELIMIT_STORAGE_URI = os.environ.get("REDIS_URL", "memory://")
+    # In-process counters by default; staging/production use Redis when REDIS_URL is set.
+    RATELIMIT_STORAGE_URI = "memory://"
 
     # ── Hosting ───────────────────────────────────────────────────────────────
     BEHIND_PROXY = False
@@ -75,6 +76,7 @@ class StagingConfig(BaseConfig):
     SESSION_COOKIE_SECURE = True
     CACHE_TYPE = "RedisCache"
     CACHE_REDIS_URL = os.environ.get("REDIS_URL", "redis://localhost:6379/1")
+    RATELIMIT_STORAGE_URI = os.environ.get("REDIS_URL", "memory://")
 
 
 class ProductionConfig(BaseConfig):
@@ -106,6 +108,7 @@ class ProductionConfig(BaseConfig):
     # Redis is optional: use it for the cache only when REDIS_URL is set.
     CACHE_TYPE = "RedisCache" if os.environ.get("REDIS_URL") else "SimpleCache"
     CACHE_REDIS_URL = os.environ.get("REDIS_URL", "redis://localhost:6379/1")
+    RATELIMIT_STORAGE_URI = os.environ.get("REDIS_URL", "memory://")
 
     # Force SSL in production
     PREFERRED_URL_SCHEME = "https"
