@@ -1,0 +1,379 @@
+// The market simulation. Pure functions: state in, new state out.
+//
+// One game = GAME_DAYS market days. Each day has two halves:
+//   startDay(state)          — morning: news, today's stock price, rivals post prices
+//   runDay(state, decision)  — the market opens: shoppers arrive one by one
+//
+// How shoppers decide (this is where the economics comes from):
+//   • Every shopper has their own budget: the most they would pay (willingness to pay).
+//     Budgets vary from person to person, so a lower price always reaches more people.
+//     Add those people up and you get a real demand curve.
+//   • A shopper only notices some stalls (markets are busy!). Among the stalls they
+//     notice that still have stock, they pick the best deal: value = budget × quality − price.
+//   • If even the best deal costs more than they would pay, they walk away.
+//   • Stock is limited, so early shoppers can empty a stall and later ones miss out.
+
+import { rngFor, normal, pick } from './rng.js';
+import { PRODUCTS, START_CASH, GAME_DAYS, UPGRADES, roundPrice, upgradeCost as costOf } from './products.js';
+import { buildSchedule, conditionsFor, upcomingNews, EVENTS } from './events.js';
+import { STARTING_RIVALS, NEWCOMERS, newRival, planRival } from './rivals.js';
+import { explainDay } from './insights.js';
+import { awardBadges } from './badges.js';
+
+const BASE_NOTICE = 0.55;
+const SIGNBOARD_NOTICE = 0.7;
+const QUALITY_BOOST = 1.08;
+
+function wholesaleStep(product) {
+  return product.priceStep >= 50 ? 10 : 1;
+}
+
+export function newGame(productId, seed = Math.floor(Math.random() * 1e9)) {
+  const product = PRODUCTS[productId];
+  if (!product) throw new Error(`Unknown product: ${productId}`);
+  return {
+    version: 1,
+    seed,
+    productId,
+    day: 1,
+    days: GAME_DAYS,
+    startCash: START_CASH,
+    cash: START_CASH,
+    stock: 0,
+    stockAvgCost: 0,
+    upgrades: [],
+    rivals: STARTING_RIVALS.map((r) => newRival(r, product)),
+    lastPrices: [],
+    pendingEntrant: null,
+    schedule: buildSchedule(seed, GAME_DAYS, productId),
+    history: [],
+    badges: [],
+    over: false,
+    bust: false,
+    today: null,
+  };
+}
+
+// ── Morning ───────────────────────────────────────────────────────────────────
+export function startDay(state) {
+  if (state.over) return state;
+  const product = PRODUCTS[state.productId];
+  const rng = rngFor(state.seed, state.day, 2);
+  const conditions = conditionsFor(state.schedule, state.day, product);
+
+  const step = wholesaleStep(product);
+  const wholesale = Math.max(
+    step,
+    Math.round((product.wholesale * conditions.wholesaleMult * (0.96 + rng() * 0.08)) / step) * step,
+  );
+
+  // New seller arrives?
+  let rivals = state.rivals.map((r) => ({ ...r }));
+  const marketNews = [];
+  if (state.pendingEntrant) {
+    const def = NEWCOMERS.find((n) => n.id === state.pendingEntrant);
+    if (def) {
+      rivals.push({ ...newRival(def, product), joinedDay: state.day });
+      marketNews.push({
+        icon: '🆕',
+        title: `${def.name} opens a new stall`,
+        text: `${def.name} saw traders making good money here and decided to join the market. More sellers means more competition.`,
+        concept: 'entry',
+      });
+    }
+  }
+  for (const r of rivals) {
+    if (!r.active && r.exitDay === state.day - 1) {
+      marketNews.push({
+        icon: '🚪',
+        title: `${r.name} has closed down`,
+        text: `After several days of losses, ${r.name} could not keep paying for stock and the stall fee, and left the market.`,
+        concept: 'exit',
+      });
+    }
+  }
+
+  const active = rivals.filter((r) => r.active);
+  const expectedShoppers = product.shoppers * conditions.shopperMult;
+  const plans = {};
+  for (const r of active) {
+    const others = state.lastPrices.filter((p) => p.id !== r.id).map((p) => p.price);
+    plans[r.id] = planRival(r, {
+      product,
+      wholesale,
+      othersYesterday: others,
+      expectedShoppers,
+      sellerCount: active.length + 1,
+      rng,
+    });
+  }
+
+  const news = conditions.events.map((id) => ({ ...EVENTS[id], startsToday: !state.schedule[state.day - 1]?.events.includes(id) }));
+
+  return {
+    ...state,
+    rivals,
+    today: {
+      day: state.day,
+      weather: conditions.weather,
+      conditions,
+      wholesale,
+      prevWholesale: state.history.length ? state.history[state.history.length - 1].wholesale : product.wholesale,
+      plans,
+      news,
+      marketNews,
+      upcoming: upcomingNews(state.schedule, state.day, state.days),
+      crowd: crowdLabel(conditions.shopperMult),
+    },
+  };
+}
+
+function crowdLabel(mult) {
+  if (mult >= 1.35) return { label: 'Very busy', icon: '👥👥👥' };
+  if (mult >= 1.08) return { label: 'Busy', icon: '👥👥' };
+  if (mult >= 0.85) return { label: 'Normal', icon: '👥' };
+  return { label: 'Quiet', icon: '👤' };
+}
+
+// How much a decision costs before the market opens.
+export function decisionCost(state, decision) {
+  const upgradeCost = (decision.upgrades || [])
+    .filter((id) => !state.upgrades.includes(id))
+    .reduce((sum, id) => sum + costOf(id, PRODUCTS[state.productId]), 0);
+  const stockCost = Math.max(0, decision.buy | 0) * state.today.wholesale;
+  return { upgradeCost, stockCost, total: upgradeCost + stockCost };
+}
+
+export function maxAffordable(state, upgradeIds = []) {
+  const { upgradeCost } = decisionCost(state, { buy: 0, upgrades: upgradeIds });
+  return Math.max(0, Math.floor((state.cash - upgradeCost) / state.today.wholesale));
+}
+
+// ── The market opens ─────────────────────────────────────────────────────────
+export function runDay(state, decision) {
+  if (state.over || !state.today) throw new Error('Call startDay() first');
+  const product = PRODUCTS[state.productId];
+  const today = state.today;
+  const rng = rngFor(state.seed, state.day, 1);
+
+  // Validate the decision against what the player can afford.
+  // Upgrades the player cannot afford are skipped.
+  const newUpgrades = [];
+  let upgradeCost = 0;
+  for (const id of decision.upgrades || []) {
+    const valid = !state.upgrades.includes(id) && !newUpgrades.includes(id) && UPGRADES.some((u) => u.id === id);
+    if (valid && upgradeCost + costOf(id, product) <= state.cash) {
+      newUpgrades.push(id);
+      upgradeCost += costOf(id, product);
+    }
+  }
+  const upgrades = [...state.upgrades, ...newUpgrades];
+  const price = Math.min(product.maxPrice, roundPrice(Number(decision.price) || product.priceStep, product));
+  const buy = Math.max(0, Math.min(Math.floor(decision.buy) || 0, Math.floor((state.cash - upgradeCost) / today.wholesale)));
+  const purchases = buy * today.wholesale;
+
+  const stockStart = state.stock + buy;
+  const avgCost = stockStart > 0 ? (state.stock * state.stockAvgCost + purchases) / stockStart : 0;
+
+  // Stalls
+  const you = {
+    id: 'you',
+    price,
+    quality: upgrades.includes('quality') ? QUALITY_BOOST : 1,
+    notice: upgrades.includes('signboard') ? SIGNBOARD_NOTICE : BASE_NOTICE,
+    stock: stockStart,
+    sold: 0,
+  };
+  const activeRivals = state.rivals.filter((r) => r.active);
+  const rivalStalls = activeRivals.map((r) => ({
+    id: r.id,
+    price: today.plans[r.id].price,
+    quality: r.quality,
+    notice: BASE_NOTICE,
+    stock: today.plans[r.id].stock,
+    sold: 0,
+  }));
+  const stalls = [you, ...rivalStalls];
+
+  // Shoppers
+  const c = today.conditions;
+  const shopperCount = Math.max(1, Math.round(product.shoppers * c.shopperMult * (0.9 + rng() * 0.2)));
+  const stats = { noticedYou: 0, boughtYou: 0, tooExpensive: 0, choseRival: 0, missedSoldOut: 0, leftMarket: 0 };
+  const timeline = [];
+  let soldOutAt = null;
+
+  for (let i = 0; i < shopperCount; i++) {
+    const budget = Math.max(1, normal(rng, product.wtpMean * c.wtpMult, product.wtpSd * c.wtpMult));
+    let noticed = stalls.filter((s) => rng() < s.notice);
+    if (noticed.length === 0) noticed = [pick(rng, stalls)];
+
+    const value = (s) => budget * s.quality - s.price;
+    let bestAny = null;
+    let bestOpen = null;
+    for (const s of noticed) {
+      if (!bestAny || value(s) > value(bestAny)) bestAny = s;
+      if (s.stock > 0 && (!bestOpen || value(s) > value(bestOpen))) bestOpen = s;
+    }
+
+    let outcome;
+    let stallId;
+    if (bestOpen && value(bestOpen) >= 0) {
+      bestOpen.stock -= 1;
+      bestOpen.sold += 1;
+      outcome = 'bought';
+      stallId = bestOpen.id;
+      if (bestOpen === you && you.stock === 0 && soldOutAt === null) soldOutAt = i / shopperCount;
+    } else {
+      outcome = bestAny && value(bestAny) >= 0 ? 'sold_out' : 'too_expensive';
+      stallId = (bestOpen || bestAny).id;
+      stats.leftMarket += 1;
+    }
+
+    if (noticed.includes(you)) {
+      stats.noticedYou += 1;
+      if (outcome === 'bought' && stallId === 'you') stats.boughtYou += 1;
+      else if (you.stock === 0 && bestAny === you && value(you) >= 0) stats.missedSoldOut += 1;
+      else if (value(you) < 0) stats.tooExpensive += 1;
+      else stats.choseRival += 1;
+    }
+
+    timeline.push({ i, t: (i + rng() * 0.8) / shopperCount, stall: stallId, outcome, budget: Math.round(budget) });
+  }
+
+  // Your accounts
+  const sold = you.sold;
+  const unsold = stockStart - sold;
+  const spoiled = product.perishable ? (upgrades.includes('cooler') ? Math.ceil(unsold / 3) : unsold) : 0;
+  const carried = unsold - spoiled;
+  const revenue = sold * price;
+  const cogs = Math.round(sold * avgCost);
+  const spoiledLoss = Math.round(spoiled * avgCost);
+  const profit = revenue - cogs - spoiledLoss - product.stallFee;
+  const cashEnd = state.cash - upgradeCost - purchases + revenue - product.stallFee;
+
+  // Rivals' accounts and reactions
+  const rivals = state.rivals.map((r) => {
+    if (!r.active) return r;
+    const stall = rivalStalls.find((s) => s.id === r.id);
+    const plan = today.plans[r.id];
+    const rUnsold = stall.stock;
+    const rSpoiled = product.perishable ? rUnsold : 0;
+    const rProfit = stall.sold * (stall.price - today.wholesale) - rSpoiled * today.wholesale - product.stallFee;
+    const lossStreak = rProfit < 0 ? r.lossStreak + 1 : 0;
+    return {
+      ...r,
+      price: stall.price,
+      lastStock: plan.stock,
+      lastSold: stall.sold,
+      carried: product.perishable ? 0 : rUnsold,
+      lossStreak,
+      profits: [...r.profits, rProfit],
+      todayProfit: rProfit,
+    };
+  });
+
+  // Exits: a rival who loses money three days running quits (one always stays).
+  let activeCount = rivals.filter((r) => r.active).length;
+  for (const r of rivals) {
+    if (r.active && r.lossStreak >= 3 && activeCount > 1) {
+      r.active = false;
+      r.exitDay = state.day;
+      activeCount -= 1;
+    }
+  }
+
+  // Entry: if sellers are making good money, a newcomer arrives tomorrow.
+  const tradedToday = new Set(rivalStalls.map((s) => s.id));
+  const todayProfits = [profit, ...rivals.filter((r) => tradedToday.has(r.id)).map((r) => r.todayProfit)];
+  const avgSellerProfit = todayProfits.reduce((a, b) => a + b, 0) / todayProfits.length;
+  const prevReport = state.history[state.history.length - 1];
+  const usedIds = new Set(state.rivals.map((r) => r.id));
+  const nextNewcomer = NEWCOMERS.find((n) => !usedIds.has(n.id));
+  let pendingEntrant = null;
+  const goodTimes =
+    avgSellerProfit > product.stallFee * 0.8 &&
+    (prevReport ? prevReport.avgSellerProfit > product.stallFee * 0.8 : false);
+  const nearMonopoly = activeCount <= 1 && profit > product.stallFee;
+  if (nextNewcomer && state.day <= state.days - 3 && activeCount < 4 && (goodTimes || nearMonopoly)) {
+    pendingEntrant = nextNewcomer.id;
+  }
+
+  const rivalResults = rivalStalls.map((s) => {
+    const r = rivals.find((x) => x.id === s.id);
+    return { id: s.id, name: r.name, emoji: r.emoji, color: r.color, style: r.style, price: s.price, stock: s.stock + s.sold, sold: s.sold, profit: r.todayProfit, leaving: !r.active };
+  });
+  const allPrices = [{ id: 'you', price }, ...rivalStalls.map((s) => ({ id: s.id, price: s.price }))];
+  const marketAvgPrice = Math.round(allPrices.reduce((a, p) => a + p.price, 0) / allPrices.length);
+  const totalSold = stalls.reduce((a, s) => a + s.sold, 0);
+
+  const report = {
+    day: state.day,
+    weather: today.weather,
+    events: today.conditions.events,
+    wholesale: today.wholesale,
+    prevWholesale: today.prevWholesale,
+    price,
+    bought: buy,
+    stockStart,
+    sold,
+    unsold,
+    spoiled,
+    carried,
+    revenue,
+    cogs,
+    spoiledLoss,
+    stallFee: product.stallFee,
+    purchases,
+    upgradeCost,
+    newUpgrades,
+    profit,
+    cashStart: state.cash,
+    cashEnd,
+    shoppers: shopperCount,
+    stats,
+    soldOutAt,
+    rivals: rivalResults,
+    marketAvgPrice,
+    marketShare: totalSold ? sold / totalSold : 0,
+    topSeller: rivalStalls.every((s) => sold >= s.sold) && sold > 0,
+    avgSellerProfit,
+    newEntrantToday: today.marketNews.some((n) => n.concept === 'entry'),
+    timeline,
+  };
+  report.insights = explainDay(report, prevReport, product);
+
+  const bust = cashEnd < 0;
+  const over = bust || state.day >= state.days;
+  const { timeline: _omit, ...summary } = report;
+  const history = [...state.history, summary];
+  const badges = awardBadges(state.badges, report, { over, bust, history, startCash: state.startCash, upgrades });
+
+  const next = {
+    ...state,
+    day: state.day + 1,
+    cash: cashEnd,
+    stock: carried,
+    stockAvgCost: carried > 0 ? avgCost : 0,
+    upgrades,
+    rivals,
+    lastPrices: allPrices,
+    pendingEntrant,
+    history,
+    badges: badges.all,
+    over,
+    bust,
+    today: null,
+  };
+  return { state: next, report: { ...report, newBadges: badges.earned } };
+}
+
+// ── Final score ──────────────────────────────────────────────────────────────
+export function finalGrade(state) {
+  if (state.bust) return { grade: 'F', label: 'Went bust', ratio: state.cash / state.startCash };
+  const ratio = state.cash / state.startCash;
+  if (ratio >= 2.2) return { grade: 'A', label: 'Market legend', ratio };
+  if (ratio >= 1.75) return { grade: 'B', label: 'Sharp trader', ratio };
+  if (ratio >= 1.35) return { grade: 'C', label: 'Solid business', ratio };
+  if (ratio >= 1.0) return { grade: 'D', label: 'Just survived', ratio };
+  return { grade: 'E', label: 'Lost money', ratio };
+}

@@ -18,13 +18,11 @@ from flask_login import UserMixin
 from werkzeug.security import generate_password_hash, check_password_hash
 from app.extensions import db
 from app.models.base import TimestampMixin
-from app.models.business import Business  # I had to import this as it was underfined.
-                                            # Remove it if it is giving you any issues. 
 
 
 class UserRole(str, enum.Enum):
     PLAYER = "player"
-    TEACHER = "teacher"   # can view student dashboards, run reportings
+    TEACHER = "teacher"   # can view student dashboards, run reports
     ADMIN = "admin"       # full platform access
 
 
@@ -50,14 +48,11 @@ class User(UserMixin, TimestampMixin, db.Model):
     last_login_at = db.Column(db.DateTime(timezone=True), nullable=True)
 
     # Relationships
-    businesses = db.relationship(
-        "Business", back_populates="owner", lazy="dynamic", cascade="all, delete-orphan"
+    game_results = db.relationship(
+        "GameResult", back_populates="user", lazy="dynamic", cascade="all, delete-orphan"
     )
     notifications = db.relationship(
         "Notification", back_populates="user", lazy="dynamic", cascade="all, delete-orphan"
-    )
-    user_achievements = db.relationship(
-        "UserAchievement", back_populates="user", lazy="dynamic"
     )
     audit_logs = db.relationship(
         "AuditLog", back_populates="user", lazy="dynamic"
@@ -70,10 +65,6 @@ class User(UserMixin, TimestampMixin, db.Model):
     def check_password(self, password: str) -> bool:
         """Verify a candidate password against the stored hash."""
         return check_password_hash(self.password_hash, password)
-
-    def get_active_business(self) -> "Business | None":
-        """Return the user's primary active business, if any."""
-        return self.businesses.filter_by(is_active=True).first()
 
     @property
     def is_admin(self) -> bool:

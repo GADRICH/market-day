@@ -1,0 +1,581 @@
+{# templates/pages/marketing/landing.html #}
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Market Day — Run a market stall. Learn how markets really work.</title>
+    <meta
+      name="description"
+      content="A Nigerian market game for secondary school students. Buy stock, set your price and compete with other sellers for shoppers over 12 market days."
+    />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Phosphor Icons -->
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/css/phosphor.css"
+    />
+
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='css/output.css') }}"
+    />
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='css/landing.css') }}"
+    />
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/favicon.svg') }}" />
+    <meta name="theme-color" content="#0a0715" />
+  </head>
+  <body class="mkt-body">
+    <!-- ============================================
+    PAGE LOADER — brief gold curtain-up before content
+    ============================================ -->
+    <div class="mkt-loader" id="mkt-loader" aria-hidden="true">
+      <div class="mkt-loader-mark">MARKET<span>DAY</span></div>
+      <div class="mkt-loader-bar-track">
+        <div class="mkt-loader-bar-fill"></div>
+      </div>
+    </div>
+
+    <!-- Scroll progress -->
+    <div class="mkt-scroll-progress" id="mkt-scroll-progress"></div>
+
+    <!-- Custom cursor (desktop only, hidden on touch) -->
+    <div class="mkt-cursor-dot" id="mkt-cursor-dot" aria-hidden="true"></div>
+    <div class="mkt-cursor-ring" id="mkt-cursor-ring" aria-hidden="true"></div>
+
+    <!-- ============================================
+    NAVIGATION
+    ============================================ -->
+    <header class="mkt-nav" id="mkt-nav">
+      <div class="mkt-nav-inner">
+        <a href="{{ url_for('marketing.landing') }}" class="mkt-logo">
+          <span class="mkt-logo-icon"><i class="ph ph-storefront"></i></span>
+          MARKET<span>DAY</span>
+        </a>
+        <nav class="mkt-navlinks" aria-label="Primary">
+          <a href="#how-it-works">How it works</a>
+          <a href="#industries">Products</a>
+          <a href="#teachers">For teachers</a>
+        </nav>
+        <div class="mkt-nav-actions">
+          <a href="{{ url_for('auth.login') }}" class="mkt-nav-login"
+            >Sign in</a
+          >
+          <a href="{{ url_for('auth.register') }}" class="mkt-nav-cta">
+            Get started <span aria-hidden="true">→</span>
+          </a>
+        </div>
+        <button
+          class="mkt-nav-toggle"
+          id="mkt-nav-toggle"
+          aria-label="Toggle menu"
+          aria-expanded="false"
+        >
+          <span></span><span></span><span></span>
+        </button>
+      </div>
+      <nav class="mkt-mobile-menu" id="mkt-mobile-menu" aria-label="Mobile">
+        <a href="#how-it-works">How it works</a>
+        <a href="#industries">Products</a>
+        <a href="#teachers">For teachers</a>
+        <a href="{{ url_for('auth.login') }}">Sign in</a>
+        <a href="{{ url_for('auth.register') }}" class="mkt-nav-cta"
+          >Get started →</a
+        >
+      </nav>
+    </header>
+
+    <!-- ============================================
+    HERO SECTION
+    ============================================ -->
+    <section class="mkt-hero" id="hero">
+      <div class="mkt-hero-bg" aria-hidden="true">
+        <div class="mkt-hero-orb mkt-hero-orb-1"></div>
+        <div class="mkt-hero-orb mkt-hero-orb-2"></div>
+        <div class="mkt-hero-orb mkt-hero-orb-3"></div>
+
+        <!-- Signature element: The Ledger Line — an animated chart that
+             draws itself in behind the headline, the visual thesis of a
+             business simulation: every decision becomes a line on a chart. -->
+        <svg
+          class="mkt-ledger-line"
+          viewBox="0 0 760 280"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          <defs>
+            <linearGradient id="ledgerGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#6b3fa0" stop-opacity="0.7" />
+              <stop offset="50%" stop-color="#d4af37" stop-opacity="0.9" />
+              <stop offset="100%" stop-color="#f5d371" stop-opacity="0.95" />
+            </linearGradient>
+            <linearGradient id="ledgerFillGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#d4af37" stop-opacity="0.12" />
+              <stop offset="100%" stop-color="#d4af37" stop-opacity="0" />
+            </linearGradient>
+          </defs>
+          <path
+            class="mkt-ledger-fill"
+            d="M 0 180 L 90 150 L 180 165 L 270 100 L 360 120 L 450 60 L 540 90 L 630 30 L 760 45 L 760 280 L 0 280 Z"
+            fill="url(#ledgerFillGradient)"
+          />
+          <path
+            class="mkt-ledger-path"
+            d="M 0 180 L 90 150 L 180 165 L 270 100 L 360 120 L 450 60 L 540 90 L 630 30 L 760 45"
+          />
+          <circle class="mkt-ledger-glow" r="4" fill="#f5d371" />
+        </svg>
+
+        <canvas id="mkt-particles" class="mkt-particles"></canvas>
+      </div>
+
+      <div class="mkt-hero-inner">
+        <div class="mkt-hero-content">
+          <div class="mkt-badge mkt-reveal" data-reveal-delay="0">
+            <span class="mkt-badge-dot"></span>
+            Built for Nigerian classrooms
+          </div>
+          <h1 class="mkt-headline mkt-reveal" data-reveal-delay="100">
+            <span class="mkt-word"><span class="mkt-word-inner" style="animation-delay:0.05s">Open</span></span>
+            <span class="mkt-word"><span class="mkt-word-inner" style="animation-delay:0.12s">your</span></span>
+            <span class="mkt-word"><span class="mkt-word-inner" style="animation-delay:0.19s">stall.</span></span><br />
+            <span class="mkt-word"><span class="mkt-word-inner" style="animation-delay:0.30s">Beat</span></span>
+            <span class="mkt-word"><span class="mkt-word-inner" style="animation-delay:0.38s">the</span></span>
+            <span class="mkt-word"><span class="mkt-word-inner mkt-gradient-text" style="animation-delay:0.46s">market.</span></span><br />
+            <span class="mkt-word"><span class="mkt-word-inner" style="animation-delay:0.58s">Risk</span></span>
+            <span class="mkt-word"><span class="mkt-word-inner mkt-gradient-text-alt" style="animation-delay:0.66s">zero naira</span></span><span class="mkt-word"><span class="mkt-word-inner" style="animation-delay:0.66s">.</span></span>
+          </h1>
+          <p class="mkt-sub mkt-reveal" data-reveal-delay="200">
+            Buy your stock in the morning, set your price, then watch shoppers
+            walk the market and choose — your stall, a rival's, or nobody's.
+            Twelve market days to learn demand, supply and competition by
+            living them.
+          </p>
+          <div class="mkt-cta-row mkt-reveal" data-reveal-delay="300">
+            <a href="{{ url_for('auth.register') }}" class="mkt-btn-primary mkt-magnetic">
+              Start your journey
+              <span class="mkt-btn-arrow" aria-hidden="true">→</span>
+            </a>
+            <a href="#how-it-works" class="mkt-btn-secondary mkt-btn-light mkt-magnetic">
+              <span class="mkt-btn-play">▶</span>
+              See how it works
+            </a>
+          </div>
+
+        </div>
+
+        <div class="mkt-hero-visual mkt-reveal" data-reveal-delay="200">
+  <div class="mkt-visual-card" id="mkt-visual-card">
+    <div class="mkt-gold-accent" aria-hidden="true"></div>
+
+    <!-- Header -->
+    <div class="mkt-visual-header">
+      <span class="mkt-visual-title">Market Day · Day 8 of 12</span>
+      <span class="mkt-visual-status">
+        <span class="mkt-visual-dot"></span>
+        Salary day — shoppers have more money
+      </span>
+    </div>
+
+    <!-- Ticker Rows: today's profit for each stall -->
+    <div class="mkt-visual-ticker" id="mkt-visual-ticker">
+      <div class="mkt-visual-row" data-base="3150">
+        <span class="mkt-visual-name">Your zobo stall</span>
+        <span class="mkt-visual-value up" data-count-to="3150" data-prefix="+₦">+₦0</span>
+      </div>
+      <div class="mkt-visual-row" data-base="1200">
+        <span class="mkt-visual-name">Mama Tunde (cheapest)</span>
+        <span class="mkt-visual-value up" data-count-to="1200" data-prefix="+₦">+₦0</span>
+      </div>
+      <div class="mkt-visual-row" data-base="2400">
+        <span class="mkt-visual-name">Chidi Deluxe (premium)</span>
+        <span class="mkt-visual-value up" data-count-to="2400" data-prefix="+₦">+₦0</span>
+      </div>
+      <div class="mkt-visual-row" data-base="850">
+        <span class="mkt-visual-name">Bola (copies the average)</span>
+        <span class="mkt-visual-value down" data-count-to="850" data-prefix="-₦">-₦0</span>
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="mkt-visual-footer">
+      <span class="mkt-visual-update">↻ Today's profit for each stall</span>
+      <span class="mkt-visual-scanline"></span>
+    </div>
+  </div>
+
+  <!-- Floating Badges -->
+  <div class="mkt-floating-badge mkt-float-1">
+    <span class="mkt-float-icon"><i class="ph ph-trend-up"></i></span>
+    <span class="mkt-float-text">Sold out by noon</span>
+  </div>
+  <div class="mkt-floating-badge mkt-float-2">
+    <span class="mkt-float-icon"><i class="ph ph-medal"></i></span>
+    <span class="mkt-float-text">Grade A trader</span>
+  </div>
+</div>
+      </div>{# /.mkt-hero-inner #}
+
+      <div class="mkt-scroll-indicator">
+        <span>Scroll to explore</span>
+        <div class="mkt-scroll-line">
+          <div class="mkt-scroll-dot"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================
+    STATS STRIP
+    ============================================ -->
+    <section class="mkt-stats-strip">
+      <div class="mkt-stats-inner">
+        <div class="mkt-stat-item mkt-reveal" data-reveal-delay="0">
+          <div class="mkt-stat-icon"><i class="ph ph-rocket-launch"></i></div>
+          <div class="mkt-stat-number" data-count-to="12">0</div>
+          <div class="mkt-stat-label">Market days per game</div>
+        </div>
+        <div class="mkt-stat-item mkt-reveal" data-reveal-delay="100">
+          <div class="mkt-stat-icon"><i class="ph ph-basket"></i></div>
+          <div class="mkt-stat-number" data-count-to="3">0</div>
+          <div class="mkt-stat-label">Products to sell</div>
+        </div>
+        <div class="mkt-stat-item mkt-reveal" data-reveal-delay="200">
+          <div class="mkt-stat-icon"><i class="ph ph-brain"></i></div>
+          <div class="mkt-stat-number" data-count-to="13">0</div>
+          <div class="mkt-stat-label">Economics ideas you'll meet</div>
+        </div>
+        <div class="mkt-stat-item mkt-reveal" data-reveal-delay="300">
+          <div class="mkt-stat-icon"><i class="ph ph-shield-check"></i></div>
+          <div class="mkt-stat-number">₦0</div>
+          <div class="mkt-stat-label">Real money at risk</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================
+    HOW IT WORKS
+    ============================================ -->
+    <section class="mkt-section" id="how-it-works">
+      <div class="mkt-section-inner">
+        <div class="mkt-section-header mkt-reveal">
+          <span class="mkt-section-tag">Process</span>
+          <h2 class="mkt-section-title">
+            One market <span class="mkt-gradient-text">day</span>
+          </h2>
+          <p class="mkt-section-sub">
+            Every day has the same rhythm — read the news, make your move,
+            then watch the shoppers decide.
+          </p>
+        </div>
+
+        <div class="mkt-steps">
+          <div class="mkt-step mkt-reveal" data-reveal-delay="0">
+            <div class="mkt-step-number">01</div>
+            <div class="mkt-step-icon">
+              <i class="ph ph-magnifying-glass"></i>
+            </div>
+            <h3>Morning: read the market</h3>
+            <p>
+              Check today's wholesale price, the weather, the news (fuel price
+              up? salary day?) and what the other sellers are charging.
+            </p>
+            <div class="mkt-step-line"></div>
+          </div>
+          <div class="mkt-step mkt-reveal" data-reveal-delay="150">
+            <div class="mkt-step-number">02</div>
+            <div class="mkt-step-icon"><i class="ph ph-sliders"></i></div>
+            <h3>Make your move</h3>
+            <p>
+              Buy stock, set your price, and decide whether to invest in a
+              signboard, better quality or a cooler.
+            </p>
+            <div class="mkt-step-line"></div>
+          </div>
+          <div class="mkt-step mkt-reveal" data-reveal-delay="300">
+            <div class="mkt-step-number">03</div>
+            <div class="mkt-step-icon"><i class="ph ph-chart-line"></i></div>
+            <h3>Watch the shoppers choose</h3>
+            <p>
+              Each shopper has a budget. They buy from the best deal or walk
+              away. In the evening you see why — and what to try tomorrow.
+            </p>
+            <div class="mkt-step-line"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================
+    INDUSTRIES
+    ============================================ -->
+    <section class="mkt-section mkt-section-dark" id="industries">
+      <div class="mkt-section-inner">
+        <div class="mkt-section-header mkt-reveal">
+          <span class="mkt-section-tag mkt-tag-light">Products</span>
+          <h2 class="mkt-section-title mkt-title-light">
+            Pick what you <span class="mkt-gradient-text">sell</span>
+          </h2>
+          <p class="mkt-section-sub mkt-sub-light">
+            Three products, three very different markets to learn how to read.
+          </p>
+        </div>
+
+        <div class="mkt-industry-grid">
+          <div
+            class="mkt-industry-card mkt-tilt mkt-reveal"
+            data-reveal-delay="0"
+          >
+            <div class="mkt-industry-icon"><i class="ph ph-cookie"></i></div>
+            <span class="mkt-industry-tag">Beginner</span>
+            <h3>Puff-puff</h3>
+            <p>
+              Cheap to make, lots of shoppers. But it spoils at the end of the day, so buying too much costs you.
+            </p>
+            <div class="mkt-industry-glow"></div>
+          </div>
+          <div
+            class="mkt-industry-card mkt-tilt mkt-reveal"
+            data-reveal-delay="80"
+          >
+            <div class="mkt-industry-icon"><i class="ph ph-drop"></i></div>
+            <span class="mkt-industry-tag">Weather-sensitive</span>
+            <h3>Zobo</h3>
+            <p>
+              Sells fast when it is hot and slowly when it rains. A cooler keeps most unsold drinks fresh for tomorrow.
+            </p>
+            <div class="mkt-industry-glow"></div>
+          </div>
+          <div
+            class="mkt-industry-card mkt-tilt mkt-reveal"
+            data-reveal-delay="160"
+          >
+            <div class="mkt-industry-icon"><i class="ph ph-plugs"></i></div>
+            <span class="mkt-industry-tag">High stakes</span>
+            <h3>Phone chargers</h3>
+            <p>
+              Few shoppers, big margins, and nothing spoils. One bad price and your expensive stock just sits there.
+            </p>
+            <div class="mkt-industry-glow"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================
+    TEACHERS
+    ============================================ -->
+    <section class="mkt-section" id="teachers">
+      <div class="mkt-section-inner mkt-teacher-grid">
+        <div class="mkt-teacher-content mkt-reveal" data-reveal-delay="0">
+          <span class="mkt-section-tag">For teachers</span>
+          <h2 class="mkt-section-title">
+            Every market day, <span class="mkt-gradient-text">on the record</span>
+          </h2>
+          <p class="mkt-teacher-text">
+            Every finished game is saved with the price, stock and profit for
+            each day, plus the economics ideas the student ran into along the
+            way. Ask a student why they raised their price on day 5 — the
+            record shows you the fuel price shock that hit that morning.
+          </p>
+          <ul class="mkt-checklist">
+            <li>
+              <span class="mkt-check-icon"
+                ><i class="ph ph-check-circle"></i
+              ></span>
+              Day-by-day results for every student
+            </li>
+            <li>
+              <span class="mkt-check-icon"
+                ><i class="ph ph-check-circle"></i
+              ></span>
+              Grades A–F and the economics ideas each student met
+            </li>
+            <li>
+              <span class="mkt-check-icon"
+                ><i class="ph ph-check-circle"></i
+              ></span>
+              A class leaderboard students actually check
+            </li>
+          </ul>
+          <a href="{{ url_for('auth.register') }}" class="mkt-btn-primary mkt-magnetic">
+            Start teaching now
+            <span class="mkt-btn-arrow">→</span>
+          </a>
+        </div>
+
+        <div class="mkt-carousel-wrapper mkt-reveal" data-reveal-delay="150">
+          <div class="mkt-carousel" id="mkt-carousel">
+            <div class="mkt-carousel-track" id="mkt-carousel-track">
+              <div class="mkt-teacher-card mkt-carousel-slide active">
+                <div class="mkt-quote-mark">"</div>
+                <p class="mkt-teacher-quote">
+                  You sold out by 11am and 38 shoppers left empty-handed. That
+                  is a shortage: more people wanted puff-puff than you had.
+                  Buy more tomorrow, or raise your price a little.
+                </p>
+                <div class="mkt-teacher-meta">
+                  <span class="mkt-teacher-name">Evening report · Puff-puff</span>
+                  <span class="mkt-teacher-month">Day 2</span>
+                </div>
+              </div>
+              <div class="mkt-teacher-card mkt-carousel-slide">
+                <div class="mkt-quote-mark">"</div>
+                <p class="mkt-teacher-quote">
+                  Fuel prices went up, so every seller paid more for stock.
+                  All four stalls raised their prices, and fewer shoppers could
+                  afford to buy. That is how a supply shock reaches customers.
+                </p>
+                <div class="mkt-teacher-meta">
+                  <span class="mkt-teacher-name">Evening report · Zobo</span>
+                  <span class="mkt-teacher-month">Day 6</span>
+                </div>
+              </div>
+              <div class="mkt-teacher-card mkt-carousel-slide">
+                <div class="mkt-quote-mark">"</div>
+                <p class="mkt-teacher-quote">
+                  Chidi was making big profits, so a new seller, Emeka, opened
+                  a stall today. More sellers means more choice for shoppers —
+                  and lower prices for everyone.
+                </p>
+                <div class="mkt-teacher-meta">
+                  <span class="mkt-teacher-name">Evening report · Chargers</span>
+                  <span class="mkt-teacher-month">Day 9</span>
+                </div>
+              </div>
+            </div>
+            <div class="mkt-carousel-controls">
+              <button
+                class="mkt-carousel-btn mkt-carousel-prev"
+                aria-label="Previous quote"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                >
+                  <path d="M15 18l-6-6 6-6" />
+                </svg>
+              </button>
+              <div
+                class="mkt-carousel-dots"
+                id="mkt-carousel-dots"
+                role="tablist"
+              >
+                <button
+                  class="mkt-carousel-dot active"
+                  role="tab"
+                  aria-selected="true"
+                  data-slide="0"
+                ></button>
+                <button
+                  class="mkt-carousel-dot"
+                  role="tab"
+                  aria-selected="false"
+                  data-slide="1"
+                ></button>
+                <button
+                  class="mkt-carousel-dot"
+                  role="tab"
+                  aria-selected="false"
+                  data-slide="2"
+                ></button>
+              </div>
+              <button
+                class="mkt-carousel-btn mkt-carousel-next"
+                aria-label="Next quote"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                >
+                  <path d="M9 18l6-6-6-6" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================
+    FINAL CTA
+    ============================================ -->
+    <section class="mkt-final-cta">
+      <div class="mkt-final-cta-inner mkt-reveal">
+        <div class="mkt-final-bg-glow"></div>
+        <span class="mkt-final-eyebrow">Ready to play?</span>
+        <h2 class="mkt-final-headline">
+          Your stall is waiting.<br />
+          <span class="mkt-gradient-text">So are Mama Tunde and Chidi.</span>
+        </h2>
+        <p class="mkt-final-sub">
+          Learn how real markets work by running one —
+          <span class="mkt-highlight">without losing a single naira.</span>
+        </p>
+        <div class="mkt-final-buttons">
+          <a
+            href="{{ url_for('auth.register') }}"
+            class="mkt-btn-primary mkt-btn-large mkt-magnetic"
+          >
+            Open your stall
+            <span class="mkt-btn-arrow">→</span>
+          </a>
+          <a href="#how-it-works" class="mkt-btn-secondary mkt-btn-white mkt-magnetic">
+            <span class="mkt-btn-play">▶</span>
+            See how it works
+          </a>
+        </div>
+        <div class="mkt-final-trust">
+          <span class="mkt-trust-item">
+            <i class="ph ph-lock"></i> No credit card required
+          </span>
+          <span class="mkt-trust-item">
+            <i class="ph ph-clock"></i> One game takes about 20 minutes
+          </span>
+          <span class="mkt-trust-item">
+            <i class="ph ph-device-mobile"></i> Works on phones
+          </span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================
+    FOOTER
+    ============================================ -->
+    <footer class="mkt-footer">
+      <div class="mkt-footer-inner">
+        <div class="mkt-footer-brand">
+          <span class="mkt-logo mkt-logo-small">
+            <span class="mkt-logo-icon"><i class="ph ph-storefront"></i></span>
+            MARKET<span>DAY</span>
+          </span>
+          <span class="mkt-footer-tagline">Learn business by doing it.</span>
+        </div>
+        <div class="mkt-footer-links">
+          <a href="#how-it-works">How it works</a>
+          <a href="#industries">Products</a>
+          <a href="#teachers">For teachers</a>
+          <a href="{{ url_for('auth.login') }}">Sign in</a>
+        </div>
+        <div class="mkt-footer-meta">
+          <span>&copy; {{ now.year }} Market Day</span>
+          <span>A market game for learners</span>
+        </div>
+      </div>
+    </footer>
+
+    <script src="{{ url_for('static', filename='js/landing.js') }}"></script>
+  </body>
+</html>

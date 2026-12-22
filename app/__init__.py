@@ -62,14 +62,17 @@ def create_app(config_name: str = "development") -> Flask:
     _register_template_globals(app)
 
     # ── Logging ───────────────────────────────────────────────────────────────
-    if not app.debug and not app.testing:
-        _configure_logging(app)
+    # Always configure logging, including in development. The previous
+    # guard (`if not app.debug`) meant exceptions inside Celery tasks —
+    # like a failed simulation cycle — were logged to a logger with no
+    # attached handler and silently vanished. A developer running
+    # `flask run` locally needs to see tracebacks just as much as
+    # production does, arguably more.
+    _configure_logging(app)
 
     # ── Import all models for Flask-Migrate discovery ─────────────────────────
     with app.app_context():
-        from app.models import (  # noqa: F401
-            User, Business, BusinessType, SimulationMonth,
-        )
+        from app.models import User, GameResult, Notification, AuditLog  # noqa: F401
 
     return app
 
@@ -80,17 +83,17 @@ def _register_blueprints(app: Flask) -> None:
     from app.blueprints.auth import auth_bp
     app.register_blueprint(auth_bp, url_prefix="/auth")
 
+    from app.blueprints.marketing import marketing_bp
+    app.register_blueprint(marketing_bp, url_prefix="/")
+
     from app.blueprints.dashboard import dashboard_bp
     app.register_blueprint(dashboard_bp, url_prefix="/")
 
-    from app.blueprints.business import business_bp
-    app.register_blueprint(business_bp, url_prefix="/business")
+    from app.blueprints.game import game_bp
+    app.register_blueprint(game_bp)
 
-    from app.blueprints.simulation import simulation_bp
-    app.register_blueprint(simulation_bp, url_prefix="/sim")
-
-    from app.blueprints.api import api_bp
-    app.register_blueprint(api_bp, url_prefix="/api")
+    from app.blueprints.admin import admin_bp
+    app.register_blueprint(admin_bp, url_prefix="/admin")
 
 
 def _register_error_handlers(app: Flask) -> None:
@@ -118,7 +121,7 @@ def _register_template_globals(app: Flask) -> None:
     def inject_globals():
         return {
             "now": datetime.now(timezone.utc),
-            "app_name": "BizPlatform",
+            "app_name": "Market Day",
         }
 
     @app.template_filter("naira")
@@ -137,20 +140,31 @@ def _register_template_globals(app: Flask) -> None:
         except (TypeError, ValueError):
             return "0.0%"
 
-    @app.template_filter("month_label")
-    def month_label_filter(month_number: int) -> str:
-        """Convert simulation month number to a readable label."""
-        months = [
-            "Jan", "Feb", "Mar", "Apr", "May", "Jun",
-            "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
-        ]
-        return months[(month_number - 1) % 12]
-
 
 def _configure_logging(app: Flask) -> None:
-    """Configure structured logging for production."""
-    logging.basicConfig(level=logging.INFO)
+    """
+    Configure logging so exceptions are always visible somewhere.
+
+    logging.basicConfig() is a no-op if the root logger already has
+    handlers attached — which can happen depending on import order,
+    other libraries, or a previous basicConfig call elsewhere. force=True
+    guarantees our handler actually gets installed rather than silently
+    doing nothing, which is exactly how a simulation cycle's exception
+    can vanish into the void with no trace in the terminal.
+    """
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
+        force=True,
+    )
     app.logger.setLevel(logging.INFO)
+
+    # Make sure our own app-level loggers (services, tasks, engine) also
+    # propagate at INFO — without this, a logger created via
+    # logging.getLogger(__name__) deep in app/tasks.py can default to
+    # WARNING and swallow the .exception() call that matters most.
+    logging.getLogger("app").setLevel(logging.INFO)
+
     try:
         import structlog
         structlog.configure(
@@ -159,4 +173,4 @@ def _configure_logging(app: Flask) -> None:
     except ImportError:
         # structlog is optional in development — falls back to standard logging
         pass
-    app.logger.info("BizPlatform starting up")
+    app.logger.info("Market Day starting up")

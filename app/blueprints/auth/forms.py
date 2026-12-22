@@ -74,3 +74,51 @@ class RegisterForm(FlaskForm):
         ],
         render_kw={"placeholder": "Repeat password", "autocomplete": "new-password"},
     )
+
+
+class AdminLoginForm(FlaskForm):
+    """Form for admins to log in as another user using their credentials."""
+    email = EmailField(
+        "User email",
+        validators=[
+            DataRequired(message="Email is required."),
+            Email(message="Enter a valid email address."),
+        ],
+        render_kw={"placeholder": "user@example.com", "autocomplete": "email"},
+    )
+    password = PasswordField(
+        "User password",
+        validators=[DataRequired(message="Password is required.")],
+        render_kw={"placeholder": "••••••••", "autocomplete": "current-password"},
+    )
+
+
+class ChangePasswordForm(FlaskForm):
+    """
+    Form for a logged-in user to set a new password.
+
+    Used both for a routine password change and for finishing the
+    admin-issued-temporary-password flow: the user logs in with the temp
+    password (as "current"), then sets one only they know.
+    """
+    current_password = PasswordField(
+        "Current password",
+        validators=[DataRequired(message="Enter your current password.")],
+        render_kw={"placeholder": "••••••••", "autocomplete": "current-password"},
+    )
+    new_password = PasswordField(
+        "New password",
+        validators=[
+            DataRequired(message="Enter a new password."),
+            Length(min=8, message="Password must be at least 8 characters."),
+        ],
+        render_kw={"placeholder": "At least 8 characters", "autocomplete": "new-password"},
+    )
+    confirm_password = PasswordField(
+        "Confirm new password",
+        validators=[
+            DataRequired(message="Please confirm your new password."),
+            EqualTo("new_password", message="Passwords do not match."),
+        ],
+        render_kw={"placeholder": "Repeat new password", "autocomplete": "new-password"},
+    )

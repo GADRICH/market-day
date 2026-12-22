@@ -1,0 +1,22 @@
+{# Market Day game page. The React app (frontend/, built into static/game/) mounts into #market-day-root. #}
+{% extends "layouts/dashboard.html" %}
+{% block title %}Market Day{% endblock %}
+{% block page_title %}Market Day{% endblock %}
+{% block page_head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='game/game.css') }}" />
+{% endblock %}
+{% block content %}
+<div
+  id="market-day-root"
+  data-user-id="{{ current_user.id }}"
+  data-user-name="{{ current_user.display_name or current_user.username }}"
+  data-csrf="{{ csrf_token() }}"
+  data-save-url="{{ url_for('game.save_result') }}"
+  data-leaderboard-url="{{ url_for('game.leaderboard') }}"
+>
+  <noscript>Market Day needs JavaScript turned on to play.</noscript>
+</div>
+{% endblock %}
+{% block scripts %}
+<script type="module" src="{{ url_for('static', filename='game/game.js') }}"></script>
+{% endblock %}

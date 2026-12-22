@@ -17,7 +17,6 @@ import pytest
 from app import create_app
 from app.extensions import db as _db
 from app.models.user import User, UserRole
-from app.models.business import Business, BusinessType, BusinessStatus
 
 
 @pytest.fixture(scope="session")
@@ -40,7 +39,6 @@ def app():
 
     with app.app_context():
         _db.create_all()
-        _seed_test_data()
         yield app
         _db.drop_all()
 
@@ -49,23 +47,33 @@ def app():
 def db_session(app):
     """
     Provide a clean database session for each test.
-    Uses a transaction that rolls back after each test — no data persists.
+
+    SQLite's in-memory database uses StaticPool under Flask-SQLAlchemy,
+    meaning every "connection" shares the same underlying memory store —
+    SAVEPOINT/rollback-based isolation doesn't reliably undo commits in
+    this mode the way it would against a real Postgres server. Instead,
+    every table is truncated after each test, which is simple, fast
+    enough for an in-memory DB, and works regardless of how many times
+    application code calls db.session.commit() internally.
     """
     with app.app_context():
-        connection = _db.engine.connect()
-        transaction = connection.begin()
-        _db.session.bind = connection
-
         yield _db.session
 
-        _db.session.remove()
-        transaction.rollback()
-        connection.close()
+        _db.session.rollback()
+        # Delete all rows from every table, in reverse dependency order,
+        # so foreign key constraints never block a delete.
+        for table in reversed(_db.metadata.sorted_tables):
+            _db.session.execute(table.delete())
+        _db.session.commit()
 
 
 @pytest.fixture(scope="function")
-def client(app):
-    """Flask test client — use for route/integration tests."""
+def client(app, db_session):
+    """
+    Flask test client — use for route/integration tests.
+    Depends on db_session so every HTTP-level test also runs inside
+    the same rollback-safe transaction boundary as service-level tests.
+    """
     return app.test_client()
 
 
@@ -104,77 +112,9 @@ def sample_teacher(db_session):
 
 
 @pytest.fixture(scope="function")
-def sample_business(db_session, sample_user):
-    """
-    An active business owned by sample_user.
-    Business type is Consumer Electronics.
-    """
-    biz_type = db_session.execute(
-        _db.select(BusinessType).where(BusinessType.name == "Consumer Electronics")
-    ).scalar_one_or_none()
-
-    if biz_type is None:
-        biz_type = BusinessType(
-            name="Consumer Electronics",
-            min_starting_capital=1_500_000,
-            max_starting_capital=5_000_000,
-            difficulty_multiplier=1.2,
-            base_demand_units=1_200,
-            price_elasticity=1.8,
-            seasonality_factor=1.2,
-        )
-        db_session.add(biz_type)
-        db_session.flush()
-
-    business = Business(
-        owner_id=sample_user.id,
-        business_type_id=biz_type.id,
-        name="Test Electronics Ltd",
-        current_cash=2_000_000,
-        net_worth=2_000_000,
-        total_assets=2_000_000,
-        total_liabilities=0,
-        reputation_score=50.0,
-        market_share_pct=0.0,
-        employee_count=5,
-        current_month=1,
-        status=BusinessStatus.ACTIVE,
-    )
-    db_session.add(business)
-    db_session.flush()
-    return business
-
-
-@pytest.fixture(scope="function")
 def authenticated_client(client, sample_user):
     """A test client with sample_user already logged in."""
     with client.session_transaction() as sess:
         sess["_user_id"] = str(sample_user.id)
         sess["_fresh"] = True
     return client
-
-
-def _seed_test_data():
-    """
-    Seed minimal test data required across all tests.
-    Runs once at the start of the test session.
-    """
-    from app.models.business import BusinessType
-
-    existing = _db.session.execute(
-        _db.select(_db.func.count(BusinessType.id))
-    ).scalar_one()
-
-    if existing == 0:
-        bt = BusinessType(
-            name="Consumer Electronics",
-            description="Test business type",
-            min_starting_capital=1_500_000,
-            max_starting_capital=5_000_000,
-            difficulty_multiplier=1.2,
-            base_demand_units=1_200,
-            price_elasticity=1.8,
-            seasonality_factor=1.2,
-        )
-        _db.session.add(bt)
-        _db.session.commit()

@@ -10,200 +10,187 @@
     content         — main page content area
 #}
 {% extends "layouts/base.html" %}
-
 {% block body_class %}biz-shell{% endblock %}
-
+{% block head %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/shell.css') }}" />
+  {% block page_head %}{% endblock %}
+{% endblock %}
 {% block body %}
-
-{# ── Sidebar ─────────────────────────────────────────────────────────────── #}
-<aside class="biz-sidebar">
-
-  {# Logo / brand #}
-  <div class="flex items-center gap-3 px-5 py-4 border-b border-default">
-    <div class="w-8 h-8 rounded-lg bg-brand flex items-center justify-center flex-shrink-0">
-      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-        <path d="M2 12L6 4L10 9L12 6L14 12H2Z" fill="white" opacity="0.9"/>
-      </svg>
-    </div>
-    <div>
-      <p class="text-sm font-semibold text-primary leading-none">BizPlatform</p>
-      <p class="text-2xs text-tertiary mt-0.5">Business Simulation</p>
-    </div>
-  </div>
-
-  {# Business switcher — current active business #}
-  {% if current_user.is_authenticated %}
-    {% set biz = current_user.get_active_business() %}
-    {% if biz %}
-    <div class="px-4 py-3 mx-3 mt-3 rounded-lg cursor-pointer hover:bg-surface-2 transition-colors"
-         style="background-color: var(--brand-bg)">
-      <p class="text-2xs text-tertiary uppercase tracking-wider mb-0.5">Active business</p>
-      <p class="text-sm font-medium text-brand truncate">{{ biz.name }}</p>
-      <p class="text-2xs mt-0.5" style="color: var(--text-tertiary)">
-        Month {{ biz.current_month }} ·
-        <span class="{{ 'text-profit' if biz.current_cash >= 0 else 'text-loss' }} font-mono">
-          ₦{{ "{:,.0f}".format(biz.current_cash) }}
-        </span>
-      </p>
-    </div>
-    {% endif %}
-  {% endif %}
-
-  {# Main navigation #}
-  <nav class="biz-nav flex-1" aria-label="Main navigation">
-
-    <a href="{{ url_for('dashboard.index') }}"
-       class="biz-nav-item {{ 'biz-nav-item--active' if request.endpoint == 'dashboard.index' }}">
-      <svg class="biz-nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-        <rect x="1" y="1" width="6" height="6" rx="1.5"/>
-        <rect x="9" y="1" width="6" height="6" rx="1.5"/>
-        <rect x="1" y="9" width="6" height="6" rx="1.5"/>
-        <rect x="9" y="9" width="6" height="6" rx="1.5"/>
-      </svg>
-      CEO Dashboard
+  {# ── Sidebar ─────────────────────────────────────────────────────────────── #}
+  <aside class="biz-sidebar">
+    {# Logo / brand #}
+    <a href="{{ url_for('marketing.landing') }}"
+       class="flex items-center gap-2.5 px-5 py-4 border-b border-default hover:bg-surface-2 transition-colors">
+      <span style="font-family: 'Archivo Black', sans-serif;
+                   font-size: 15px;
+                   letter-spacing: -0.02em;
+                   color: var(--text-primary)">
+        Market<span style="color: #FFB627;"> Day</span>
+      </span>
     </a>
-
-    <a href="{{ url_for('simulation.decisions') }}"
-       class="biz-nav-item {{ 'biz-nav-item--active' if 'simulation' in request.endpoint }}">
-      <svg class="biz-nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-        <circle cx="8" cy="8" r="6"/>
-        <path d="M8 5v3l2 2"/>
-      </svg>
-      Simulation
-    </a>
-
-    <span class="biz-nav-section">Operations</span>
-
-    <a href="{{ url_for('employees.index') }}"
-       class="biz-nav-item {{ 'biz-nav-item--active' if 'employees' in request.endpoint }}">
-      <svg class="biz-nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-        <circle cx="6" cy="5" r="3"/>
-        <path d="M1 14c0-3 2-5 5-5s5 2 5 5"/>
-        <path d="M11 7c1.5.5 3 2 3 4"/>
-        <circle cx="12" cy="4" r="2"/>
-      </svg>
-      Employees
-    </a>
-
-    <a href="{{ url_for('inventory.index') }}"
-       class="biz-nav-item {{ 'biz-nav-item--active' if 'inventory' in request.endpoint }}">
-      <svg class="biz-nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-        <path d="M2 5l6-3 6 3v6l-6 3-6-3V5z"/>
-        <path d="M8 2v12M2 5l6 3 6-3"/>
-      </svg>
-      Inventory
-    </a>
-
-    <span class="biz-nav-section">Finance</span>
-
-    <a href="{{ url_for('analytics.index') }}"
-       class="biz-nav-item {{ 'biz-nav-item--active' if 'analytics' in request.endpoint }}">
-      <svg class="biz-nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-        <path d="M1 12L5 7l3 3 3-4 3 4"/>
-        <path d="M1 14h14"/>
-      </svg>
-      Analytics
-    </a>
-
-    <a href="{{ url_for('loans.index') }}"
-       class="biz-nav-item {{ 'biz-nav-item--active' if 'loans' in request.endpoint }}">
-      <svg class="biz-nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-        <rect x="1" y="4" width="14" height="9" rx="1.5"/>
-        <path d="M5 8h6M5 10.5h4"/>
-        <path d="M1 7h14"/>
-      </svg>
-      Loans
-    </a>
-
-    <span class="biz-nav-section">Market</span>
-
-    <a href="{{ url_for('competitors.index') }}"
-       class="biz-nav-item {{ 'biz-nav-item--active' if 'competitors' in request.endpoint }}">
-      <svg class="biz-nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-        <path d="M8 2l1.8 3.6 4 .6-2.9 2.8.7 4L8 11l-3.6 1.9.7-4L2.1 6.2l4-.6L8 2z"/>
-      </svg>
-      Competitors
-    </a>
-
-  </nav>
-
-  {# User menu at bottom #}
-  <div class="px-3 py-4 border-t border-default">
-    <div class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-surface-2 transition-colors cursor-pointer">
-      <div class="w-7 h-7 rounded-full bg-brand flex items-center justify-center flex-shrink-0">
-        <span class="text-xs font-medium text-white">
-          {{ current_user.display_name[0].upper() if current_user.is_authenticated else '?' }}
-        </span>
-      </div>
-      <div class="flex-1 min-w-0">
-        <p class="text-xs font-medium text-primary truncate">
-          {{ current_user.display_name if current_user.is_authenticated else 'Guest' }}
-        </p>
-        <p class="text-2xs text-tertiary truncate">
-          {{ current_user.role.value if current_user.is_authenticated else '' }}
-        </p>
-      </div>
-      <a href="{{ url_for('auth.logout') }}"
-         class="text-tertiary hover:text-loss transition-colors text-xs"
-         title="Logout"
-         aria-label="Logout">
-        <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-          <path d="M5 1H2a1 1 0 00-1 1v10a1 1 0 001 1h3M9 10l4-3-4-3M5 7h8"/>
-        </svg>
+    {# Main navigation #}
+    <nav class="biz-nav flex-1" aria-label="Main navigation">
+      <a href="{{ url_for('game.play') }}"
+         class="biz-nav-item {{ 'biz-nav-item--active' if request.endpoint == 'game.play' }}">
+        <span class="biz-nav-icon" aria-hidden="true">🏪</span>
+        Play Market Day
       </a>
-    </div>
-  </div>
-
-</aside>
-
-{# ── Main area ────────────────────────────────────────────────────────────── #}
-<div class="biz-main">
-
-  {# Topbar #}
-  <header class="biz-topbar" role="banner">
-    <div class="flex items-center gap-3">
-      <h1 class="text-sm font-semibold text-primary">
-        {% block page_title %}Dashboard{% endblock %}
-      </h1>
-      {% block page_breadcrumb %}{% endblock %}
-    </div>
-
-    <div class="flex items-center gap-2">
-      {% block topbar_actions %}{% endblock %}
-
-      {# Notification bell #}
-      <a href="{{ url_for('dashboard.notifications') }}"
-         class="biz-btn-ghost biz-btn-sm relative w-8 h-8 p-0"
-         aria-label="Notifications">
-        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-          <path d="M8 1a5 5 0 015 5v3l1.5 2H1.5L3 9V6a5 5 0 015-5zM6.5 13a1.5 1.5 0 003 0"/>
-        </svg>
-        {# Unread badge — rendered if there are unread notifications #}
-        {# {% if unread_count > 0 %} #}
-        {# <span class="absolute -top-0.5 -right-0.5 w-4 h-4 bg-loss rounded-full text-2xs text-white flex items-center justify-center">3</span> #}
-        {# {% endif %} #}
+      <a href="{{ url_for('game.history') }}"
+         class="biz-nav-item {{ 'biz-nav-item--active' if request.endpoint == 'game.history' }}">
+        <span class="biz-nav-icon" aria-hidden="true">📋</span>
+        My games
       </a>
-
-      {# Dark mode toggle #}
-      <button onclick="toggleDarkMode()"
-              class="biz-btn-ghost biz-btn-sm w-8 h-8 p-0"
-              aria-label="Toggle dark mode">
-        <svg class="dark:hidden" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-          <circle cx="8" cy="8" r="3"/>
-          <path d="M8 1v1.5M8 13.5V15M1 8h1.5M13.5 8H15M3.2 3.2l1 1M11.8 11.8l1 1M11.8 3.2l-1 1M3.2 11.8l1-1"/>
-        </svg>
-        <svg class="hidden dark:block" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-          <path d="M13 9A6 6 0 017 3a6 6 0 100 10 6 6 0 006-4z"/>
-        </svg>
-      </button>
+      {% if current_user.is_authenticated and current_user.is_teacher %}
+      <span class="biz-nav-section">Teacher</span>
+      <a href="{{ url_for('game.class_view') }}"
+         class="biz-nav-item {{ 'biz-nav-item--active' if request.endpoint == 'game.class_view' }}">
+        <span class="biz-nav-icon" aria-hidden="true">🎓</span>
+        Class results
+      </a>
+      {% endif %}
+      {% if current_user.is_authenticated and current_user.is_admin %}
+      <a href="{{ url_for('admin.index') }}" class="biz-nav-item">
+        <span class="biz-nav-icon" aria-hidden="true">🛠️</span>
+        Admin
+      </a>
+      {% endif %}
+    </nav>
+    {# User menu at bottom #}
+    <div class="px-3 py-4 border-t border-default">
+      <div class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-surface-2 transition-colors">
+        <a href="{{ url_for('auth.profile') }}"
+           class="flex items-center gap-3 flex-1 min-w-0"
+           title="Your profile"
+           aria-label="View your profile">
+          <div class="w-7 h-7 rounded-full bg-brand flex items-center justify-center flex-shrink-0">
+            <span class="text-xs font-medium text-white">
+              {{ current_user.display_name[0].upper() if current_user.is_authenticated else '?' }}
+            </span>
+          </div>
+          <div class="flex-1 min-w-0">
+            <p class="text-xs font-medium text-primary truncate">
+              {{ current_user.display_name if current_user.is_authenticated else 'Guest' }}
+            </p>
+            <p class="text-2xs text-tertiary truncate">{{ current_user.role.value if current_user.is_authenticated else '' }}</p>
+          </div>
+        </a>
+        <a href="{{ url_for('auth.logout') }}"
+           class="text-tertiary hover:text-loss transition-colors text-xs flex-shrink-0"
+           title="Logout"
+           aria-label="Logout">
+          <svg width="14"
+               height="14"
+               viewBox="0 0 14 14"
+               fill="none"
+               stroke="currentColor"
+               stroke-width="1.5"
+               aria-hidden="true">
+            <path d="M5 1H2a1 1 0 00-1 1v10a1 1 0 001 1h3M9 10l4-3-4-3M5 7h8" />
+          </svg>
+        </a>
+      </div>
     </div>
-  </header>
-
-  {# Content #}
-  <main class="biz-content" role="main" id="main-content">
-    {% block content %}{% endblock %}
-  </main>
-
-</div>
-
+  </aside>
+  {# ── Main area ────────────────────────────────────────────────────────────── #}
+  <div class="biz-main">
+    {# Topbar #}
+    <header class="biz-topbar" role="banner">
+      <div class="flex items-center gap-3 min-w-0">
+        <a href="{{ url_for('dashboard.index') }}" class="biz-topbar-brand" aria-label="Market Day home">Market<span> Day</span></a>
+        <h1 class="biz-topbar-title text-sm font-semibold text-primary truncate">{% block page_title %}Dashboard{% endblock %}</h1>
+        {% block page_breadcrumb %}
+        {% endblock %}
+      </div>
+      <div class="flex items-center gap-2">
+        {% block topbar_actions %}{% endblock %}
+        {# Logout — phones only; on laptops it lives in the sidebar #}
+        <a href="{{ url_for('auth.logout') }}"
+           class="biz-btn-ghost biz-btn-sm p-0 flex items-center justify-center biz-phone-only"
+           title="Log out"
+           aria-label="Log out">
+          <svg width="16" height="16" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+            <path d="M5 1H2a1 1 0 00-1 1v10a1 1 0 001 1h3M9 10l4-3-4-3M5 7h8" />
+          </svg>
+        </a>
+        {# Notification bell #}
+        <a href="{{ url_for('dashboard.notifications') }}"
+           class="biz-btn-ghost biz-btn-sm relative w-8 h-8 p-0"
+           aria-label="Notifications">
+          <svg width="16"
+               height="16"
+               viewBox="0 0 16 16"
+               fill="none"
+               stroke="currentColor"
+               stroke-width="1.5"
+               aria-hidden="true">
+            <path d="M8 1a5 5 0 015 5v3l1.5 2H1.5L3 9V6a5 5 0 015-5zM6.5 13a1.5 1.5 0 003 0" />
+          </svg>
+          {# Unread badge — rendered if there are unread notifications #}
+          {# {% if unread_count > 0 %} #}
+          {# <span class="absolute -top-0.5 -right-0.5 w-4 h-4 bg-loss rounded-full text-2xs text-white flex items-center justify-center">3</span> #}
+          {# {% endif %} #}
+        </a>
+        {# Dark mode toggle #}
+        <button onclick="toggleDarkMode()"
+                class="biz-btn-ghost biz-btn-sm w-8 h-8 p-0"
+                aria-label="Toggle dark mode">
+          <svg class="dark:hidden"
+               width="16"
+               height="16"
+               viewBox="0 0 16 16"
+               fill="none"
+               stroke="currentColor"
+               stroke-width="1.5"
+               aria-hidden="true">
+            <circle cx="8" cy="8" r="3" />
+            <path d="M8 1v1.5M8 13.5V15M1 8h1.5M13.5 8H15M3.2 3.2l1 1M11.8 11.8l1 1M11.8 3.2l-1 1M3.2 11.8l1-1" />
+          </svg>
+          <svg class="hidden dark:block"
+               width="16"
+               height="16"
+               viewBox="0 0 16 16"
+               fill="none"
+               stroke="currentColor"
+               stroke-width="1.5"
+               aria-hidden="true">
+            <path d="M13 9A6 6 0 017 3a6 6 0 100 10 6 6 0 006-4z" />
+          </svg>
+        </button>
+      </div>
+    </header>
+    {# Content #}
+    <main class="biz-content" role="main" id="main-content">
+      {% block content %}{% endblock %}
+    </main>
+    {# Bottom tab bar — phones and tablets only (hidden from 1024px by shell.css) #}
+    <nav class="biz-tabbar" aria-label="Main navigation (mobile)">
+      <a href="{{ url_for('game.play') }}"
+         class="biz-tab {{ 'biz-tab--active' if request.endpoint == 'game.play' }}"
+         {{ 'aria-current="page"'|safe if request.endpoint == 'game.play' }}>
+        <span class="biz-tab-icon" aria-hidden="true">🏪</span>Play
+      </a>
+      <a href="{{ url_for('game.history') }}"
+         class="biz-tab {{ 'biz-tab--active' if request.endpoint == 'game.history' }}"
+         {{ 'aria-current="page"'|safe if request.endpoint == 'game.history' }}>
+        <span class="biz-tab-icon" aria-hidden="true">📋</span>My games
+      </a>
+      {% if current_user.is_authenticated and current_user.is_teacher %}
+      <a href="{{ url_for('game.class_view') }}"
+         class="biz-tab {{ 'biz-tab--active' if request.endpoint == 'game.class_view' }}"
+         {{ 'aria-current="page"'|safe if request.endpoint == 'game.class_view' }}>
+        <span class="biz-tab-icon" aria-hidden="true">🎓</span>Class
+      </a>
+      {% endif %}
+      {% if current_user.is_authenticated and current_user.is_admin %}
+      <a href="{{ url_for('admin.index') }}" class="biz-tab">
+        <span class="biz-tab-icon" aria-hidden="true">🛠️</span>Admin
+      </a>
+      {% endif %}
+      <a href="{{ url_for('auth.profile') }}"
+         class="biz-tab {{ 'biz-tab--active' if request.endpoint == 'auth.profile' }}"
+         {{ 'aria-current="page"'|safe if request.endpoint == 'auth.profile' }}>
+        <span class="biz-tab-icon" aria-hidden="true">👤</span>Me
+      </a>
+    </nav>
+  </div>
 {% endblock %}

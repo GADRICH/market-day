@@ -19,7 +19,7 @@
       <label class="biz-label" for="display_name">Display name</label>
       {{ form.display_name( id="display_name", class="biz-input" + ("
       biz-input--error" if form.display_name.errors else ""), placeholder="e.g.
-      Richie Okonkwo", autocomplete="name", autofocus=true ) }} {% if
+      Biz Height inc", autocomplete="name", autofocus=true ) }} {% if
       form.display_name.errors %} {% for e in form.display_name.errors %}
       <p class="biz-field-error">{{ e }}</p>
       {% endfor %} {% endif %}
@@ -52,7 +52,29 @@
       autocomplete="new-password" ) }} {% if form.password.errors %} {% for e in
       form.password.errors %}
       <p class="biz-field-error">{{ e }}</p>
-      {% endfor %} {% endif %}
+      {% endfor %} {% endif %} {# ── Live password strength meter
+      ───────────────────────────────────── #}
+      <div id="pw-strength-wrap" class="mt-2" style="display: none">
+        <div class="biz-progress-wrap">
+          <div
+            id="pw-strength-bar"
+            class="biz-progress-bar"
+            style="width: 0%"
+          ></div>
+        </div>
+        <div class="flex items-center justify-between mt-1.5">
+          <p
+            id="pw-strength-label"
+            class="text-2xs"
+            style="color: var(--text-tertiary)"
+          ></p>
+          <p
+            id="pw-strength-hint"
+            class="text-2xs"
+            style="color: var(--text-tertiary)"
+          ></p>
+        </div>
+      </div>
     </div>
 
     <div class="biz-field">
@@ -89,4 +111,112 @@
   </a>
 </p>
 
+{% endblock %} {% block scripts %}
+<script>
+  (function () {
+    const pwInput = document.getElementById("password");
+    const wrap = document.getElementById("pw-strength-wrap");
+    const bar = document.getElementById("pw-strength-bar");
+    const label = document.getElementById("pw-strength-label");
+    const hint = document.getElementById("pw-strength-hint");
+
+    if (!pwInput) return;
+
+    // Common weak passwords worth calling out specifically — not exhaustive,
+    // just enough to catch the most predictable choices a student might try.
+    const COMMON_PASSWORDS = new Set([
+      "password",
+      "password1",
+      "12345678",
+      "123456789",
+      "qwertyui",
+      "letmein1",
+      "iloveyou",
+      "admin123",
+      "welcome1",
+      "football",
+    ]);
+
+    function scorePassword(pw) {
+      if (pw.length === 0) return { score: 0, label: "", color: "" };
+
+      let score = 0;
+      const lower = pw.toLowerCase();
+
+      // Length is the single strongest signal
+      if (pw.length >= 8) score += 1;
+      if (pw.length >= 12) score += 1;
+      if (pw.length >= 16) score += 1;
+
+      // Character variety
+      const hasLower = /[a-z]/.test(pw);
+      const hasUpper = /[A-Z]/.test(pw);
+      const hasDigit = /[0-9]/.test(pw);
+      const hasSymbol = /[^a-zA-Z0-9]/.test(pw);
+      const varietyCount = [hasLower, hasUpper, hasDigit, hasSymbol].filter(
+        Boolean,
+      ).length;
+      score += Math.max(0, varietyCount - 1); // first variety type is expected, doesn't add
+
+      // Penalize common/predictable passwords heavily regardless of length
+      if (COMMON_PASSWORDS.has(lower)) score = 0;
+
+      // Penalize simple repeated or sequential patterns (aaaa, 1234, abcd)
+      if (/(.)\1{3,}/.test(pw)) score = Math.max(0, score - 2);
+      if (/^(?:0123|1234|2345|3456|4567|5678|6789|abcd|qwer)/i.test(pw)) {
+        score = Math.max(0, score - 1);
+      }
+
+      score = Math.max(0, Math.min(6, score));
+
+      const levels = [
+        { min: 0, label: "Very weak", color: "--loss", pct: 12 },
+        { min: 1, label: "Weak", color: "--loss", pct: 28 },
+        { min: 2, label: "Fair", color: "--warn", pct: 48 },
+        { min: 3, label: "Good", color: "--warn", pct: 65 },
+        { min: 4, label: "Strong", color: "--profit", pct: 85 },
+        { min: 5, label: "Very strong", color: "--profit", pct: 100 },
+      ];
+      let level = levels[0];
+      for (const l of levels) {
+        if (score >= l.min) level = l;
+      }
+
+      return {
+        score,
+        label: level.label,
+        color: level.color,
+        pct: level.pct,
+        hasSymbol,
+        hasDigit,
+        hasUpper,
+      };
+    }
+
+    function nextHint(pw, result) {
+      if (pw.length < 8) return "Use at least 8 characters";
+      if (!result.hasUpper) return "Add an uppercase letter";
+      if (!result.hasDigit) return "Add a number";
+      if (!result.hasSymbol) return "Add a symbol for extra strength";
+      return "Nice — that's a strong password";
+    }
+
+    pwInput.addEventListener("input", function () {
+      const pw = pwInput.value;
+
+      if (pw.length === 0) {
+        wrap.style.display = "none";
+        return;
+      }
+      wrap.style.display = "block";
+
+      const result = scorePassword(pw);
+      bar.style.width = result.pct + "%";
+      bar.style.backgroundColor = "var(" + result.color + ")";
+      label.textContent = result.label;
+      label.style.color = "var(" + result.color + ")";
+      hint.textContent = nextHint(pw, result);
+    });
+  })();
+</script>
 {% endblock %}

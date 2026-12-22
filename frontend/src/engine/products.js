@@ -1,0 +1,113 @@
+// What a student can sell. Each product teaches the same ideas but feels
+// different: perishable snacks spoil overnight, drinks depend on the weather,
+// chargers keep but have few, picky customers.
+
+export const START_CASH = 20000;
+export const GAME_DAYS = 12;
+
+export const PRODUCTS = {
+  puffpuff: {
+    id: 'puffpuff',
+    name: 'Puff-puff',
+    emoji: '🍩',
+    unit: 'pack',
+    units: 'packs',
+    blurb: 'Cheap, popular, lots of customers. Unsold packs go stale overnight.',
+    difficulty: 'Easy',
+    perishable: true,
+    wholesale: 60, // what one pack costs you to make
+    wtpMean: 125, // what a typical shopper is willing to pay
+    wtpSd: 40,
+    shoppers: 300,
+    stallFee: 1200, // paid every day, sales or no sales
+    priceStep: 5,
+    maxPrice: 400,
+    weather: { sunny: 1, hot: 0.9, rainy: 0.6 },
+    upgradeCostMult: 1,
+  },
+  zobo: {
+    id: 'zobo',
+    name: 'Zobo drink',
+    emoji: '🥤',
+    unit: 'bottle',
+    units: 'bottles',
+    blurb: 'Sells like crazy on hot days, badly in the rain. Unsold bottles go sour.',
+    difficulty: 'Medium',
+    perishable: true,
+    wholesale: 110,
+    wtpMean: 235,
+    wtpSd: 70,
+    shoppers: 190,
+    stallFee: 1600,
+    priceStep: 10,
+    maxPrice: 800,
+    weather: { sunny: 1, hot: 1.55, rainy: 0.5 },
+    upgradeCostMult: 1.4,
+  },
+  chargers: {
+    id: 'chargers',
+    name: 'Phone chargers',
+    emoji: '🔌',
+    unit: 'charger',
+    units: 'chargers',
+    blurb: 'Few customers, big margins. Chargers never spoil, so unsold ones wait for tomorrow.',
+    difficulty: 'Hard',
+    perishable: false,
+    wholesale: 1100,
+    wtpMean: 2150,
+    wtpSd: 650,
+    shoppers: 34,
+    stallFee: 2500,
+    priceStep: 50,
+    maxPrice: 8000,
+    weather: { sunny: 1, hot: 1, rainy: 0.7 },
+    upgradeCostMult: 3,
+  },
+};
+
+// Things a student can invest in. Each costs money now and helps every day after:
+// a lesson in investment and payback.
+export const UPGRADES = [
+  {
+    id: 'signboard',
+    name: 'Bright signboard',
+    emoji: '🪧',
+    cost: 3000,
+    effect: 'More shoppers notice your stall.',
+  },
+  {
+    id: 'quality',
+    name: 'Better recipe',
+    emoji: '⭐',
+    cost: 4000,
+    effect: 'Shoppers will pay about 8% more for your product.',
+    chargersName: 'Branded packaging',
+  },
+  {
+    id: 'cooler',
+    name: 'Cool storage box',
+    emoji: '🧊',
+    cost: 2500,
+    effect: 'Only a third of unsold stock spoils overnight; the rest keeps.',
+    perishableOnly: true,
+  },
+];
+
+export function upgradesFor(product) {
+  return UPGRADES.filter((u) => !u.perishableOnly || product.perishable).map((u) => ({
+    ...u,
+    cost: upgradeCost(u.id, product),
+    name: product.id === 'chargers' && u.chargersName ? u.chargersName : u.name,
+  }));
+}
+
+// Upgrades cost more in markets where each sale earns more.
+export function upgradeCost(id, product) {
+  const u = UPGRADES.find((x) => x.id === id);
+  return u ? Math.round((u.cost * (product.upgradeCostMult || 1)) / 100) * 100 : 0;
+}
+
+export function roundPrice(price, product) {
+  const step = product.priceStep;
+  return Math.max(step, Math.round(price / step) * step);
+}

@@ -1,0 +1,19 @@
+import { createRoot } from 'react-dom/client';
+import App from './App.jsx';
+import './styles.css';
+
+// Flask renders <div id="market-day-root" data-...> and this mounts the game into it.
+const el = document.getElementById('market-day-root');
+if (el) {
+  createRoot(el).render(
+    <App
+      config={{
+        userId: el.dataset.userId,
+        userName: el.dataset.userName,
+        csrf: el.dataset.csrf,
+        saveUrl: el.dataset.saveUrl,
+        leaderboardUrl: el.dataset.leaderboardUrl,
+      }}
+    />,
+  );
+}

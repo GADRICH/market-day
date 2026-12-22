@@ -19,6 +19,24 @@ module.exports = {
        * Shades: 50 (lightest) → 950 (darkest)
        */
       colors: {
+        /* ── Landing page identity ───────────────────────────────────────────
+         *
+         * The marketing site needs its own bolder voice — distinct from the
+         * dashboard's quiet financial-terminal dark mode. Inspired by the
+         * physical artifacts of Nigerian commerce: naira notes, market
+         * signboards, inspection stamps. Warm parchment ground, ink-black
+         * text, naira-gold and indigo as the two loud accents.
+         */
+        "mkt-ink": "#0B0E14" /* near-black, headline text */,
+        "mkt-paper": "#F5F0E6" /* warm parchment background */,
+        "mkt-paper-2": "#ECE4D3" /* slightly deeper parchment, section bands */,
+        "mkt-gold": "#FFB627" /* naira gold — primary accent */,
+        "mkt-gold-deep": "#C8860A" /* gold text-on-gold / hover */,
+        "mkt-indigo": "#5B47E0" /* brand indigo — secondary accent */,
+        "mkt-indigo-deep": "#3D2EA8",
+        "mkt-green": "#1E8E5A" /* cowry green — profit signal */,
+        "mkt-red": "#D94F3D" /* terracotta — risk/loss signal */,
+
         /* Primary brand — deep indigo. Used for primary actions, active nav. */
         "biz-brand": {
           50: "#eef2ff",
@@ -121,6 +139,11 @@ module.exports = {
         sans: ["Inter", "system-ui", "sans-serif"],
         mono: ["JetBrains Mono", "Fira Code", "monospace"],
         display: ["Inter", "system-ui", "sans-serif"],
+        /* Marketing display face — bold, condensed, signboard energy.
+           Distinct from the dashboard's neutral Inter — this is the one
+           place the brand gets to shout. */
+        signboard: ["'Archivo Black'", "Inter", "sans-serif"],
+        market: ["'Space Grotesk'", "Inter", "sans-serif"],
       },
 
       fontSize: {

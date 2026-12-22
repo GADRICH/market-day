@@ -1,0 +1,135 @@
+{# templates/pages/auth/profile.html User profile page — view and update display
+name / avatar. Referenced by GET/POST /auth/profile. #} {% extends
+"layouts/dashboard.html" %}
+{% block title %}Your profile{% endblock %}
+{% block
+  page_title %}
+  Your Profile
+{% endblock %}
+{% block content %}
+  {# ── Profile header ──────────────────────────────────────────────────── #}
+  <div class="biz-card mb-4">
+    <div class="flex items-center gap-4">
+      <div class="w-14 h-14 rounded-full bg-brand flex items-center justify-center flex-shrink-0">
+        <span class="text-lg font-semibold text-white">{{ current_user.display_name[0].upper() }}</span>
+      </div>
+      <div class="min-w-0 flex-1">
+        <p class="text-base font-semibold text-primary truncate">{{ current_user.display_name }}</p>
+        <p class="text-xs text-tertiary truncate">@{{ current_user.username }} · {{ current_user.email }}</p>
+      </div>
+      <span class="biz-badge biz-badge-info flex-shrink-0">{{ current_user.role.value | title }}</span>
+    </div>
+  </div>
+  <div class="grid grid-cols-1 xl:grid-cols-[280px_1fr] gap-4">
+    {# ── Left column: account summary ──────────────────────────────────── #}
+    <div class="biz-card h-fit">
+      <div class="biz-card-header">
+        <span class="biz-card-title">Account details</span>
+      </div>
+      <dl class="biz-stat-list">
+        <div class="biz-stat-row">
+          <dt class="biz-stat-label">Display name</dt>
+          <dd class="biz-stat-value">
+            {{ current_user.display_name }}
+          </dd>
+        </div>
+        <div class="biz-stat-row">
+          <dt class="biz-stat-label">Username</dt>
+          <dd class="biz-stat-value">
+            {{ current_user.username }}
+          </dd>
+        </div>
+        <div class="biz-stat-row">
+          <dt class="biz-stat-label">Email</dt>
+          <dd class="biz-stat-value">
+            {{ current_user.email }}
+          </dd>
+        </div>
+        <div class="biz-stat-row">
+          <dt class="biz-stat-label">Role</dt>
+          <dd class="biz-stat-value">
+            {{ current_user.role.value | title }}
+          </dd>
+        </div>
+        <div class="biz-stat-row">
+          <dt class="biz-stat-label">Member since</dt>
+          <dd class="biz-stat-value">
+            {{ current_user.created_at.strftime("%d %b %Y") }}
+          </dd>
+        </div>
+        {% if current_user.last_login_at %}
+          <div class="biz-stat-row">
+            <dt class="biz-stat-label">Last login</dt>
+            <dd class="biz-stat-value">
+              {{ current_user.last_login_at.strftime("%d %b %Y, %H:%M") }}
+            </dd>
+          </div>
+        {% endif %}
+      </dl>
+    </div>
+    {# ── Right column: editable forms, stacked ──────────────────────────── #}
+    <div class="flex flex-col gap-4">
+      <div class="biz-card">
+        <div class="biz-card-header">
+          <span class="biz-card-title">Update profile</span>
+        </div>
+        <form method="POST" action="{{ url_for('auth.profile') }}" novalidate>
+          <div class="biz-field">
+            <label class="biz-label" for="display_name">Display name</label>
+            <input type="text"
+                   id="display_name"
+                   name="display_name"
+                   class="biz-input"
+                   value="{{ current_user.display_name }}"
+                   placeholder="Your display name" />
+          </div>
+          <button type="submit" class="biz-btn biz-btn-primary mt-4">Save changes</button>
+        </form>
+      </div>
+      <div class="biz-card">
+        <div class="biz-card-header">
+          <span class="biz-card-title">Change password</span>
+        </div>
+        <p class="text-xs mb-4" style="color: var(--text-tertiary)">
+          Logging in with a temporary password an admin gave you? Set your own
+          below so you're the only one who knows it.
+        </p>
+        <form method="POST"
+              action="{{ url_for('auth.change_password') }}"
+              novalidate>
+          {{ change_password_form.hidden_tag() }}
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="biz-field sm:col-span-2">
+              <label class="biz-label" for="current_password">Current password</label>
+              {{ change_password_form.current_password(id="current_password",
+                            class_="biz-input",
+                            placeholder="Enter your current or temporary password") }}
+              {% for error in change_password_form.current_password.errors %}
+                <p class="text-sm text-red-600 mt-1">{{ error }}</p>
+              {% endfor %}
+            </div>
+            <div class="biz-field">
+              <label class="biz-label" for="new_password">New password</label>
+              {{ change_password_form.new_password(id="new_password",
+                            class_="biz-input",
+                            placeholder="At least 8 characters") }}
+              {% for error in change_password_form.new_password.errors %}
+                <p class="text-sm text-red-600 mt-1">{{ error }}</p>
+              {% endfor %}
+            </div>
+            <div class="biz-field">
+              <label class="biz-label" for="confirm_password">Confirm new password</label>
+              {{ change_password_form.confirm_password(id="confirm_password",
+                            class_="biz-input",
+                            placeholder="Repeat new password") }}
+              {% for error in change_password_form.confirm_password.errors %}
+                <p class="text-sm text-red-600 mt-1">{{ error }}</p>
+              {% endfor %}
+            </div>
+          </div>
+          <button type="submit" class="biz-btn biz-btn-primary mt-4">Update password</button>
+        </form>
+      </div>
+    </div>
+  </div>
+{% endblock %}

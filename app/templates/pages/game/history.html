@@ -1,0 +1,54 @@
+{% extends "layouts/dashboard.html" %}
+{% block title %}My games{% endblock %}
+{% block page_title %}My games{% endblock %}
+{% block topbar_actions %}
+<a href="{{ url_for('game.play') }}" class="biz-btn biz-btn-primary biz-btn-sm">Play Market Day</a>
+{% endblock %}
+{% block content %}
+{% if results %}
+{# Phones: one card per game #}
+<div class="biz-cardlist biz-narrow-only">
+  {% for r in results %}
+  <div class="biz-rowcard">
+    <div class="biz-rowcard-title">{{ product_labels.get(r.product, r.product) }} · {{ r.final_cash | naira }}</div>
+    <div class="biz-rowcard-grade" aria-label="Grade {{ r.grade }}">{{ r.grade }}</div>
+    <div class="biz-rowcard-meta">
+      <span class="{{ 'text-profit' if r.profit >= 0 else 'text-loss' }}">{{ '+' if r.profit >= 0 }}{{ r.profit | naira }}</span>
+      · {{ r.days_played }} days{% if r.went_bust %} · <span class="text-loss">went bust</span>{% endif %}
+      · {{ r.created_at.strftime('%d %b') }}
+    </div>
+    <div class="biz-rowcard-foot">Ideas met: {{ r.concepts | concept_names or '—' }}</div>
+  </div>
+  {% endfor %}
+</div>
+<div class="biz-card biz-wide-only">
+  <div class="biz-table-wrap">
+    <table class="biz-table">
+      <thead>
+        <tr><th>Played</th><th>Sold</th><th>Days</th><th class="text-right">Final cash</th><th class="text-right">Profit</th><th>Grade</th><th>Ideas met</th></tr>
+      </thead>
+      <tbody>
+        {% for r in results %}
+        <tr>
+          <td>{{ r.created_at.strftime('%d %b, %H:%M') }}</td>
+          <td>{{ product_labels.get(r.product, r.product) }}</td>
+          <td>{{ r.days_played }}{% if r.went_bust %} <span class="biz-badge biz-badge-loss">bust</span>{% endif %}</td>
+          <td class="text-right font-mono">{{ r.final_cash | naira }}</td>
+          <td class="text-right font-mono {{ 'text-profit' if r.profit >= 0 else 'text-loss' }}">{{ '+' if r.profit >= 0 }}{{ r.profit | naira }}</td>
+          <td><strong>{{ r.grade }}</strong></td>
+          <td class="text-xs">{{ r.concepts | concept_names }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+<div class="biz-card text-center py-10">
+  <p class="text-4xl mb-3">🏪</p>
+  <p class="font-semibold">You haven't finished a game yet.</p>
+  <p class="text-sm mt-1" style="color: var(--text-secondary)">Run a market stall for 12 days and your results will appear here.</p>
+  <a href="{{ url_for('game.play') }}" class="biz-btn biz-btn-primary mt-4 inline-block">Play Market Day</a>
+</div>
+{% endif %}
+{% endblock %}

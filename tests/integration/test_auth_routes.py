@@ -32,8 +32,8 @@ class TestLoginRoute:
             follow_redirects=True,
         )
         assert response.status_code == 200
-        # Should reach dashboard or business creation page
-        assert b"BizPlatform" in response.data
+        # Students land straight in the Market Day game
+        assert b'id="market-day-root"' in response.data
 
     def test_login_with_wrong_password(self, client, sample_user):
         response = client.post(
@@ -90,8 +90,8 @@ class TestRegisterRoute:
             follow_redirects=True,
         )
         assert response.status_code == 200
-        # Should redirect to business creation
-        assert b"BizPlatform" in response.data
+        # New students go straight to the game
+        assert b'id="market-day-root"' in response.data
 
     def test_register_with_duplicate_email(self, client, sample_user):
         response = client.post(
@@ -172,12 +172,12 @@ class TestLogoutRoute:
 class TestDashboardProtection:
 
     def test_dashboard_requires_login(self, client):
-        response = client.get("/", follow_redirects=False)
-        assert response.status_code == 302
-        assert "login" in response.headers["Location"]
+        for path in ("/dashboard", "/play", "/game/history"):
+            response = client.get(path, follow_redirects=False)
+            assert response.status_code == 302
+            assert "login" in response.headers["Location"]
 
-    def test_dashboard_accessible_when_authenticated(
-        self, authenticated_client, sample_business
-    ):
-        response = authenticated_client.get("/", follow_redirects=True)
+    def test_dashboard_accessible_when_authenticated(self, authenticated_client):
+        response = authenticated_client.get("/dashboard", follow_redirects=True)
         assert response.status_code == 200
+        assert b'id="market-day-root"' in response.data

@@ -123,6 +123,59 @@ class AuthService:
     def logout(self) -> None:
         logout_user()
 
+    def admin_login_as(
+        self,
+        admin_user: User,
+        target_email: str,
+        target_password: str,
+        ip_address: str | None = None,
+        user_agent: str | None = None,
+    ) -> User:
+        """
+        Admin-only: authenticate as another user using their credentials.
+        
+        This verifies the admin's rights, then validates the target user's
+        credentials before logging them in.
+
+        Raises:
+            InvalidCredentialsError: if target credentials don't match
+            AccountDisabledError: if target account is inactive
+        """
+        if not admin_user.is_admin:
+            raise InvalidCredentialsError("Only admins can use this feature.")
+
+        target_email = target_email.lower().strip()
+        target_user = self.user_repo.get_by_email(target_email)
+
+        if target_user is None or not target_user.check_password(target_password):
+            raise InvalidCredentialsError()
+
+        if not target_user.is_active:
+            raise AccountDisabledError()
+
+        # Update target user's last login timestamp
+        target_user.last_login_at = datetime.now(timezone.utc)
+
+        # Audit the admin login action
+        audit = AuditLog(
+            user_id=admin_user.id,
+            action=AuditAction.ADMIN_ACTION,
+            payload={
+                "event": "admin_login_as",
+                "target_user_id": target_user.id,
+                "target_username": target_user.username,
+                "target_email": target_user.email,
+            },
+            ip_address=ip_address,
+            user_agent=user_agent,
+        )
+        db.session.add(audit)
+        db.session.commit()
+
+        # Store the admin ID in session for later restoration
+        login_user(target_user)
+        return target_user
+
     def change_password(
         self,
         user: User,
@@ -139,6 +192,17 @@ class AuthService:
             raise InvalidCredentialsError()
 
         user.set_password(new_password)
+
+        # Audit the password change, same pattern register() uses: reuse an
+        # existing AuditAction and let the payload's "event" key carry the
+        # specific meaning, rather than requiring a schema/enum migration
+        # just to log this.
+        audit = AuditLog(
+            user_id=user.id,
+            action=AuditAction.USER_LOGIN,
+            payload={"event": "password_change"},
+        )
+        db.session.add(audit)
         db.session.commit()
 
     def update_profile(

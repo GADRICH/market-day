@@ -1,0 +1,57 @@
+"""
+GameResult — one finished game of Market Day.
+
+The game itself runs in the browser (React, see frontend/). When a game ends,
+the browser sends a summary here so students can see a class leaderboard and
+teachers can review how each student played, day by day.
+"""
+
+from __future__ import annotations
+from app.extensions import db
+from app.models.base import TimestampMixin
+
+
+PRODUCTS = ("puffpuff", "zobo", "chargers")
+GRADES = ("A", "B", "C", "D", "E", "F")
+
+
+class GameResult(TimestampMixin, db.Model):
+    __tablename__ = "game_results"
+
+    __table_args__ = (
+        db.Index("ix_game_results_user_created", "user_id", "created_at"),
+        db.Index("ix_game_results_final_cash", "final_cash"),
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(
+        db.Integer, db.ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    product = db.Column(db.String(20), nullable=False)
+    seed = db.Column(db.BigInteger, nullable=True)
+
+    start_cash = db.Column(db.Integer, nullable=False)
+    final_cash = db.Column(db.Integer, nullable=False)
+    profit = db.Column(db.Integer, nullable=False)
+    days_played = db.Column(db.Integer, nullable=False)
+    went_bust = db.Column(db.Boolean, nullable=False, default=False)
+    grade = db.Column(db.String(1), nullable=False)
+
+    badges = db.Column(db.JSON, nullable=False, default=list)
+    # One entry per day: price, bought, sold, spoiled, wholesale, profit, cash, events, concepts
+    days = db.Column(db.JSON, nullable=False, default=list)
+
+    user = db.relationship("User", back_populates="game_results")
+
+    @property
+    def concepts(self) -> list[str]:
+        """Economics ideas this student met during the game."""
+        seen: list[str] = []
+        for d in self.days or []:
+            for c in d.get("concepts", []):
+                if c not in seen:
+                    seen.append(c)
+        return seen
+
+    def __repr__(self) -> str:
+        return f"<GameResult user={self.user_id} product={self.product} final_cash={self.final_cash}>"

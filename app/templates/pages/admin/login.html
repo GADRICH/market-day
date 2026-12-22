@@ -1,0 +1,222 @@
+{% extends "layouts/admin.html" %} {% block title %}Admin Login{% endblock %} {%
+block admin_title %}Login as User{% endblock %} {% block admin_content %}
+
+<style>
+  .form-card {
+    background-color: antiquewhite;
+    border-radius: 0.75rem;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+    border: 1px solid #e5e7eb;
+    padding: 2rem;
+    max-width: 42rem;
+  }
+  .form-header {
+    margin-bottom: 2rem;
+  }
+  .form-header h2 {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: #111827;
+    margin-bottom: 0.5rem;
+  }
+  .form-header p {
+    color: #4b5563;
+  }
+  .form-field {
+    margin-bottom: 1.5rem;
+  }
+  .form-label {
+    display: block;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #111827;
+    margin-bottom: 0.75rem;
+  }
+  .form-input {
+    width: 100%;
+    padding: 0.75rem 1rem;
+    border-radius: 0.5rem;
+    border: 1px solid #e5e7eb;
+    background-color: white;
+    color: #111827;
+    transition: all 200ms;
+  }
+  .form-input::placeholder {
+    color: #9ca3af;
+  }
+  .form-input:focus {
+    border-color: #3b82f6;
+    outline: none;
+    box-shadow: inset 0 0 0 1px #3b82f6;
+  }
+  .form-error {
+    margin-top: 0.5rem;
+    font-size: 0.875rem;
+    color: #dc2626;
+    font-weight: 500;
+  }
+  .form-actions {
+    display: flex;
+    gap: 0.75rem;
+    padding-top: 1rem;
+  }
+  .btn-primary {
+    padding: 0.75rem 1.5rem;
+    background-color: #2563eb;
+    color: white;
+    border-radius: 0.5rem;
+    font-weight: 600;
+    transition: all 200ms;
+    border: none;
+    cursor: pointer;
+  }
+  .btn-primary:hover {
+    background-color: #1d4ed8;
+  }
+  .btn-secondary {
+    padding: 0.75rem 1.5rem;
+    background-color: #f3f4f6;
+    color: #111827;
+    border-radius: 0.5rem;
+    font-weight: 600;
+    transition: all 200ms;
+    border: none;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+  }
+  .btn-secondary:hover {
+    background-color: #e5e7eb;
+  }
+  .info-box {
+    border-radius: 0.5rem;
+    border: 1px solid #bfdbfe;
+    background-color: #eff6ff;
+    padding: 1rem;
+    margin-bottom: 1.5rem;
+  }
+  .info-box-title {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #1e3a8a;
+  }
+  .info-box-text {
+    font-size: 0.875rem;
+    color: #1e40af;
+    margin-top: 0.25rem;
+  }
+</style>
+
+<div class="max-w-3xl">
+  <div class="form-card">
+    <div class="form-header">
+      <h2>Log In as Another User</h2>
+      <p>
+        Enter a user's email and password to authenticate as them. This helps
+        test user accounts and troubleshoot issues.
+      </p>
+    </div>
+
+    <div class="info-box">
+      <div class="info-box-title">
+        <svg
+          class="w-4 h-4 inline mr-2"
+          fill="currentColor"
+          viewBox="0 0 20 20"
+        >
+          <path
+            fill-rule="evenodd"
+            d="M18 5v8a2 2 0 01-2 2h-5l-5 4v-4H4a2 2 0 01-2-2V5a2 2 0 012-2h12a2 2 0 012 2zm-11-1a1 1 0 11-2 0 1 1 0 012 0zM8 7a1 1 0 000 2h6a1 1 0 000-2H8zm0 4a1 1 0 000 2h3a1 1 0 000-2H8z"
+            clip-rule="evenodd"
+          />
+        </svg>
+        Security Notice
+      </div>
+      <div class="info-box-text">
+        All admin login attempts are logged for security purposes. Only log in
+        as another user when needed for support or testing.
+      </div>
+    </div>
+
+    <form method="POST" class="space-y-6">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+
+      <div class="form-field">
+        <label for="email" class="form-label">
+          <svg
+            class="w-4 h-4 inline mr-2 text-gray-400"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
+            />
+          </svg>
+          User Email
+        </label>
+        {{ form.email(class="form-input") }} {% if form.email.errors %}
+        <div class="form-error">
+          {% for error in form.email.errors %}
+          <p>{{ error }}</p>
+          {% endfor %}
+        </div>
+        {% endif %}
+      </div>
+
+      <div class="form-field">
+        <label for="password" class="form-label">
+          <svg
+            class="w-4 h-4 inline mr-2 text-gray-400"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"
+            />
+          </svg>
+          User Password
+        </label>
+        {{ form.password(class="form-input") }} {% if form.password.errors %}
+        <div class="form-error">
+          {% for error in form.password.errors %}
+          <p>{{ error }}</p>
+          {% endfor %}
+        </div>
+        {% endif %}
+      </div>
+
+      <div class="form-actions pt-2">
+        <button type="submit" class="btn-primary">
+          <svg
+            class="w-5 h-5 inline mr-2"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M13 10V3L4 14h7v7l9-11h-7z"
+            />
+          </svg>
+          Login as User
+        </button>
+        <a href="{{ url_for('admin.users') }}" class="btn-secondary">
+          Cancel
+        </a>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% endblock %}

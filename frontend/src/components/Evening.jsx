@@ -1,0 +1,131 @@
+import { useEffect, useState } from 'react';
+import { naira, signedNaira, plural } from '../format.js';
+import { PriceSalesChart, CashChart, ShopperBar } from './Charts.jsx';
+import { ConceptChip, ConceptModal } from './Concept.jsx';
+import { BADGES } from '../engine/badges.js';
+
+export default function Evening({ report: r, game, product, onNext }) {
+  const [concept, setConcept] = useState(null);
+  const [toast, setToast] = useState(r.newBadges.length > 0);
+  const isLast = game.over;
+  useEffect(() => {
+    if (!toast) return undefined;
+    const t = setTimeout(() => setToast(false), 4500);
+    return () => clearTimeout(t);
+  }, [toast]);
+
+  const rows = [
+    { label: `Sales: ${r.sold} × ${naira(r.price)}`, value: r.revenue },
+    { label: `Cost of the ${r.sold} ${r.sold === 1 ? product.unit : product.units} you sold`, value: -r.cogs },
+    ...(r.spoiled ? [{ label: `Wasted: ${r.spoiled} ${product.units} spoiled`, value: -r.spoiledLoss }] : []),
+    { label: 'Stall fee', value: -r.stallFee },
+  ];
+
+  const sellers = [
+    { id: 'you', name: '⭐ You', price: r.price, stock: r.stockStart, sold: r.sold, profit: r.profit },
+    ...r.rivals.map((x) => ({ ...x, name: `${x.emoji} ${x.name}` })),
+  ].sort((a, b) => b.sold - a.sold);
+
+  return (
+    <div className="md-stack">
+      {/* Headline */}
+      <div className="md-card md-headline">
+        <div>
+          <div className="md-eyebrow">Day {r.day} results</div>
+          <div className={`md-big-number md-num ${r.profit >= 0 ? 'md-good' : 'md-bad'}`}>{signedNaira(r.profit)}</div>
+          <div className="md-muted">{r.profit >= 0 ? 'profit today' : 'loss today'} · you sold {plural(r.sold, product.unit, product.units)} to {r.shoppers} shoppers in the market</div>
+        </div>
+        <div className="md-headline-side">
+          <div>
+            <div className="md-eyebrow">Cash now</div>
+            <div className="md-num" style={{ fontSize: 26, fontWeight: 900 }}>{naira(r.cashEnd)}</div>
+          </div>
+          <div className="md-muted md-num">{r.marketShare > 0 ? `${Math.round(r.marketShare * 100)}% of all sales` : 'No sales'}</div>
+        </div>
+      </div>
+
+      {/* Why */}
+      <div className="md-card">
+        <h3>💡 What happened and why</h3>
+        {r.insights.map((ins) => (
+          <div key={ins.title} className={`md-insight ${ins.tone}`}>
+            <div>
+              <div className="md-insight-title">{ins.title}</div>
+              <div className="md-muted">{ins.text}</div>
+              <ConceptChip id={ins.concept} onOpen={setConcept} />
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className="md-grid-charts">
+        {/* Money */}
+        <div className="md-card">
+          <h3>💵 Your money today</h3>
+          {rows.map((row) => (
+            <div key={row.label} className="md-summary-row">
+              <span>{row.label}</span>
+              <span className={`md-num ${row.value < 0 ? 'md-bad' : ''}`}>{row.value < 0 ? `−${naira(-row.value)}` : naira(row.value)}</span>
+            </div>
+          ))}
+          <div className="md-summary-row total">
+            <span>Profit</span>
+            <span className={`md-num ${r.profit >= 0 ? 'md-good' : 'md-bad'}`}>{signedNaira(r.profit)}</span>
+          </div>
+          {(r.carried > 0 || r.upgradeCost > 0) && (
+            <p className="md-hint">
+              {r.carried > 0 && <>You still have {plural(r.carried, product.unit, product.units)} for tomorrow, so that stock isn't a cost yet. </>}
+              {r.upgradeCost > 0 && <>You also invested {naira(r.upgradeCost)} in upgrades. That's not counted as today's cost because it keeps helping for the rest of the game. </>}
+              This is why your cash changed by {signedNaira(r.cashEnd - r.cashStart)}, not by your profit.
+            </p>
+          )}
+        </div>
+
+        {/* Shoppers */}
+        <div className="md-card">
+          <h3>👥 The {r.stats.noticedYou} shoppers who noticed your stall</h3>
+          <ShopperBar stats={r.stats} />
+          <div className="md-scroll-x"><table className="md-table" style={{ marginTop: 12 }}>
+            <thead><tr><th>Seller</th><th className="r">Price</th><th className="r">Sold</th><th className="r">Had</th></tr></thead>
+            <tbody>
+              {sellers.map((s) => (
+                <tr key={s.id} className={s.id === 'you' ? 'you' : ''}>
+                  <td>{s.name}{s.leaving && <span className="md-bad"> · closing down</span>}</td>
+                  <td className="r md-num">{naira(s.price)}</td>
+                  <td className="r md-num">{s.sold}</td>
+                  <td className="r md-num">{s.stock}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table></div>
+        </div>
+      </div>
+
+      <div className="md-grid-charts">
+        <div className="md-card">
+          <h3>📈 Your price vs. sales</h3>
+          <PriceSalesChart history={game.history} product={product} />
+          <p className="md-hint">Each dot is one day. Over the game, see how your sales change as your price changes.</p>
+        </div>
+        <div className="md-card">
+          <h3>💰 Your cash</h3>
+          <CashChart history={game.history} startCash={game.startCash} />
+        </div>
+      </div>
+
+      <div className="md-actionbar">
+        <button className="md-btn md-btn-primary md-btn-big" onClick={onNext}>
+          {isLast ? (game.bust ? 'See what happened →' : 'See final results 🏁') : `Start day ${r.day + 1} →`}
+        </button>
+      </div>
+
+      {concept && <ConceptModal id={concept} onClose={() => setConcept(null)} />}
+      {toast && (
+        <button type="button" className="md-toast" role="status" onClick={() => setToast(false)}>
+          {r.newBadges.map((b) => `${BADGES[b].icon} ${BADGES[b].name}`).join('  ·  ')}
+          <div style={{ fontWeight: 500, fontSize: 12 }}>New badge{r.newBadges.length > 1 ? 's' : ''} unlocked! Tap to close.</div>
+        </button>
+      )}
+    </div>
+  );
+}
