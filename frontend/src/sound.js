@@ -66,6 +66,7 @@ export function setMuted(value) {
   } catch {
     /* private browsing: keep the choice for this visit only */
   }
+  if (value) stopSpeaking();
   const a = audio();
   if (a) {
     master.gain.setTargetAtTime(value ? 0 : 0.8, a.currentTime, 0.05);
@@ -121,22 +122,22 @@ export function playCoin() {
   hp.type = 'highpass';
   hp.frequency.value = 3000;
   const cg = a.createGain();
-  cg.gain.setValueAtTime(0.25, t);
+  cg.gain.setValueAtTime(0.4, t);
   cg.gain.exponentialRampToValueAtTime(0.0001, t + 0.03);
   click.connect(hp).connect(cg).connect(master);
   click.start(t);
   click.stop(t + 0.04);
   // "ching": bright bell partials
   const s = t + 0.045;
-  tone(a, { freq: 2637 * p, start: s, decay: 0.32, gain: 0.16 });
-  tone(a, { freq: 3951 * p, start: s, decay: 0.22, gain: 0.08 });
-  tone(a, { freq: 5274 * p, start: s, decay: 0.14, gain: 0.04 });
+  tone(a, { freq: 2637 * p, start: s, decay: 0.32, gain: 0.3 });
+  tone(a, { freq: 3951 * p, start: s, decay: 0.22, gain: 0.15 });
+  tone(a, { freq: 5274 * p, start: s, decay: 0.14, gain: 0.07 });
 }
 
 export function playClink() {
   const a = ready('clink', 0.14);
   if (!a) return;
-  tone(a, { freq: 1760 * wobble(0.08), type: 'triangle', start: a.currentTime, decay: 0.1, gain: 0.035 });
+  tone(a, { freq: 1760 * wobble(0.08), type: 'triangle', start: a.currentTime, decay: 0.1, gain: 0.08 });
 }
 
 export function playHmm() {
@@ -154,8 +155,8 @@ export function playHmm() {
   lp.Q.value = 2;
   const g = a.createGain();
   g.gain.setValueAtTime(0, t);
-  g.gain.linearRampToValueAtTime(0.13, t + 0.05);
-  g.gain.setValueAtTime(0.13, t + 0.25);
+  g.gain.linearRampToValueAtTime(0.25, t + 0.05);
+  g.gain.setValueAtTime(0.25, t + 0.25);
   g.gain.exponentialRampToValueAtTime(0.0001, t + 0.42);
   osc.connect(lp).connect(g).connect(master);
   osc.start(t);
@@ -203,7 +204,8 @@ export function startCrowd() {
   return {
     setLevel(value) {
       level = Math.max(0, Math.min(1, value));
-      out.gain.setTargetAtTime(level * 0.5, a.currentTime, level ? 0.8 : 0.6);
+      // The band filters keep only ~10% of the noise, hence the large gain.
+      out.gain.setTargetAtTime(level * 3.5, a.currentTime, level ? 0.8 : 0.6);
     },
     stop() {
       clearInterval(flicker);
@@ -213,4 +215,53 @@ export function startCrowd() {
       setTimeout(() => out.disconnect(), 1200);
     },
   };
+}
+
+// Shoppers speaking, with the browser's built-in voices. One at a time: if
+// someone is already talking, say() returns false and the caller can play a
+// plain sound instead.
+let voices = [];
+function loadVoices() {
+  const all = window.speechSynthesis.getVoices();
+  // Nigerian English first, then other English voices.
+  const rank = (v) => (/^en[-_]NG/i.test(v.lang) ? 0 : /^en[-_](GB|ZA|KE|GH)/i.test(v.lang) ? 1 : /^en/i.test(v.lang) ? 2 : 9);
+  const english = all.filter((v) => rank(v) < 9).sort((a, b) => rank(a) - rank(b));
+  const best = english.length ? rank(english[0]) : 9;
+  voices = english.filter((v) => rank(v) === best);
+}
+const speech = typeof window !== 'undefined' && 'speechSynthesis' in window ? window.speechSynthesis : null;
+if (speech) {
+  loadVoices();
+  speech.addEventListener?.('voiceschanged', loadVoices);
+  document.addEventListener('visibilitychange', () => document.hidden && speech.cancel());
+}
+let speaking = false;
+
+// `who` (any whole number) picks the voice and pitch, so a shopper keeps theirs.
+export function say(text, who = 0) {
+  if (muted || !speech || speaking || speech.speaking) return false;
+  const u = new SpeechSynthesisUtterance(text);
+  if (voices.length) {
+    u.voice = voices[who % voices.length];
+    u.lang = u.voice.lang;
+  } else {
+    u.lang = 'en-NG';
+  }
+  u.pitch = 0.8 + ((who * 7) % 6) * 0.1; // 0.8 – 1.3
+  u.rate = 1.1;
+  u.volume = 1;
+  speaking = true;
+  // Some browsers never fire onend; don't let that silence everyone after.
+  const done = setTimeout(() => (speaking = false), 3000);
+  u.onend = u.onerror = () => {
+    clearTimeout(done);
+    speaking = false;
+  };
+  speech.speak(u);
+  return true;
+}
+
+export function stopSpeaking() {
+  speaking = false;
+  speech?.cancel();
 }
