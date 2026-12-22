@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { naira } from '../format.js';
 import { useMedia, TABLET } from '../layout.js';
+import { isMuted, setMuted, playCoin, playClink, playHmm, startCrowd } from '../sound.js';
 
 // Replays the day's shoppers (already decided by the engine) as an animation.
 // Every shopper walks in, goes to the stall they chose (or the one they
@@ -83,6 +84,39 @@ export default function MarketScene({ report, product, onDone }) {
   }, []);
 
   const finished = elapsed >= BASE_DURATION;
+
+  // Sound: chatter as loud as the day is busy, and a sound as each shopper decides.
+  const [muted, setMutedState] = useState(isMuted);
+  const toggleSound = () => {
+    setMuted(!muted);
+    setMutedState(!muted);
+  };
+  const crowdRef = useRef(null);
+  useEffect(() => {
+    const crowd = startCrowd();
+    crowdRef.current = crowd;
+    return () => crowd.stop();
+  }, []);
+  // About 0.3 on a quiet day, 0.55 on a normal one, up to 1 on the busiest.
+  const busyness = report.shoppers / product.shoppers;
+  useEffect(() => {
+    crowdRef.current?.setLevel(finished ? 0 : 0.55 + (busyness - 1) * 0.5);
+  }, [finished, busyness]);
+  const heardUpTo = useRef(0);
+  useEffect(() => {
+    const from = heardUpTo.current;
+    heardUpTo.current = elapsed;
+    if (elapsed - from > 1000) return; // skipped ahead: stay quiet, don't play a burst
+    for (const s of shoppers) {
+      if (s.arrive <= from || s.arrive > elapsed) continue;
+      if (s.outcome === 'bought') {
+        if (s.stall === 'you') playCoin();
+        else playClink();
+      } else if (s.stall === 'you' && s.outcome === 'too_expensive') {
+        playHmm();
+      }
+    }
+  }, [elapsed, shoppers]);
 
   // Sales so far at each stall
   const soldSoFar = {};
@@ -170,6 +204,9 @@ export default function MarketScene({ report, product, onDone }) {
           <button key={v} className={`md-btn md-btn-sm ${speed === v ? 'md-btn-primary' : ''}`} onClick={() => setSpeed(v)} aria-pressed={speed === v}>{v}×</button>
         ))}
         {!finished && <button className="md-btn md-btn-sm md-btn-ghost" onClick={() => setElapsed(BASE_DURATION)}>Skip ⏭</button>}
+        <button className="md-btn md-btn-sm md-btn-ghost md-sound" onClick={toggleSound} aria-pressed={!muted}>
+          {muted ? '🔇 Sound off' : '🔊 Sound on'}
+        </button>
       </div>
 
       <div className="md-actionbar">
