@@ -15,7 +15,7 @@ function — which is critical for test isolation.
 
 from __future__ import annotations
 import logging
-from flask import Flask
+from flask import Flask, url_for
 from werkzeug.middleware.proxy_fix import ProxyFix
 from app.extensions import db, migrate, login_manager, csrf, cache, limiter
 from app.config import config_by_name
@@ -130,7 +130,19 @@ def _register_template_globals(app: Flask) -> None:
         return {
             "now": datetime.now(timezone.utc),
             "app_name": "Market Day",
+            "asset_url": asset_url,
         }
+
+    def asset_url(filename: str) -> str:
+        """Static URL with ?v=<file's last change>, so browsers fetch a new build."""
+        import os
+
+        path = os.path.join(app.static_folder, filename)
+        try:
+            version = int(os.path.getmtime(path))
+        except OSError:
+            version = 0
+        return url_for("static", filename=filename, v=version)
 
     @app.template_filter("naira")
     def naira_filter(value) -> str:

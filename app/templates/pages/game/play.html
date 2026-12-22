@@ -3,7 +3,7 @@
 {% block title %}Market Day{% endblock %}
 {% block page_title %}Market Day{% endblock %}
 {% block page_head %}
-<link rel="stylesheet" href="{{ url_for('static', filename='game/game.css') }}" />
+<link rel="stylesheet" href="{{ asset_url('game/game.css') }}" />
 {% endblock %}
 {% block content %}
 <div
@@ -18,5 +18,5 @@
 </div>
 {% endblock %}
 {% block scripts %}
-<script type="module" src="{{ url_for('static', filename='game/game.js') }}"></script>
+<script type="module" src="{{ asset_url('game/game.js') }}"></script>
 {% endblock %}
