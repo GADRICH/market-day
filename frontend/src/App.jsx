@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { newGame, startDay } from './engine/market.js';
 import { playDay } from './engine/predict.js';
 import { quizFor } from './engine/quiz.js';
-import { PRODUCTS, GAME_VERSION } from './engine/products.js';
+import { PRODUCTS, GAME_VERSION, WEEKS } from './engine/products.js';
 import Intro from './components/Intro.jsx';
 import Hud from './components/Hud.jsx';
 import Morning from './components/Morning.jsx';
@@ -58,6 +58,7 @@ export default function App({ config }) {
   const [picking, setPicking] = useState(false); // changing character in the middle of a game
   const [saveStatus, setSaveStatus] = useState(null);
   const [leaderboard, setLeaderboard] = useState(null);
+  const [introWeek, setIntroWeek] = useState(null); // the week to show first on the start screen
 
   useEffect(() => {
     try {
@@ -77,8 +78,14 @@ export default function App({ config }) {
 
   useEffect(() => { loadStage(); }, []); // fetch the 3D market before a screen asks for it
 
-  const start = (productId) => {
-    setGame(startDay(newGame(productId)));
+  // Finishing a week without going bust opens the next one, even before the page is loaded again.
+  const [openWeek, setOpenWeek] = useState(config.openWeek || 1);
+  useEffect(() => {
+    if (game?.over && !game.bust) setOpenWeek((w) => Math.max(w, Math.min((game.week || 1) + 1, Object.keys(WEEKS).length)));
+  }, [game]);
+
+  const start = (productId, week) => {
+    setGame(startDay(newGame(productId, undefined, week)));
     setPhase('morning');
     setSaveStatus(null);
     setLeaderboard(null);
@@ -121,7 +128,8 @@ export default function App({ config }) {
     scrollToTop();
   };
 
-  const playAgain = () => {
+  const playAgain = (week) => {
+    setIntroWeek(week || game?.week || 1);
     setGame(null);
     setReport(null);
     setPhase('intro');
@@ -145,9 +153,9 @@ export default function App({ config }) {
     });
   }, [config]);
 
-  const loadLeaderboard = useCallback(async () => {
+  const loadLeaderboard = useCallback(async (week) => {
     try {
-      const lb = await fetch(config.leaderboardUrl, { credentials: 'same-origin' });
+      const lb = await fetch(`${config.leaderboardUrl}?week=${week}`, { credentials: 'same-origin' });
       if (lb.ok) setLeaderboard(await lb.json());
     } catch {
       /* the game is saved; only the leaderboard is missing */
@@ -156,13 +164,13 @@ export default function App({ config }) {
 
   useEffect(() => {
     if ((phase === 'check' || phase === 'end') && game && saveStatus === null) saveResult(game);
-    if (phase === 'end' && saveStatus === 'saved' && config.leaderboardUrl) loadLeaderboard();
+    if (phase === 'end' && saveStatus === 'saved' && config.leaderboardUrl) loadLeaderboard(game.week || 1);
   }, [phase, game?.seed, saveStatus, saveResult, loadLeaderboard, config]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (phase === 'intro' || !game) {
     return (
       <AvatarContext.Provider value={avatar}>
-        <div className="md-root"><Intro oldGame={oldGame} userName={config.userName} avatar={avatar} onAvatar={chooseAvatar} onStart={start} /></div>
+        <div className="md-root"><Intro openWeek={openWeek} firstWeek={introWeek} oldGame={oldGame} userName={config.userName} avatar={avatar} onAvatar={chooseAvatar} onStart={start} /></div>
       </AvatarContext.Provider>
     );
   }
@@ -182,7 +190,7 @@ export default function App({ config }) {
       {phase === 'evening' && report && <Evening report={report} game={game} product={product} onNext={nextDay} />}
       {phase === 'check' && <Check game={game} onDone={finishCheck} />}
       {phase === 'end' && (
-        <EndScreen game={game} product={product} saveStatus={saveStatus} leaderboard={leaderboard} onPlayAgain={playAgain} onRetrySave={() => setSaveStatus(null)} />
+        <EndScreen game={game} product={product} saveStatus={saveStatus} leaderboard={leaderboard} openWeek={openWeek} onPlayAgain={playAgain} onRetrySave={() => setSaveStatus(null)} />
       )}
       {phase !== 'end' && phase !== 'check' && (
         <div className="md-giveup">

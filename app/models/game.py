@@ -17,6 +17,9 @@ PRODUCTS = ("puffpuff", "zobo", "chargers")
 # games earn more, so scores are only ranked against games of the same length.
 GAME_DAYS = 7
 
+# Each week is a separate game with its own ideas (WEEKS in the same file).
+WEEKS = {1: "The market", 2: "Prices and the government"}
+
 
 class GameResult(TimestampMixin, db.Model):
     __tablename__ = "game_results"
@@ -32,6 +35,8 @@ class GameResult(TimestampMixin, db.Model):
     )
     product = db.Column(db.String(20), nullable=False)
     seed = db.Column(db.BigInteger, nullable=True)
+
+    week = db.Column(db.Integer, nullable=False, default=1, server_default="1")
 
     start_cash = db.Column(db.Integer, nullable=False)
     final_cash = db.Column(db.Integer, nullable=False)

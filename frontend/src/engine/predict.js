@@ -2,7 +2,7 @@
 // happened. "What if" answers are never guessed: the same shoppers are run
 // again with the other price or stock, so they come from this student's market.
 
-import { runDay, maxAffordable } from './market.js';
+import { runDay, maxAffordable, isIllegal } from './market.js';
 import { PRODUCTS, roundPrice } from './products.js';
 import { naira } from './insights.js';
 
@@ -54,6 +54,45 @@ export function questionFor(state, decision) {
       if (more >= buy * 1.1 && more > buy) return bring(more, 'demand_shift');
       break;
     }
+    case 'SUBSTITUTE':
+    case 'FEW_CHOICES':
+      return {
+        kind: 'elasticity', concept: 'elasticity',
+        prompt: `${intro}If every seller raised prices by 20%, what would happen to the number of people who want to buy?`,
+        options: [{ id: 'elastic', text: 'It would fall by more than 20%' }, { id: 'inelastic', text: 'It would fall by less than 20%' }],
+      };
+    case 'PRICE_CAP': {
+      const breaker = state.rivals.find((r) => r.active && isIllegal(state.today.plans[r.id].price, state.today.conditions.rules));
+      if (!breaker) {
+        return {
+          kind: 'cap', concept: 'price_ceiling',
+          prompt: `Nobody may charge more than ${naira(state.today.conditions.rules.cap)} today. Will the market have enough for everyone who wants to buy?`,
+          options: [{ id: 'enough', text: 'Yes, enough for everyone' }, { id: 'short', text: 'No, some will go home with nothing' }],
+        };
+      }
+      return {
+        kind: 'black_market', concept: 'black_market', seller: breaker.id,
+        prompt: `${breaker.name} is breaking the limit and charging ${naira(state.today.plans[breaker.id].price)}. Will anyone buy at that price?`,
+        options: [{ id: 'yes', text: 'Yes, some shoppers will pay it' }, { id: 'no', text: 'No, nobody will' }],
+      };
+    }
+    case 'PRICE_FLOOR':
+      return {
+        kind: 'floor', concept: 'price_floor',
+        prompt: `Nobody may charge less than ${naira(state.today.conditions.rules.floor)} today. Think of every stall. How much of the stock will be left tonight?`,
+        options: [{ id: 'little', text: 'Almost none' }, { id: 'some', text: 'Some, but less than half' }, { id: 'most', text: 'Half or more' }],
+      };
+    case 'TAX': {
+      const { tax } = state.today.conditions.rules;
+      if (price + tax > product.maxPrice) break;
+      return {
+        ...charge(price + tax, 'tax'),
+        prompt: `You must pay ${naira(tax)} tax on each sale. You are charging ${naira(price)}. If you added the tax and charged ${naira(price + tax)}, what would happen to today's profit?`,
+      };
+    }
+    case 'SUBSIDY':
+      if (price - nudge > state.today.wholesale) return charge(price - nudge, 'subsidy');
+      break;
     default:
       if (state.stock + buy >= 4) return selloutQuestion(state, buy, product);
   }
@@ -113,7 +152,7 @@ function truth(q, state, decision, report) {
   if (q.kind === 'profit') {
     return {
       answers: [report.profit > 0 ? 'yes' : 'no'],
-      why: `Your sales brought in ${naira(report.revenue)}. Stock and waste cost ${naira(report.cogs + report.spoiledLoss)} and the stall cost ${naira(report.stallFee)}, so you ${report.profit > 0 ? 'made' : 'lost'} ${naira(Math.abs(report.profit))}.`,
+      why: `Your sales brought in ${naira(report.revenue)}. Stock and waste cost ${naira(report.cogs + report.spoiledLoss)} and the stall cost ${naira(report.stallFee)}, ${report.taxPaid ? `tax was ${naira(report.taxPaid)}, ` : ''}so you ${report.profit > 0 ? 'made' : 'lost'} ${naira(Math.abs(report.profit))}.`,
     };
   }
   if (q.kind === 'sellout') {
@@ -135,6 +174,45 @@ function truth(q, state, decision, report) {
     };
   }
 
+  if (q.kind === 'elasticity') {
+    const now = wantToBuy(state, decision, 1);
+    const then = wantToBuy(state, decision, 1.2);
+    const drop = now ? (now - then) / now : 0;
+    const elastic = drop > 0.2;
+    return {
+      answers: [elastic ? 'elastic' : 'inelastic'],
+      why: `At today's prices ${now} shoppers wanted to buy. With every price 20% higher it would be ${then}, which is ${Math.round(drop * 100)}% fewer. ${elastic
+        ? 'Buyers react strongly to the price, so demand is elastic.'
+        : 'Buyers react only a little to the price, so demand is inelastic.'}`,
+    };
+  }
+  if (q.kind === 'cap') {
+    const { emptyHanded } = report.stats;
+    return {
+      answers: [emptyHanded ? 'short' : 'enough'],
+      why: emptyHanded
+        ? `${emptyHanded} shoppers could pay, but the stalls they visited had run out. The low price brought more buyers, and sellers brought less stock. That is a shortage.`
+        : 'Every shopper who could pay found something to buy today, so this limit caused no shortage.',
+    };
+  }
+  if (q.kind === 'black_market') {
+    const seller = report.rivals.find((r) => r.id === q.seller);
+    return {
+      answers: [seller.sold ? 'yes' : 'no'],
+      why: `${seller.name} sold ${seller.sold} at ${naira(seller.price)}. ${seller.sold
+        ? 'When a limit causes a shortage, some people will pay more than the law allows.'
+        : 'Shoppers found enough at the legal price, so nobody needed to pay more.'}${report.inspected && seller.sold ? ` But an inspector came, and ${seller.name} paid a fine.` : ''}`,
+    };
+  }
+  if (q.kind === 'floor') {
+    const { marketSold, marketUnsold } = report;
+    const share = marketUnsold / Math.max(1, marketSold + marketUnsold);
+    return {
+      answers: [share < 0.1 ? 'little' : share < 0.5 ? 'some' : 'most'],
+      why: `The whole market sold ${marketSold} of ${marketSold + marketUnsold}. ${share < 0.1 ? 'Enough shoppers could pay the legal price.' : 'At the higher price fewer people would buy, so sellers were left with a surplus.'}`,
+    };
+  }
+
   // What if: the same shoppers, one thing changed.
   const other = runDay(state, { ...decision, ...q.alt }).report;
   const gap = other.profit - report.profit;
@@ -146,6 +224,14 @@ function truth(q, state, decision, report) {
     answers: [answer],
     why: `${change} you would ${sales}, and made ${difference}. ${reason(q.kind, answer, report, other, product)}`.trim(),
   };
+}
+
+// How many shoppers would buy if every price were `times` higher and no stall ran out.
+function wantToBuy(state, decision, times) {
+  const PLENTY = 1e6;
+  const price = tidyPrice(decision.price, PRODUCTS[state.productId]) * times;
+  const plans = Object.fromEntries(Object.entries(state.today.plans).map(([id, p]) => [id, { ...p, price: p.price * times, stock: PLENTY }]));
+  return runDay({ ...state, stock: PLENTY, today: { ...state.today, plans } }, { price, buy: 0, upgrades: decision.upgrades }).report.marketSold;
 }
 
 function reason(kind, answer, now, other, product) {

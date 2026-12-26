@@ -21,6 +21,8 @@ export const NEWCOMERS = [
   { id: 'aisha', name: 'Aisha', style: 'follower', quality: 1.05, markup: 1.7, color: '#ec4899' },
 ];
 
+export const NO_RULES = { cap: null, floor: null, tax: 0 };
+
 export const STYLE_LABEL = {
   discount: 'Always cheapest',
   premium: 'Fancy and pricey',
@@ -44,7 +46,10 @@ export function newRival(def, product) {
 
 // Morning: each rival sets today's price and stock.
 // othersYesterday: list of prices other sellers (including the player) charged yesterday.
-export function planRival(rival, { product, wholesale, othersYesterday, expectedShoppers, sellerCount, rng }) {
+// rules: the government's highest price, lowest price and tax today.
+// sellsAbove: this rival is quietly breaking the highest price.
+export function planRival(rival, { product, wholesale: stockCost, othersYesterday, expectedShoppers, sellerCount, rng, rules = NO_RULES, sellsAbove = false }) {
+  const wholesale = stockCost + rules.tax; // a tax on each sale works like a higher cost
   const sellThrough = rival.lastStock > 0 ? rival.lastSold / rival.lastStock : 1;
   const floor = wholesale * 1.08;
   let price;
@@ -71,13 +76,18 @@ export function planRival(rival, { product, wholesale, othersYesterday, expected
   }
 
   price = roundPrice(Math.max(floor, price * (0.98 + rng() * 0.04)), product);
+  if (rules.cap) price = sellsAbove ? roundPrice(rules.cap * 1.5, product) : Math.min(price, rules.cap);
+  if (rules.floor) price = Math.max(price, rules.floor);
 
   // Stock: aim a little above what sold yesterday (more if they sold out).
   const fairShare = (expectedShoppers * 0.55) / Math.max(1, sellerCount);
   const target = rival.lastStock === 0
     ? fairShare
     : rival.lastSold * (sellThrough >= 0.98 ? 1.25 : 1.05);
-  const want = Math.max(Math.round(fairShare * 0.4), Math.round(target));
+  let want = Math.max(Math.round(fairShare * 0.4), Math.round(target));
+  // The law of supply: sellers bring less when the price is held down, and more when it is held up.
+  if (rules.cap) want = Math.round(fairShare * 0.55);
+  if (rules.floor) want = Math.max(want, Math.round(fairShare * 1.1));
   const buy = Math.max(0, want - rival.carried);
 
   return { price, buy, stock: rival.carried + buy };

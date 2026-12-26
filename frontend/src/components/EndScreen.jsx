@@ -3,7 +3,7 @@ import { finalGrade } from '../engine/market.js';
 import { ideasOf, markQuiz } from '../engine/replay.js';
 import { BADGES } from '../engine/badges.js';
 import { EVENTS, WEATHER } from '../engine/events.js';
-import { PRODUCTS } from '../engine/products.js';
+import { PRODUCTS, WEEKS } from '../engine/products.js';
 import { naira, signedNaira } from '../format.js';
 import { scrollToTop } from '../layout.js';
 import { PriceSalesChart, CashChart } from './Charts.jsx';
@@ -30,7 +30,7 @@ function Board({ entries }) {
   );
 }
 
-export default function EndScreen({ game, product, saveStatus, leaderboard, onPlayAgain, onRetrySave }) {
+export default function EndScreen({ game, product, saveStatus, leaderboard, openWeek, onPlayAgain, onRetrySave }) {
   const [concept, setConcept] = useState(null);
   const { grade, label, ratio } = finalGrade(game);
   const profit = game.cash - game.startCash;
@@ -41,18 +41,27 @@ export default function EndScreen({ game, product, saveStatus, leaderboard, onPl
 
   useEffect(() => scrollToTop(), []);
 
+  const week = game.week || 1;
+  const next = !game.bust && WEEKS[week + 1] && openWeek > week ? week + 1 : null;
+  const buttons = (
+    <>
+      <button className={`md-btn md-btn-big ${next ? '' : 'md-btn-primary'}`} onClick={() => onPlayAgain()}>Play again</button>
+      {next && <button className="md-btn md-btn-primary md-btn-big" onClick={() => onPlayAgain(next)}>Play Week {next}</button>}
+    </>
+  );
+
   return (
     <div className="md-body md-stack">
       <div className="md-card md-endhead">
         <div className={`md-grade ${grade}`} aria-label={`Grade ${grade}`}>{grade}</div>
         <div style={{ minWidth: 0 }}>
           <div className="md-label">
-            {game.bust ? `Went bust on day ${game.history.length}` : `${game.days} market days complete`}
+            {game.bust ? `Went bust on day ${game.history.length}` : `Week ${week} complete`}
           </div>
           <h1 className="md-title">{label}</h1>
         </div>
         <div className="md-wide-only">
-          <button className="md-btn md-btn-primary md-btn-big" onClick={onPlayAgain}>Play again</button>
+          {buttons}
         </div>
         <div style={{ gridColumn: '1 / -1' }}>
           <div className="md-muted" style={{ fontSize: 16 }}>
@@ -169,7 +178,7 @@ export default function EndScreen({ game, product, saveStatus, leaderboard, onPl
       </div>
 
       <div className="md-actionbar">
-        <button className="md-btn md-btn-primary md-btn-big" onClick={onPlayAgain}>Play again</button>
+        {buttons}
       </div>
 
       {concept && <ConceptModal id={concept} onClose={() => setConcept(null)} />}

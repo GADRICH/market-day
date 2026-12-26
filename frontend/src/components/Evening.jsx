@@ -21,6 +21,8 @@ export default function Evening({ report: r, game, product, onNext }) {
     { label: `Cost of the ${r.sold} ${r.sold === 1 ? product.unit : product.units} you sold`, value: -r.cogs },
     ...(r.spoiled ? [{ label: `Wasted: ${r.spoiled} ${product.units} spoiled`, value: -r.spoiledLoss }] : []),
     { label: 'Stall fee', value: -r.stallFee },
+    ...(r.taxPaid ? [{ label: `Tax: ${r.sold} × ${naira(r.rules.tax)}`, value: -r.taxPaid }] : []),
+    ...(r.fine ? [{ label: 'Fine for breaking the price law', value: -r.fine }] : []),
   ];
 
   const sellers = [

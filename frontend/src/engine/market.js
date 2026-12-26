@@ -14,9 +14,9 @@
 //   • Stock is limited, so early shoppers can empty a stall and later ones miss out.
 
 import { rngFor, normal, pick } from './rng.js';
-import { PRODUCTS, START_CASH, GAME_DAYS, GAME_VERSION, UPGRADES, roundPrice, upgradeCost as costOf } from './products.js';
+import { PRODUCTS, START_CASH, GAME_DAYS, GAME_VERSION, UPGRADES, WEEKS, roundPrice, upgradeCost as costOf } from './products.js';
 import { buildSchedule, conditionsFor, upcomingNews, EVENTS } from './events.js';
-import { STARTING_RIVALS, NEWCOMERS, newRival, planRival } from './rivals.js';
+import { STARTING_RIVALS, NEWCOMERS, newRival, planRival, NO_RULES } from './rivals.js';
 import { explainDay } from './insights.js';
 import { awardBadges } from './badges.js';
 
@@ -28,13 +28,15 @@ function wholesaleStep(product) {
   return product.priceStep >= 50 ? 10 : 1;
 }
 
-export function newGame(productId, seed = Math.floor(Math.random() * 1e9)) {
+export function newGame(productId, seed = Math.floor(Math.random() * 1e9), week = 1) {
   const product = PRODUCTS[productId];
   if (!product) throw new Error(`Unknown product: ${productId}`);
+  if (!WEEKS[week]) throw new Error(`Unknown week: ${week}`);
   return {
     version: GAME_VERSION,
     seed,
     productId,
+    week,
     day: 1,
     days: GAME_DAYS,
     startCash: START_CASH,
@@ -45,7 +47,7 @@ export function newGame(productId, seed = Math.floor(Math.random() * 1e9)) {
     rivals: STARTING_RIVALS.map((r) => newRival(r, product)),
     lastPrices: [],
     pendingEntrant: null,
-    schedule: buildSchedule(seed, productId),
+    schedule: buildSchedule(seed, productId, week),
     history: [],
     badges: [],
     over: false,
@@ -94,6 +96,12 @@ export function startDay(state) {
   const active = rivals.filter((r) => r.active);
   const expectedShoppers = product.shoppers * conditions.shopperMult;
   const plans = {};
+  const news = conditions.events.map((id) => ({ ...EVENTS[id], startsToday: !state.schedule[state.day - 1]?.events.includes(id) }));
+
+  // The second day of a price limit: one seller starts to break it.
+  const { rules } = conditions;
+  const breaker = rules.cap && !news.some((n) => n.startsToday)
+    ? active.find((r) => r.style === 'follower') || active[active.length - 1] : null;
   for (const r of active) {
     const others = state.lastPrices.filter((p) => p.id !== r.id).map((p) => p.price);
     plans[r.id] = planRival(r, {
@@ -103,10 +111,17 @@ export function startDay(state) {
       expectedShoppers,
       sellerCount: active.length + 1,
       rng,
+      rules,
+      sellsAbove: r === breaker,
     });
   }
-
-  const news = conditions.events.map((id) => ({ ...EVENTS[id], startsToday: !state.schedule[state.day - 1]?.events.includes(id) }));
+  if (breaker) {
+    marketNews.push({
+      title: `${breaker.name} is breaking the price limit`,
+      text: `${breaker.name} is quietly charging ₦${plans[breaker.id].price.toLocaleString()}. An inspector may come today.`,
+      concept: 'black_market',
+    });
+  }
 
   return {
     ...state,
@@ -132,6 +147,12 @@ function crowdLabel(mult) {
   if (mult >= 0.85) return { label: 'Normal' };
   return { label: 'Quiet' };
 }
+
+// Is this price against today's law?
+export function isIllegal(price, { cap, floor }) {
+  return (!!cap && price > cap) || (!!floor && price < floor);
+}
+export const fineFor = (product) => product.stallFee * 2;
 
 // How much a decision costs before the market opens.
 export function decisionCost(state, decision) {
@@ -195,13 +216,14 @@ export function runDay(state, decision) {
 
   // Shoppers
   const c = today.conditions;
+  const { rules = NO_RULES, spreadMult = 1 } = c; // missing from a day begun before Week 2 existed
   const shopperCount = Math.max(1, Math.round(product.shoppers * c.shopperMult * (0.9 + rng() * 0.2)));
-  const stats = { noticedYou: 0, boughtYou: 0, tooExpensive: 0, choseRival: 0, missedSoldOut: 0, leftMarket: 0 };
+  const stats = { noticedYou: 0, boughtYou: 0, tooExpensive: 0, choseRival: 0, missedSoldOut: 0, leftMarket: 0, emptyHanded: 0 };
   const timeline = [];
   let soldOutAt = null;
 
   for (let i = 0; i < shopperCount; i++) {
-    const budget = Math.max(1, normal(rng, product.wtpMean * c.wtpMult, product.wtpSd * c.wtpMult));
+    const budget = Math.max(1, normal(rng, product.wtpMean * c.wtpMult, product.wtpSd * c.wtpMult * spreadMult));
     let noticed = stalls.filter((s) => rng() < s.notice);
     if (noticed.length === 0) noticed = [pick(rng, stalls)];
 
@@ -225,6 +247,7 @@ export function runDay(state, decision) {
       outcome = bestAny && value(bestAny) >= 0 ? 'sold_out' : 'too_expensive';
       stallId = (bestOpen || bestAny).id;
       stats.leftMarket += 1;
+      if (outcome === 'sold_out') stats.emptyHanded += 1; // could pay, but nothing was left
     }
 
     if (noticed.includes(you)) {
@@ -246,8 +269,13 @@ export function runDay(state, decision) {
   const revenue = sold * price;
   const cogs = Math.round(sold * avgCost);
   const spoiledLoss = Math.round(spoiled * avgCost);
-  const profit = revenue - cogs - spoiledLoss - product.stallFee;
-  const cashEnd = state.cash - upgradeCost - purchases + revenue - product.stallFee;
+  const inspected = !!(rules.cap || rules.floor) && rngFor(state.seed, state.day, 3)() < 0.5;
+  const illegal = isIllegal(price, rules) && sold > 0;
+  const fine = illegal && inspected ? fineFor(product) : 0;
+  const taxPaid = sold * rules.tax;
+  const dayCosts = product.stallFee + taxPaid + fine;
+  const profit = revenue - cogs - spoiledLoss - dayCosts;
+  const cashEnd = state.cash - upgradeCost - purchases + revenue - dayCosts;
 
   // Rivals' accounts and reactions
   const rivals = state.rivals.map((r) => {
@@ -256,7 +284,8 @@ export function runDay(state, decision) {
     const plan = today.plans[r.id];
     const rUnsold = stall.stock;
     const rSpoiled = product.perishable ? rUnsold : 0;
-    const rProfit = stall.sold * (stall.price - today.wholesale) - rSpoiled * today.wholesale - product.stallFee;
+    const rProfit = stall.sold * (stall.price - today.wholesale - rules.tax) - rSpoiled * today.wholesale - product.stallFee
+      - (inspected && stall.sold > 0 && isIllegal(stall.price, rules) ? fineFor(product) : 0);
     const lossStreak = rProfit < 0 ? r.lossStreak + 1 : 0;
     return {
       ...r,
@@ -320,6 +349,11 @@ export function runDay(state, decision) {
     cogs,
     spoiledLoss,
     stallFee: product.stallFee,
+    rules,
+    inspected,
+    illegal,
+    fine,
+    taxPaid,
     purchases,
     upgradeCost,
     newUpgrades,
@@ -332,6 +366,8 @@ export function runDay(state, decision) {
     rivals: rivalResults,
     marketAvgPrice,
     marketShare: totalSold ? sold / totalSold : 0,
+    marketSold: totalSold,
+    marketUnsold: stalls.reduce((a, s) => a + s.stock, 0),
     topSeller: rivalStalls.every((s) => sold >= s.sold) && sold > 0,
     avgSellerProfit,
     ideas: [...new Set([...today.news, ...today.marketNews].map((n) => n.concept).filter(Boolean))], // met in this morning's news

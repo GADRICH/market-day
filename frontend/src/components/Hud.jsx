@@ -12,7 +12,7 @@ export default function Hud({ game, product, dayShown, weather, live }) {
   return (
     <div className="md-hud">
       <div className="md-hud-day">
-        <strong>Day {day} of {game.days}</strong>
+        <strong>{game.week > 1 && `Week ${game.week}, `}{game.week > 1 ? 'day' : 'Day'} {day} of {game.days}</strong>
         <span className="md-dots" aria-hidden="true">
           {Array.from({ length: game.days }, (_, i) => <span key={i} className={i + 1 < dayShown ? 'done' : i + 1 === dayShown ? 'now' : ''} />)}
         </span>

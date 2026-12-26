@@ -4,6 +4,7 @@
 //   a weather swing, a supply shock, salary day, and a festival crowd.
 
 import { rngFor, pick } from './rng.js';
+import { roundPrice } from './products.js';
 
 export const EVENTS = {
   FUEL_SPIKE: {
@@ -81,6 +82,67 @@ export const EVENTS = {
     concept: 'demand_shift',
     products: ['chargers'],
   },
+
+  // Week 2: prices and the government. For a price limit or a tax, the morning news
+  // gives today's amount instead of an `effect`.
+  SUBSTITUTE: {
+    id: 'SUBSTITUTE',
+    title: 'Something similar nearby',
+    headline: 'A shop down the road is selling something very like yours.',
+    effect: 'If prices go up, shoppers can easily go there instead.',
+    duration: 1,
+    wtpMult: 0.92,
+    spreadMult: 0.4,
+    kind: 'demand',
+    concept: 'elasticity',
+  },
+  FEW_CHOICES: {
+    id: 'FEW_CHOICES',
+    title: 'Nearby shops are closed',
+    headline: 'The shops around the market are shut today.',
+    effect: 'Shoppers have nowhere else to go, so they will pay more.',
+    duration: 1,
+    wtpMult: 1.45,
+    kind: 'demand',
+    concept: 'elasticity',
+  },
+  PRICE_CAP: {
+    id: 'PRICE_CAP',
+    title: 'Government price limit',
+    headline: 'Families say prices are too high, so the government sets a highest price.',
+    duration: 2,
+    cap: 1.4, // times the usual stock cost
+    kind: 'rule',
+    concept: 'price_ceiling',
+  },
+  PRICE_FLOOR: {
+    id: 'PRICE_FLOOR',
+    title: 'Government lowest price',
+    headline: 'Traders say they earn too little, so the government sets a lowest price.',
+    duration: 1,
+    floor: 2.3,
+    kind: 'rule',
+    concept: 'price_floor',
+  },
+  TAX: {
+    id: 'TAX',
+    title: 'New sales tax',
+    headline: 'Every seller must now pay the government a tax on each sale.',
+    duration: 1,
+    tax: 0.25,
+    kind: 'supply',
+    concept: 'tax',
+  },
+  SUBSIDY: {
+    id: 'SUBSIDY',
+    title: 'Government subsidy',
+    headline: 'The government is paying part of the cost of stock for every seller.',
+    effect: 'Stock costs you about 30% less today.',
+    duration: 1,
+    wholesaleMult: 0.7,
+    kind: 'supply',
+    concept: 'subsidy',
+  },
 };
 
 export const WEATHER = {
@@ -101,9 +163,23 @@ const WEEKS = [
   ['bad', 'fuel', 'fuel', 'salary', 'crowd', 'free'],
 ];
 
+// Week 2, days 1 to 7. The price limit always lasts two days, because sellers
+// only start to break it once they have seen the queues.
+const POLICY_WEEKS = [
+  ['SUBSTITUTE', 'PRICE_CAP', 'PRICE_CAP', 'TAX', 'FEW_CHOICES', 'PRICE_FLOOR', 'SUBSIDY'],
+  ['SUBSTITUTE', 'TAX', 'PRICE_CAP', 'PRICE_CAP', 'SUBSIDY', 'FEW_CHOICES', 'PRICE_FLOOR'],
+  ['FEW_CHOICES', 'TAX', 'SUBSTITUTE', 'PRICE_CAP', 'PRICE_CAP', 'PRICE_FLOOR', 'SUBSIDY'],
+  ['FEW_CHOICES', 'PRICE_CAP', 'PRICE_CAP', 'SUBSIDY', 'SUBSTITUTE', 'TAX', 'PRICE_FLOOR'],
+  ['SUBSTITUTE', 'SUBSIDY', 'PRICE_FLOOR', 'TAX', 'PRICE_CAP', 'PRICE_CAP', 'FEW_CHOICES'],
+];
+
 // Build the whole week's news at the start, from the seed.
-export function buildSchedule(seed, productId) {
+export function buildSchedule(seed, productId, week = 1) {
   const rng = rngFor(seed, 0, 99);
+  if (week === 2) {
+    // Mostly sunny, so that what changes from day to day is the government's doing.
+    return [{ weather: 'sunny', events: [] }, ...pick(rng, POLICY_WEEKS).map((id) => ({ weather: rng() < 0.2 ? 'hot' : 'sunny', events: [id] }))];
+  }
   const chargers = productId === 'chargers';
   const news = {
     bad: pick(rng, ['ROAD_WORKS', chargers ? 'ROAD_WORKS' : 'RUMOUR']),
@@ -129,13 +205,20 @@ export function conditionsFor(schedule, day, product) {
   let shopperMult = product.weather[entry.weather] ?? 1;
   let wtpMult = 1;
   let wholesaleMult = 1;
+  let spreadMult = 1; // below 1, shoppers' budgets are close together, so a small price rise loses many
+  const rules = { cap: null, floor: null, tax: 0 };
+  const naira = (share) => roundPrice(product.wholesale * share, product);
   for (const id of entry.events) {
     const ev = EVENTS[id];
     shopperMult *= ev.shopperMult ?? 1;
     wtpMult *= ev.wtpMult ?? 1;
     wholesaleMult *= ev.wholesaleMult ?? 1;
+    spreadMult *= ev.spreadMult ?? 1;
+    if (ev.cap) rules.cap = naira(ev.cap);
+    if (ev.floor) rules.floor = naira(ev.floor);
+    if (ev.tax) rules.tax = naira(ev.tax);
   }
-  return { weather: entry.weather, events: entry.events, shopperMult, wtpMult, wholesaleMult };
+  return { weather: entry.weather, events: entry.events, shopperMult, wtpMult, wholesaleMult, spreadMult, rules };
 }
 
 // News about tomorrow and beyond (so good players can plan ahead).

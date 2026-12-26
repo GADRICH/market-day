@@ -66,4 +66,34 @@ export const CONCEPTS = {
     short: 'Sales − all costs.',
     text: 'Profit is what is left after you subtract the cost of what you sold, any wasted stock, and your stall fee from your sales.',
   },
+  elasticity: {
+    term: 'Elasticity of demand',
+    short: 'How much buyers react to a price change.',
+    text: 'If a small price rise loses many buyers, demand is elastic. That happens when people can easily buy something else. If most people keep buying, demand is inelastic. That happens when they have few other choices, or really need it.',
+  },
+  price_ceiling: {
+    term: 'Price ceiling',
+    short: 'A highest price set by law.',
+    text: 'A price ceiling is meant to keep goods cheap. If it is below the normal market price, more people want to buy but sellers bring less. The result is a shortage, and some people go home with nothing.',
+  },
+  price_floor: {
+    term: 'Price floor',
+    short: 'A lowest price set by law.',
+    text: 'A price floor is meant to help sellers earn more. If it is above the normal market price, fewer people buy while sellers bring more. The result is a surplus. A minimum wage is a price floor for work.',
+  },
+  black_market: {
+    term: 'Black market',
+    short: 'Selling against the law.',
+    text: 'When a price limit causes a shortage, some buyers will pay more than the limit. Some sellers then break the law to earn that extra money, and risk being caught.',
+  },
+  tax: {
+    term: 'Sales tax',
+    short: 'Money paid to the government on each sale.',
+    text: 'A tax on each sale works like a higher cost. Sellers try to pass it on by raising prices, but then they lose some buyers. So buyers and sellers usually share it.',
+  },
+  subsidy: {
+    term: 'Subsidy',
+    short: 'The government pays part of the cost.',
+    text: 'A subsidy makes it cheaper to supply something. Sellers can bring more and charge less, so more people can buy. The money comes from the government, which means from taxes.',
+  },
 };

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { upgradesFor, roundPrice } from '../engine/products.js';
-import { maxAffordable } from '../engine/market.js';
+import { maxAffordable, isIllegal, fineFor } from '../engine/market.js';
 import { STYLE_LABEL } from '../engine/rivals.js';
 import { morningTip } from '../engine/insights.js';
 import { naira, plural } from '../format.js';
@@ -12,9 +12,14 @@ import { questionFor } from '../engine/predict.js';
 import { ConceptChip, ConceptModal } from './Concept.jsx';
 import Predict from './Predict.jsx';
 
+const rulesOf = (game) => game.today.conditions.rules || { cap: null, floor: null, tax: 0 };
+
+// Yesterday's price, moved inside the law if there is a new limit.
 function defaultPrice(game, product) {
   const last = game.history[game.history.length - 1];
-  return last ? last.price : roundPrice(game.today.wholesale * 1.8, product);
+  const { cap, floor } = rulesOf(game);
+  const price = last ? last.price : roundPrice(game.today.wholesale * 1.8, product);
+  return Math.max(floor || 0, Math.min(cap || Infinity, price));
 }
 
 function defaultBuy(game, product) {
@@ -49,7 +54,9 @@ export default function Morning({ game, product, onOpenMarket }) {
   const buyClamped = Math.min(buy, maxBuy);
   const stockSpend = buyClamped * today.wholesale;
   const cashLeft = game.cash - upgradeSpend - stockSpend;
-  const margin = price - today.wholesale;
+  const rules = rulesOf(game);
+  const illegal = isIllegal(price, rules);
+  const margin = price - today.wholesale - rules.tax;
   const breakEven = margin > 0 ? Math.ceil(product.stallFee / margin) : null;
   const toSell = game.stock + buyClamped;
 
@@ -80,6 +87,13 @@ export default function Morning({ game, product, onOpenMarket }) {
   );
 
   // ── Sections (shown all at once on laptops, one step at a time on phones) ──
+  const law = rules.cap ? <>By law, nobody may charge more than <strong>{naira(rules.cap)}</strong> today.</>
+    : rules.floor ? <>By law, nobody may charge less than <strong>{naira(rules.floor)}</strong> today.</>
+      : rules.tax ? <>You owe the government <strong>{naira(rules.tax)}</strong> on each sale today.</> : null;
+  const lawAlert = illegal && (
+    <p className="md-alert bad" role="status">{naira(price)} is against the law. An inspector comes about half the time, and the fine is {naira(fineFor(product))}.</p>
+  );
+
   const quiet = today.news.length === 0 && today.marketNews.length === 0;
   const news = (
     <section className="md-newsboard" aria-label="Morning news">
@@ -91,7 +105,9 @@ export default function Morning({ game, product, onOpenMarket }) {
           <Icon name={n.id} size={52} />
           <div>
             <h3>{n.title}{!n.startsToday && ' (continues)'}</h3>
-            <p>{n.headline} <strong>{n.effect}</strong></p>
+            {n.kind === 'rule' || n.id === 'TAX'
+              ? <p>{n.startsToday && n.headline} {law}</p>
+              : <p>{n.headline} <strong>{n.effect}</strong></p>}
             {n.startsToday && <ConceptChip id={n.concept} onOpen={setConcept} />}
           </div>
         </div>
@@ -127,7 +143,7 @@ export default function Morning({ game, product, onOpenMarket }) {
   const costLine = (
     <p className="md-cost">
       Today each {product.unit} costs you <strong>{naira(today.wholesale)}</strong>
-      {wholesaleChange !== 0 && <span className={wholesaleChange > 0 ? 'md-bad' : 'md-good'}>, {naira(Math.abs(wholesaleChange))} {wholesaleChange > 0 ? 'more' : 'less'} than before</span>}.
+      {wholesaleChange !== 0 && <span className={wholesaleChange > 0 ? 'md-bad' : 'md-good'}>, {naira(Math.abs(wholesaleChange))} {wholesaleChange > 0 ? 'more' : 'less'} than before</span>}.{rules.tax > 0 && <> You also pay {naira(rules.tax)} tax on each sale.</>}
     </p>
   );
 
@@ -146,6 +162,8 @@ export default function Morning({ game, product, onOpenMarket }) {
           ? <>You keep <strong>{naira(margin)}</strong> on each sale. {cheapest !== null && price > cheapest && <>The cheapest seller charges {naira(cheapest)}.</>}</>
           : <strong className="md-bad">This is below what each {product.unit} costs you. Every sale loses {naira(-margin)}.</strong>}
       </p>
+      {!rules.tax && law && <p className="md-hint">{law}</p>}
+      {lawAlert}
       {avgRival && <button className="md-pill" onClick={() => setPriceSafe(avgRival)}>Match the average, {naira(avgRival)}</button>}
     </section>
   );
@@ -180,9 +198,11 @@ export default function Morning({ game, product, onOpenMarket }) {
         <h2>Price</h2>
         {quickStepper({ value: price, minus: ['Lower price', () => setPriceSafe(price - product.priceStep)], plus: ['Raise price', () => setPriceSafe(price + product.priceStep)], naira: true, label: 'Selling price in naira', onChange: (e) => setPrice(Number(e.target.value)), onBlur: (e) => setPriceSafe(e.target.value) })}
         <p>
-          {margin > 0
-            ? <>Costs you {naira(today.wholesale)}. You keep <strong>{naira(margin)}</strong> a sale.</>
-            : <strong className="md-bad">Costs you {naira(today.wholesale)}. Every sale {margin < 0 ? `loses ${naira(-margin)}` : 'makes nothing'}.</strong>}
+          {illegal
+            ? <strong className="md-bad">{rules.cap ? `Over the legal limit of ${naira(rules.cap)}` : `Under the legal limit of ${naira(rules.floor)}`}. If caught, you pay {naira(fineFor(product))}.</strong>
+            : margin > 0
+              ? <>{rules.tax > 0 ? <>Cost {naira(today.wholesale)}, tax {naira(rules.tax)}</> : <>Costs you {naira(today.wholesale)}</>}. You keep <strong>{naira(margin)}</strong> a sale.</>
+              : <strong className="md-bad">Costs you {naira(today.wholesale)}. Every sale {margin < 0 ? `loses ${naira(-margin)}` : 'makes nothing'}.</strong>}
         </p>
       </div>
       <div>
@@ -221,6 +241,7 @@ export default function Morning({ game, product, onOpenMarket }) {
       {cashLeft < product.stallFee && (
         <p className="md-alert bad">If you sell nothing, you will not have enough cash for tonight's {naira(product.stallFee)} stall fee and your business will go bust.</p>
       )}
+      {!wide && lawAlert}
       {toSell === 0 && <p className="md-alert">You have nothing to sell. You will still pay the stall fee.</p>}
     </>
   );
@@ -290,6 +311,7 @@ export default function Morning({ game, product, onOpenMarket }) {
         {step === 1 && (
           <>
             {quickSet}
+            {illegal ? <p className="md-hint md-quick-hint">An inspector comes about half the time.</p> : !rules.tax && law && <p className="md-hint md-quick-hint">{law}</p>}
             <p className="md-hint md-quick-hint">
               Tonight's stall fee is {naira(product.stallFee)}.
               {breakEven !== null && <> Sell at least <strong>{plural(breakEven, product.unit, product.units)}</strong> to cover it.</>}

@@ -7,6 +7,12 @@ export const GAME_DAYS = 7;
 // Goes up when the rules change so much that a game saved in the browser can't carry on.
 export const GAME_VERSION = 2; // 1 was the 12-day game
 
+// Each week is a game of its own, with a fresh start and new ideas.
+export const WEEKS = {
+  1: { title: 'The market', blurb: 'Prices, stock, profit and other sellers.' },
+  2: { title: 'Prices and the government', blurb: 'Price limits, taxes, subsidies and a black market.' },
+};
+
 export const PRODUCTS = {
   puffpuff: {
     id: 'puffpuff',
