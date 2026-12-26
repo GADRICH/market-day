@@ -1,4 +1,5 @@
 import { naira } from '../format.js';
+import Market3D from '../components/Market3D.jsx';
 import { Rain, Stall, Street, rowsFor } from './market.jsx';
 
 // Your stall in front, everyone else's around it: [x, y, scale]
@@ -15,13 +16,27 @@ export function placeRivals(count) {
 }
 
 // The street before the market opens. Your price board and your pile of stock change as you decide.
-export default function MorningScene({ product, price, stock, rivals, weather }) {
+export default function MorningScene(props) {
+  const { product, price, stock, rivals, weather } = props;
+  return (
+    <Market3D
+      view="morning" product={product} weather={weather}
+      sellers={[{ id: 'you', name: 'Your stall', price, stock: Math.min(1, stock / (product.shoppers * 0.4)) }, ...rivals.map((r) => ({ ...r, name: r.name.replace(' Deluxe', ''), stock: 0.8 }))]}
+      label={describe(price, rivals)} fallback={<Drawing {...props} />}
+    />
+  );
+}
+
+const describe = (price, rivals) => `Your stall, selling at ${naira(price)}. ${rivals.map((r) => `${r.name} sells at ${naira(r.price)}`).join('. ')}.`;
+
+// The same scene as a still picture, for devices without 3D.
+function Drawing({ product, price, stock, rivals, weather }) {
   const spots = placeRivals(rivals.length);
   const sellers = rivals.map((r, i) => ({ ...r, spot: spots[i] })).filter((r) => r.spot).sort((a, b) => a.spot[1] - b.spot[1]);
   return (
     <svg
       className="md-scene md-scene-morning" viewBox="0 0 1280 470" preserveAspectRatio="xMidYMid slice" role="img"
-      aria-label={`Your stall, selling at ${naira(price)}. ${rivals.map((r) => `${r.name} sells at ${naira(r.price)}`).join('. ')}.`}
+      aria-label={describe(price, rivals)}
     >
       <Street width={1280} height={470} feet={330} look={620} weather={weather} />
       {sellers.map(({ id, name, price: p, spot: [x, y, s] }) => (

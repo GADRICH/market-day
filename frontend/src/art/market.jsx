@@ -1,7 +1,7 @@
-// The market street and its stalls, built from photos inside an SVG so that
+// The market street and its stalls, built from pictures inside an SVG so that
 // prices, names and stock can change on top of them.
 import { memo } from 'react';
-import { photo } from './photos.js';
+import { picture } from './pictures.js';
 import { useSeller } from './people.jsx';
 
 const INK = '#17211d';
@@ -11,7 +11,7 @@ const TABLES = ['you', 'tunde', 'chidi', 'bola', 'emeka', 'aisha'];
 const trayName = (product, rows) => (rows > 0 ? `tray-${product}-${Math.min(4, rows)}` : 'tray-empty');
 
 export function ProductArt({ product, size = 120, rows = 4 }) {
-  return <img className="md-icon" src={photo(trayName(product, rows))} width={size} height={Math.round((size * 426) / 862)} alt="" />;
+  return <img className="md-icon" src={picture(trayName(product, rows))} width={size} height={Math.round((size * 426) / 862)} alt="" />;
 }
 
 // One seller's stall. Its origin is the middle of the table top; from the top
@@ -25,11 +25,11 @@ export const Stall = memo(function Stall({ who, name, price, product, rows, sold
   return (
     <g>
       <ellipse cx="8" cy="153" rx="172" ry="13" fill="#2a1408" opacity=".34" />
-      <image href={photo(`seller-${seller}`)} x="-84" y="-199" width="173" height="230.7" />
-      <image href={photo(`table-${cloth}`)} x="-171.7" y="-12.75" width="343.4" height="172.6" />
-      <image href={photo('board')} x="-165" y="-137" width="133" height="143.6" />
+      <image href={picture(`seller-${seller}`)} x="-84" y="-199" width="173" height="230.7" />
+      <image href={picture(`table-${cloth}`)} x="-171.7" y="-12.75" width="343.4" height="172.6" />
+      <image href={picture('board')} x="-165" y="-137" width="133" height="143.6" />
       <text className="md-sign" x="-98" y={-76 + priceSize * 0.36} textAnchor="middle" fontSize={priceSize} fill="#f4f4ec">{price}</text>
-      <image href={photo(trayName(product, rows))} x="6" y="-70" width="166" height="82" />
+      <image href={picture(trayName(product, rows))} x="6" y="-70" width="166" height="82" />
       <g transform="translate(0 44)">
         <path d={`M${-plate / 2} ${-nameSize * 0.72}H${plate / 2}V${nameSize * 0.72}H${-plate / 2}Z`} fill={who === 'you' ? '#ffc928' : '#fff'} />
         <text className="md-sign" x="0" y={nameSize * 0.34} textAnchor="middle" fontSize={nameSize} fill={INK}>{name}</text>
@@ -44,7 +44,7 @@ export const Stall = memo(function Stall({ who, name, price, product, rows, sold
   );
 });
 
-// The street photo is 1493 x 640 and its shops meet the road at about y = 430.
+// The street picture is 1493 x 640 and its shops meet the road at about y = 430.
 // `feet` is where the back row of stalls stands, `look` the part of the photo in the middle.
 const STREET = { width: 1493, height: 640, road: 430 };
 const TINT = { rainy: ['#3d5868', 0.42], hot: ['#ffa030', 0.14] };
@@ -54,7 +54,7 @@ export const Street = memo(function Street({ width, height, feet, look = 574, we
   const [tint, strength] = TINT[weather] || [];
   return (
     <g>
-      <image href={photo('street')} x={x} y={feet - STREET.road * scale} width={STREET.width * scale} height={STREET.height * scale} preserveAspectRatio="none" />
+      <image href={picture('street')} x={x} y={feet - STREET.road * scale} width={STREET.width * scale} height={STREET.height * scale} preserveAspectRatio="none" />
       {tint && <rect x="-400" y="-50" width={width + 800} height={height + 100} fill={tint} opacity={strength} />}
     </g>
   );

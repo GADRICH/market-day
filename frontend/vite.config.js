@@ -14,7 +14,7 @@ export default defineConfig({
       input: 'src/main.jsx',
       output: {
         entryFileNames: 'game.js',
-        chunkFileNames: 'game-[name].js',
+        chunkFileNames: 'game-[name]-[hash].js',
         assetFileNames: (info) => (info.name && info.name.endsWith('.css') ? 'game.css' : '[name][extname]'),
       },
     },

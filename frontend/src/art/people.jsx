@@ -1,7 +1,7 @@
 // The people in the market: sellers behind their stalls and shoppers.
 import { memo, useContext } from 'react';
 import { AvatarContext } from '../avatar.js';
-import { photo } from './photos.js';
+import { picture } from './pictures.js';
 
 const SELLERS = ['female', 'male', 'tunde', 'chidi', 'bola', 'emeka', 'aisha'];
 
@@ -15,7 +15,7 @@ export function useSeller(who) {
 // A seller's face on a round badge, for lists.
 export function Face({ who, size = 40 }) {
   const id = useSeller(who);
-  return <img className="md-face" src={photo(`face-${id}`)} width={size} height={size} alt="" />;
+  return <img className="md-face" src={picture(`face-${id}`)} width={size} height={size} alt="" />;
 }
 
 // Six people, each also shown mirrored.
@@ -30,7 +30,7 @@ export const Walker = memo(function Walker({ look, front, walking, bag }) {
   return (
     <g transform={look % LOOKS >= 6 ? 'scale(-1 1)' : undefined}>
       <ellipse cx="8" cy="-6" rx="46" ry="8" fill="#2a1408" opacity=".32" />
-      <image className={walking ? 'md-walk' : undefined} href={photo(`shopper-${n}-${view}`)} x={-width / 2} y={-HEIGHT + 4} width={width} height={HEIGHT} />
+      <image className={walking ? 'md-walk' : undefined} href={picture(`shopper-${n}-${view}`)} x={-width / 2} y={-HEIGHT + 4} width={width} height={HEIGHT} />
     </g>
   );
 });
