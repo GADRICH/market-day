@@ -16,6 +16,15 @@ describe('sampleCrowd', () => {
     expect(sampleCrowd(all, 20)).toHaveLength(10);
   });
 
+  it('counts every shopper once', () => {
+    const drawn = sampleCrowd(crowd({ 'you:bought': 97, 'mama:bought': 41, 'you:too_expensive': 33, 'you:sold_out': 1 }), 30);
+    const total = (stall, outcome) => drawn.filter((s) => s.stall === stall && s.outcome === outcome).reduce((n, s) => n + s.stands, 0);
+    expect(total('you', 'bought')).toBe(97);
+    expect(total('mama', 'bought')).toBe(41);
+    expect(total('you', 'too_expensive')).toBe(33);
+    expect(total('you', 'sold_out')).toBe(1);
+  });
+
   it('keeps the same mix of shoppers on a busy day', () => {
     const drawn = sampleCrowd(crowd({ 'you:bought': 100, 'mama:bought': 50, 'you:sold_out': 1 }), 30);
     const count = (stall, outcome) => drawn.filter((s) => s.stall === stall && s.outcome === outcome).length;

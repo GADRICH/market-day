@@ -1,155 +1,226 @@
 {#
   templates/pages/marketing/landing.html — the public home page.
-  Same look as the game and dashboards (static/css/market.css, the "lp-" rules).
+  It opens on the game's own 3D market, live. Scrolling moves the camera through
+  one market day, and the visitor's price decides who buys (frontend/src/home.js,
+  built to static/game/home.js). Without 3D or JavaScript the pictures in
+  static/img/home/ take its place. Styles: the "lp-" rules in static/css/market.css.
 #}
 {% extends "layouts/base.html" %}
-{% block title %}Market Day{% endblock %}
+{% block title %}Market Day: learn economics by running a market stall{% endblock %}
 {% block body_class %}mk lp{% endblock %}
 {% block head %}
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/market.css') }}" />
+  <link rel="stylesheet" href="{{ asset_url('css/market.css') }}" />
 {% endblock %}
 {% block body %}
 <a href="#main" class="mk-sr" style="position: absolute">Skip to content</a>
 
+{% macro screen(name, alt, w, h, eager=false) %}
+<picture class="lp-shot">
+  <source media="(max-width: 639px)" srcset="{{ url_for('static', filename='img/screens/phone-' ~ name ~ '.webp') }}" width="780" height="1400" />
+  <img src="{{ url_for('static', filename='img/screens/laptop-' ~ name ~ '.webp') }}" width="{{ w }}" height="{{ h }}" alt="{{ alt }}"{% if not eager %} loading="lazy"{% endif %} />
+</picture>
+{% endmacro %}
+{% macro art(name) %}{{ url_for('static', filename='game/pictures/home-' ~ name ~ '.webp') }}{% endmacro %}
+{% macro poster(n) %}
+<picture class="lp-poster" data-poster="{{ n }}">
+  <source media="(max-aspect-ratio: 19/20)" srcset="{{ url_for('static', filename='img/home/tall-' ~ n ~ '.webp') }}" />
+  <img src="{{ url_for('static', filename='img/home/wide-' ~ n ~ '.webp') }}" alt=""{% if n %} loading="lazy"{% else %} fetchpriority="high"{% endif %} />
+</picture>
+{% endmacro %}
 <header class="lp-nav">
   <div class="lp-wrap lp-nav-inner">
     <a href="{{ url_for('marketing.landing') }}" class="mk-wordmark">
-      <img src="{{ url_for('static', filename='img/favicon.svg') }}" class="mk-logo" alt="" />Market <b>Day</b>
+      <img src="{{ url_for('static', filename='img/favicon.svg') }}" class="mk-logo" alt="" />Market Day
     </a>
     <nav class="lp-links" aria-label="Sections">
       <a href="#how">How it works</a>
-      <a href="#products">Products</a>
+      <a href="#learn">What students learn</a>
       <a href="#teachers">For teachers</a>
     </nav>
     <div class="lp-nav-actions">
       <a href="{{ url_for('auth.login') }}" class="lp-signin">Sign in</a>
-      <a href="{{ url_for('auth.register') }}" class="mk-btn mk-btn-go mk-btn-sm">Open your stall</a>
+      <a href="{{ url_for('auth.register') }}" class="mk-btn mk-btn-go mk-btn-sm">Create account</a>
     </div>
   </div>
 </header>
 
 <main id="main">
-  <section class="lp-hero">
-    <div class="lp-wrap lp-hero-text">
-      <h1 class="lp-h1">Open your stall. Beat the market.</h1>
-      <div>
-        <p class="lp-lede">Buy stock, set your price and compete with three other sellers in a busy Nigerian market. You play for twelve market days, and no real money is at risk.</p>
+  <section class="lp-tour" data-tour data-at="0" aria-label="One day in the market">
+    <div class="lp-track" aria-hidden="true"><div class="lp-stage">
+      {% for n in range(4) %}{{ poster(n) }}{% endfor %}
+      <div class="lp-canvas" data-canvas><div class="lp-labels" data-labels></div></div>
+    </div></div>
+
+    <div class="lp-stop lp-stop-hero" data-stop>
+      <h1 class="lp-h1">Learn economics by <br />running a market stall</h1>
+      <p class="lp-lede">A free classroom game set in a Nigerian market. Set a price, open your stall and see who buys.</p>
+      <div class="lp-actions">
+        <a href="{{ url_for('auth.register') }}" class="mk-btn mk-btn-go lp-btn-big">Start playing</a>
+        <a href="#teachers" class="mk-btn lp-btn-big">I'm a teacher</a>
       </div>
-      <div>
-        <div class="mk-gap-row">
-          <a href="{{ url_for('auth.register') }}" class="mk-btn mk-btn-go lp-btn-big">Open your stall</a>
-          <a href="{{ url_for('auth.login') }}" class="mk-btn lp-btn-big">I have an account</a>
+    </div>
+
+    <div class="lp-stop" data-stop id="how">
+      <div class="lp-card">
+        <h2>Morning: set your price</h2>
+        <div class="lp-price">
+          <button type="button" data-less aria-label="Lower the price">−</button>
+          <output data-price aria-live="polite">₦105</output>
+          <button type="button" data-more aria-label="Raise the price">+</button>
         </div>
-        <p class="lp-facts">It's free, takes about 20 minutes and works on phones.</p>
+        <p data-keep>Each pack cost you ₦59, so you keep ₦46 on every sale. The other sellers have set their prices too.</p>
       </div>
     </div>
-    <div class="lp-scroller">{% include "art/open_market.svg" %}</div>
-  </section>
 
-  <section class="lp-section" id="how" aria-labelledby="how-h">
-    <div class="lp-wrap">
-      <h2 class="lp-h2" id="how-h">How a market day works</h2>
-      <p class="lp-sub">Plan in the morning, watch the shoppers decide, then learn why in the evening.</p>
-      <ol class="lp-steps" role="list">
-        <li>
-          <span class="lp-step-art">{% include "art/calendar.svg" %}</span>
-          <h3>Morning: read the market</h3>
-          <p>Check what stock costs today, the weather, the news and what the other sellers are charging. Then buy your stock and set your price.</p>
-        </li>
-        <li>
-          <span class="lp-step-art">{% include "art/stall.svg" %}</span>
-          <h3>Midday: watch shoppers choose</h3>
-          <p>Every shopper has a budget. They walk to the stall with the best deal, or go home because everything costs too much.</p>
-        </li>
-        <li>
-          <span class="lp-step-art">{% include "art/board.svg" %}</span>
-          <h3>Evening: find out why</h3>
-          <p>See your profit, where the shoppers went and the economics idea behind it. Tomorrow you try again.</p>
-        </li>
-      </ol>
+    <div class="lp-stop lp-stop-left" data-stop>
+      <div class="lp-card">
+        <h2>Midday: shoppers choose</h2>
+        <p>They compare your price with the other stalls. Too high and they walk away. Too low and you sell out with little to show for it.</p>
+        <dl class="lp-count">
+          <div><dt>Packs sold at <span data-price>₦105</span></dt><dd data-sold>60 of 60</dd></div>
+          <div><dt>Money in</dt><dd data-money>₦6,300</dd></div>
+        </dl>
+      </div>
+    </div>
+
+    <div class="lp-stop" data-stop>
+      <div class="lp-card">
+        <h2>Evening: find out why</h2>
+        <p class="lp-profit" data-profit>+₦1,560</p>
+        <p data-why>You sold 60 of 60 packs at ₦105.</p>
+        <p class="lp-small" data-sums>₦6,300 in sales, less ₦3,540 for stock and ₦1,200 for the stall.</p>
+        <a href="{{ url_for('auth.register') }}" class="mk-btn mk-btn-go lp-btn-big">Play all twelve days</a>
+      </div>
     </div>
   </section>
 
-  <section class="lp-section lp-section-paper" id="products" aria-labelledby="prod-h">
+  <section class="lp-goods" aria-labelledby="prod-h">
+    <h2 class="lp-h2 lp-wrap" id="prod-h">Choose what to sell</h2>
+    <div class="lp-goods-row">
+      {% for art_name, name, level, text in [
+        ('puffpuff', 'Puff-puff', 'Easy', 'About 300 shoppers a day. Whatever you don\'t sell spoils overnight, so buying too much is the usual mistake.'),
+        ('zobo', 'Zobo', 'Medium', 'About 190 shoppers a day. It sells fast in the heat and slowly in the rain, so the forecast matters.'),
+        ('chargers', 'Phone chargers', 'Hard', 'About 34 shoppers a day. Stock is expensive but keeps, and one bad price is costly.'),
+      ] %}
+      <article class="lp-good lp-good-{{ art_name }}">
+        <img src="{{ art(art_name) }}" width="1100" height="720" alt="" loading="lazy" />
+        <h3>{{ name }} <span>{{ level }}</span></h3>
+        <p>{{ text }}</p>
+      </article>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="lp-cast" aria-labelledby="cast-h">
     <div class="lp-wrap">
-      <h2 class="lp-h2" id="prod-h">Pick what you sell</h2>
-      <p class="lp-sub">Three products, and each one is a different kind of market.</p>
-      <div class="lp-products">
-        {% for art, name, level, text, color in [
-          ('puffpuff', 'Puff-puff', 'Good for a first game', 'Cheap to make, with lots of shoppers. It spoils at the end of the day, so buying too much costs you.', '#ffc928'),
-          ('zobo', 'Zobo', 'Depends on the weather', 'Sells fast when it is hot and slowly when it rains. A cool box keeps most unsold bottles fresh for tomorrow.', '#bfe3e6'),
-          ('chargers', 'Phone chargers', 'For brave sellers', 'Few shoppers and big margins, and nothing spoils. One bad price and your expensive stock just sits there.', '#e79a68'),
+      <h2 class="lp-h2" id="cast-h">Then compete with the rest of the street</h2>
+      <ul class="lp-people">
+        {% for who, name, text in [
+          ('tunde', 'Mama Tunde', 'Always the cheapest'),
+          ('chidi', 'Chidi', 'Better goods, higher prices'),
+          ('female', 'You', 'Choose a female'),
+          ('male', 'You', 'or a male character'),
+          ('bola', 'Bola', 'Copies the market'),
         ] %}
-        <article class="lp-product">
-          <div class="lp-product-art" style="--c: {{ color }}">{% include "art/" ~ art ~ ".svg" %}</div>
-          <h3>{{ name }}</h3>
-          <span class="lp-product-level">{{ level }}</span>
-          <p>{{ text }}</p>
-        </article>
+        <li class="lp-who-{{ who }}"><img src="{{ art(who) }}" width="600" height="1100" alt="" loading="lazy" /><strong>{{ name }}</strong><span>{{ text }}</span></li>
         {% endfor %}
-      </div>
+      </ul>
+      <p class="lp-cast-note">Over twelve days the weather changes, costs rise and new sellers move in. Everyone reacts to what you do.</p>
     </div>
   </section>
 
-  {# ── Teachers ──────────────────────────────────────────────────────── #}
-  <section class="lp-section" id="teachers" aria-labelledby="teach-h">
-    <div class="lp-wrap lp-teach">
+  <section class="lp-section" id="learn" aria-labelledby="learn-h">
+    <div class="lp-wrap lp-split">
       <div>
-        <h2 class="lp-h2" id="teach-h">For teachers: see every decision</h2>
-        <p class="lp-sub" style="margin-bottom: 18px">Every finished game is saved with the price, stock and profit for each day, plus the economics ideas the student ran into. Ask a student why they raised their price on day 5, and the record shows you the fuel price shock that hit that morning.</p>
-        <ul class="lp-checks" role="list">
-          <li>Day-by-day results for every student</li>
-          <li>Grades A–F and the economics ideas each student met</li>
-          <li>A class board students actually check</li>
-        </ul>
-        <a href="{{ url_for('auth.register') }}" class="mk-btn mk-btn-dark" style="margin-top: 20px">Start teaching with it</a>
+        <h2 class="lp-h2" id="learn-h">What students learn</h2>
+        <p class="lp-sub">Thirteen ideas from introductory economics. Students meet each one when it happens at their own stall, then read a short explanation.</p>
       </div>
-      <div class="lp-quotes">
-        {% for product, day, text in [
-          ('Puff-puff', 2, 'You sold out by 11am and 38 shoppers left empty-handed. That is a shortage: more people wanted puff-puff than you had. Buy more tomorrow, or raise your price a little.'),
-          ('Zobo', 6, 'Fuel prices went up, so every seller paid more for stock. All four stalls raised their prices, and fewer shoppers could afford to buy. That is how a supply shock reaches customers.'),
-          ('Chargers', 9, 'Chidi was making big profits, so a new seller, Emeka, opened a stall today. More sellers means more choice for shoppers, and lower prices for everyone.'),
+      <dl class="lp-ideas">
+        {% for term, text in [
+          ('Law of demand', 'A higher price means fewer buyers.'),
+          ('Shortage', 'More people want it than you have.'),
+          ('Surplus', 'More stock than buyers.'),
+          ('Competition', 'Shoppers compare you with other sellers.'),
+          ('Cost-push inflation', 'Rising costs push every price up.'),
+          ('Demand shift', 'Events change how many people want to buy.'),
+          ('Income and demand', 'People buy more when they have more money.'),
+          ('Market entry', 'Profits attract new sellers.'),
+          ('Market exit', 'Losses push sellers out.'),
+          ('Profit per unit', 'The price minus what it cost you.'),
+          ('Fixed costs', 'The stall fee is due even if nothing sells.'),
+          ('Investment', 'Spend now to earn more later.'),
+          ('Profit', 'What is left after all your costs.'),
         ] %}
-        <figure>
-          <figcaption>{{ product }}, evening of day {{ day }}</figcaption>
-          <blockquote>{{ text }}</blockquote>
-        </figure>
+        <div><dt>{{ term }}</dt><dd>{{ text }}</dd></div>
+        {% endfor %}
+      </dl>
+    </div>
+  </section>
+
+  <section class="lp-section lp-phones" aria-labelledby="phone-h">
+    <div class="lp-wrap lp-phones-in">
+      <div>
+        <h2 class="lp-h2" id="phone-h">Made for the phone in their hand</h2>
+        <p class="lp-sub">Nothing to install. A game takes about 20 minutes, and slower phones get lighter graphics.</p>
+      </div>
+      <div class="lp-trio">
+        {% for name, alt in [('morning', 'Setting a price in the morning'), ('market', 'The open market, with shoppers at the stalls'), ('evening', 'The evening report')] %}
+        <img src="{{ url_for('static', filename='img/screens/phone-' ~ name ~ '.webp') }}" width="780" height="1400" alt="{{ alt }}" loading="lazy" />
         {% endfor %}
       </div>
     </div>
   </section>
 
-  {# ── Developer's note ──────────────────────────────────────────────── #}
-  <section class="lp-section lp-section-paper" id="maker" aria-labelledby="maker-h">
+  <section class="lp-section lp-tint" id="teachers" aria-labelledby="teach-h">
     <div class="lp-wrap">
-      <div class="lp-maker">
-          <h2 class="lp-h2" id="maker-h">Built by Richard Ozoeze</h2>
-          <p>I designed and built Market Day to make economics something you <em>do</em>, not just read about. Every shopper, rival and news event follows simple rules taken from real markets, so the lessons come from your own choices: price too high and shoppers walk away; buy too much and stock goes to waste.</p>
-          <div class="mk-gap-row" style="margin-top: 16px">
-            <a href="https://github.com/GADRICH" class="mk-btn mk-btn-dark mk-btn-sm" rel="noopener" target="_blank">GADRICH on GitHub</a>
-          </div>
+      <div class="lp-row">
+        <div class="lp-row-text">
+          <h2 class="lp-h2" id="teach-h">Teachers see every decision</h2>
+          <p>Each finished game is saved with the price, stock and profit for every day. Open a student's game to see what they decided and what happened next.</p>
+          <p>The class page also shows which ideas your students have met, so you know what to discuss in the next lesson.</p>
+          <p>Teacher accounts are set up by the site admin. To see the game first, create a student account and play a day.</p>
+          <a href="{{ url_for('auth.register') }}" class="mk-btn mk-btn-dark lp-btn-big">Try the game</a>
+        </div>
+        <figure class="lp-figure">
+          {{ screen('class', 'The class page: students ranked by their best result, and how many have met each idea.', 2400, 1520) }}
+          <figcaption>The class page, shown with example students.</figcaption>
+        </figure>
       </div>
     </div>
   </section>
 
-  {# ── Last call ─────────────────────────────────────────────────────── #}
-  <section class="lp-cta" aria-labelledby="cta-h">
-    <div class="lp-wrap">
-      <h2 class="lp-h2" id="cta-h">Your stall is waiting. So are Mama Tunde and Chidi.</h2>
-      <p>Learn how real markets work by running one, without losing a single naira.</p>
-      <a href="{{ url_for('auth.register') }}" class="mk-btn mk-btn-go lp-btn-big">Open your stall</a>
+  <section class="lp-section" id="maker" aria-labelledby="maker-h">
+    <div class="lp-wrap lp-split">
+      <h2 class="lp-h2" id="maker-h">Built by Richard Ozoeze</h2>
+      <div class="lp-maker">
+        <p>I designed and built Market Day to make economics something you <em>do</em>, not just read about. Every shopper, rival and news event follows simple rules taken from real markets, so the lessons come from your own choices: price too high and shoppers walk away; buy too much and stock goes to waste.</p>
+        <a href="https://github.com/GADRICH" rel="noopener" target="_blank">GADRICH on GitHub</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="lp-end">
+    <picture>
+      <source media="(max-aspect-ratio: 19/20)" srcset="{{ url_for('static', filename='img/home/tall-end.webp') }}" />
+      <img src="{{ url_for('static', filename='img/home/wide-end.webp') }}" alt="" loading="lazy" />
+    </picture>
+    <div>
+      <h2 class="lp-h2">The market opens in the morning</h2>
+      <a href="{{ url_for('auth.register') }}" class="mk-btn mk-btn-go lp-btn-big">Create a free account</a>
     </div>
   </section>
 </main>
 
 <footer class="lp-footer">
   <div class="lp-wrap lp-footer-inner">
-    <span>© {{ now.year }} Market Day. Designed and built by <a href="#maker" style="padding: 0; text-decoration: underline">Richard Ozoeze</a></span>
-    <nav aria-label="Footer" class="mk-gap-row">
+    <span>© {{ now.year }} Market Day</span>
+    <nav class="mk-gap-row" aria-label="Footer">
       <a href="#how">How it works</a>
-      <a href="#products">Products</a>
+      <a href="#teachers">For teachers</a>
       <a href="{{ url_for('auth.login') }}">Sign in</a>
+      <a href="{{ url_for('auth.register') }}">Create account</a>
     </nav>
   </div>
 </footer>
+<script type="module" src="{{ asset_url('game/home.js') }}"></script>
 {% endblock %}

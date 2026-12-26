@@ -1,18 +1,20 @@
-import { memo, useEffect, useMemo, useRef, useState } from 'react';
-import { naira } from '../format.js';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { naira, plural } from '../format.js';
 import { useMedia, TABLET } from '../layout.js';
 import { isMuted, setMuted, playCoin, playClink, playHmm, startCrowd } from '../sound.js';
-import { ArtDefs, Rain, Stall, Street, rowsFor } from '../art/market.jsx';
+import { Rain, Stall, Street, STALL, rowsFor } from '../art/market.jsx';
 import { Walker, LOOKS } from '../art/people.jsx';
 import { Icon } from '../art/icons.jsx';
+import Market3D from './Market3D.jsx';
 
 // Replays the day's shoppers (already decided by the engine) as an animation.
-// The counters include every shopper. The people drawn are a fair sample of
-// them, so a busy day looks busy without turning into a crush.
-// Each one walks to the stall they chose (or the one they looked at), says
-// what they think, and walks home with or without a bag.
+// The people drawn are a fair sample, so a busy day looks busy without turning
+// into a crush. Each one stands for a few shoppers who did the same thing.
+// They walk to the stall they chose (or the one they looked at), say what they
+// think, and walk home with or without a bag. The counters, the goods on the
+// tables and the sounds change only when one of them decides at a stall.
 
-const BASE_DURATION = 20000; // ms at 1×
+const BASE_DURATION = 30000; // ms at 1×
 const LIFE = 4200; // ms each shopper is on screen at 1×
 const ARRIVE = 0.38; // fraction of LIFE when they reach the stall and decide
 const LEAVE = 0.64;
@@ -25,10 +27,10 @@ const SAY = {
 };
 // A bargain: your price is well under what this shopper was ready to pay.
 const BARGAIN = 0.6;
-function remark(s, price) {
+function remark(s, price, product) {
   if (s.outcome === 'bought') {
     if (s.stall !== 'you') return null;
-    return price <= s.budget * BARGAIN ? SAY.bargain[s.i % SAY.bargain.length] : `+${naira(price)}`;
+    return price <= s.budget * BARGAIN ? SAY.bargain[s.i % SAY.bargain.length] : `+${plural(s.stands, product.unit, product.units)}`;
   }
   const list = SAY[s.outcome];
   return list ? list[s.i % list.length] : null;
@@ -37,44 +39,50 @@ function remark(s, price) {
 const lerp = (a, b, t) => a + (b - a) * t;
 const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
 
-// Where every stall stands. One row on wide screens, two rows on phones.
+// Where every stall stands, with its shoppers in front of it. One row on wide
+// screens, two rows on phones. `feet` is where the back row meets the ground.
 export function layoutStalls(ids, narrow) {
   if (!narrow) {
     const gap = 1280 / ids.length;
-    const s = Math.min(0.78, gap / 412);
+    const s = Math.min(0.86, gap / (STALL.width + 29));
+    const y = 252;
     return {
-      width: 1280, height: 640, ground: 160, walker: 0.8, text: 23,
-      spots: ids.map((id, i) => ({ id, x: gap * (i + 0.5), y: 296, s, stand: 584, spread: Math.min(gap * 0.3, 130), row: 1, nameSize: 26 })),
+      width: 1280, height: 640, feet: y + STALL.below * s, walker: 1, text: 23,
+      spots: ids.map((id, i) => ({ id, x: gap * (i + 0.5), y, s, stand: 612, spread: Math.min(gap * 0.32, 130), row: 1, nameSize: 26 })),
     };
   }
   const cols = Math.ceil(ids.length / 2);
   const gap = 780 / cols;
-  const s = Math.min(0.92, gap / 412);
-  const first = 335 * s + 16;
-  const people = 84 * s + 232; // room under a row of stalls for its shoppers
-  const second = first + people + 276 * s;
+  const s = Math.min(0.92, gap / (STALL.width + 29));
+  const first = STALL.above * s + 24;
+  const stand = STALL.below * s + 100; // from a table top down to its shoppers' feet
+  const second = first + stand + 60 + STALL.above * s * 0.3;
   return {
-    width: 780, height: second + people + 10, ground: 335 * s * 0.52, walker: 0.84, text: 34,
+    width: 780, height: second + stand + 24, feet: first + STALL.below * s, walker: 0.86, text: 34,
     spots: ids.map((id, i) => {
       const row = i < cols ? 0 : 1;
       const inRow = row === 0 ? cols : ids.length - cols;
       const y = row === 0 ? first : second;
-      return { id, x: (780 / inRow) * ((row === 0 ? i : i - cols) + 0.5), y, s, stand: y + people - 12, spread: gap * 0.24, row, nameSize: cols > 2 ? 38 : 32 };
+      return { id, x: (780 / inRow) * ((row === 0 ? i : i - cols) + 0.5), y, s, stand: y + stand, spread: gap * 0.26, row, nameSize: cols > 2 ? 38 : 32 };
     }),
   };
 }
 
 // Picks who to draw: an even spread from every kind of shopper, so the crowd
-// on screen has the same mix as the whole day.
+// on screen has the same mix as the whole day. `stands` is how many shoppers
+// each one stands for; together they add up to everyone.
 export function sampleCrowd(timeline, most) {
-  if (timeline.length <= most) return timeline;
+  if (timeline.length <= most) return timeline.map((s) => ({ ...s, stands: 1 }));
   const every = timeline.length / most;
   const kinds = {};
   for (const s of timeline) (kinds[`${s.stall}:${s.outcome}`] ||= []).push(s);
   return Object.values(kinds)
     .flatMap((list) => {
       const n = Math.max(1, Math.round(list.length / every));
-      return Array.from({ length: n }, (_, k) => list[Math.floor(((k + 0.5) * list.length) / n)]);
+      return Array.from({ length: n }, (_, k) => ({
+        ...list[Math.floor(((k + 0.5) * list.length) / n)],
+        stands: Math.floor(((k + 1) * list.length) / n) - Math.floor((k * list.length) / n),
+      }));
     })
     .sort((a, b) => a.i - b.i);
 }
@@ -93,57 +101,53 @@ const Bubble = memo(function Bubble({ x, y, text, width, size }) {
   );
 });
 
+let lastSpeed = 1; // stays as the player set it from one day to the next
+
 export default function MarketScene({ report, product, weather, onDone }) {
   const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const narrow = !useMedia(TABLET);
-  const [speed, setSpeed] = useState(reduced ? 4 : 1);
-  const [elapsed, setElapsed] = useState(0);
-  const speedRef = useRef(speed);
-  speedRef.current = speed;
+  const [speed, setSpeedNow] = useState(reduced ? 4 : lastSpeed);
+  const setSpeed = (v) => { lastSpeed = v; setSpeedNow(v); };
 
   const sellers = useMemo(() => [
     { id: 'you', name: 'Your stall', price: report.price, stock: report.stockStart },
     ...report.rivals.map((r) => ({ id: r.id, name: r.name, price: r.price, stock: r.stock })),
   ], [report]);
   const layout = useMemo(() => layoutStalls(sellers.map((s) => s.id), narrow), [sellers, narrow]);
-  const spotOf = useMemo(() => Object.fromEntries(layout.spots.map((s) => [s.id, s])), [layout]);
   const fullest = Math.max(...sellers.map((s) => s.stock), 1);
 
-  // When each shopper reaches a stall. The counters and sounds use everyone.
-  const everyone = useMemo(
-    () => report.timeline.map((s) => {
-      const spawn = s.t * (BASE_DURATION - LIFE);
-      return { ...s, spawn, arrive: spawn + LIFE * ARRIVE };
-    }),
-    [report],
-  );
   const crowd = useMemo(() => {
     const visits = {};
-    return sampleCrowd(everyone, narrow ? 64 : 88).map((s) => {
+    return sampleCrowd(report.timeline, narrow ? 36 : 48).map((s) => {
       const n = (visits[s.stall] = (visits[s.stall] ?? -1) + 1);
-      return { ...s, place: ((n * 2) % 5) / 2 - 1, drift: ((s.i * 53) % 130) - 65, look: (s.i * 5) % LOOKS, words: remark(s, report.price) };
+      const spawn = s.t * (BASE_DURATION - LIFE);
+      return { ...s, spawn, arrive: spawn + LIFE * ARRIVE, place: ((n * 2) % 5) / 2 - 1, drift: ((s.i * 53) % 130) - 65, look: (n * 5) % LOOKS, words: remark(s, report.price, product) };
     });
-  }, [everyone, narrow, report]);
-  const each = Math.round(everyone.length / Math.max(1, crowd.length));
+  }, [report, narrow, product]);
+  const each = Math.round(report.timeline.length / Math.max(1, crowd.length));
 
-  // Animation clock (virtual time so speed can change mid-way).
-  useEffect(() => {
-    let raf;
-    let last = performance.now();
-    const tick = (now) => {
-      const dt = now - last;
-      last = now;
-      setElapsed((e) => {
-        const next = Math.min(BASE_DURATION, e + dt * speedRef.current);
-        if (next < BASE_DURATION) raf = requestAnimationFrame(tick);
-        return next;
-      });
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
+  // Everyone who has made up their mind so far, by shopper number.
+  const [decided, setDecided] = useState({});
+  const [skipped, setSkipped] = useState(false);
+  const skippedRef = useRef(false);
+  skippedRef.current = skipped;
+  const decide = useCallback((s) => {
+    if (skippedRef.current) return;
+    setDecided((d) => (d[s.i] ? d : { ...d, [s.i]: s }));
+    if (s.outcome === 'bought') {
+      if (s.stall === 'you') playCoin();
+      else playClink();
+    } else if (s.stall === 'you' && s.outcome === 'too_expensive') playHmm();
   }, []);
-
-  const finished = elapsed >= BASE_DURATION;
+  const done = skipped ? crowd : Object.values(decided);
+  const soldSoFar = {};
+  let arrived = 0;
+  for (const s of done) {
+    arrived += s.stands;
+    if (s.outcome === 'bought') soldSoFar[s.stall] = (soldSoFar[s.stall] || 0) + s.stands;
+  }
+  const youSold = soldSoFar.you || 0;
+  const finished = arrived >= report.timeline.length;
 
   // Sound: chatter as loud as the day is busy, and a sound as each shopper decides.
   const [muted, setMutedState] = useState(isMuted);
@@ -162,32 +166,63 @@ export default function MarketScene({ report, product, weather, onDone }) {
   useEffect(() => {
     crowdRef.current?.setLevel(finished ? 0 : 0.55 + (busyness - 1) * 0.5);
   }, [finished, busyness]);
-  const heardUpTo = useRef(0);
+  const crowd3d = useMemo(() => crowd.map((s) => ({ ...s, arrive: s.arrive / 1000 })), [crowd]);
+  const shown = sellers.map((s) => ({ id: s.id, name: s.name.replace(' Deluxe', ''), price: s.price, stock: Math.max(0, s.stock - (soldSoFar[s.id] || 0)) / fullest }));
+
+  return (
+    <div>
+      <Market3D
+        view="market" product={product} weather={weather} sellers={shown} crowd={crowd3d} speed={speed} onDecide={decide}
+        label="The open market. Shoppers walk to a stall, then buy or walk away."
+        fallback={<Drawing {...{ layout, narrow, sellers, soldSoFar, fullest, crowd, speed, onDecide: decide, product, weather }} />}
+      />
+      <div className="md-progress" aria-hidden="true"><div style={{ width: `${(arrived / Math.max(1, report.timeline.length)) * 100}%` }} /></div>
+
+      <div className="md-controls">
+        <dl className="md-ticker">
+          <div><dt>You sold</dt><dd>{youSold} {youSold === 1 ? product.unit : product.units}</dd></div>
+          <div><dt>Money in</dt><dd>{naira(youSold * report.price)}</dd></div>
+          <div><dt>Shoppers so far</dt><dd>{arrived} of {report.shoppers}</dd></div>
+        </dl>
+        <div className="md-speed">
+          <span>Speed</span>
+          {[1, 2, 4].map((v) => (
+            <button key={v} className={`md-pill ${speed === v ? 'on' : ''}`} onClick={() => setSpeed(v)} aria-pressed={speed === v}>{v}×</button>
+          ))}
+          <button className="md-pill" onClick={() => setSkipped(true)} disabled={finished}>Skip</button>
+          <button className="md-pill md-sound" onClick={toggleSound} aria-pressed={!muted} aria-label={muted ? 'Turn sound on' : 'Turn sound off'}><Icon name={muted ? 'soundOff' : 'soundOn'} size={24} /></button>
+        </div>
+      </div>
+      {each > 1 && <p className="md-note">Each person you see stands for about {each} shoppers.</p>}
+
+      <div className="md-actionbar" hidden={!finished}>
+        <button className="md-btn md-btn-primary md-btn-big" onClick={onDone}>The market has closed. See how you did</button>
+      </div>
+    </div>
+  );
+}
+
+// The same market as a flat picture, for devices without 3D.
+function Drawing({ layout, narrow, sellers, soldSoFar, fullest, crowd, speed, onDecide, product, weather }) {
+  const [elapsed, setElapsed] = useState(0);
+  const speedRef = useRef(speed);
+  speedRef.current = speed;
   useEffect(() => {
-    const from = heardUpTo.current;
-    heardUpTo.current = elapsed;
-    if (elapsed - from > 1000) return; // skipped ahead: stay quiet, don't play a burst
-    for (const s of everyone) {
-      if (s.arrive <= from || s.arrive > elapsed) continue;
-      if (s.outcome === 'bought') {
-        if (s.stall === 'you') playCoin();
-        else playClink();
-      }
-      if (s.stall === 'you' && s.outcome === 'too_expensive') playHmm();
-    }
-  }, [elapsed, everyone]);
-
-  // Sales so far at each stall
-  const soldSoFar = {};
-  let arrived = 0;
-  for (const s of everyone) {
-    if (s.arrive <= elapsed) {
-      arrived += 1;
-      if (s.outcome === 'bought') soldSoFar[s.stall] = (soldSoFar[s.stall] || 0) + 1;
-    }
-  }
-  const youSold = soldSoFar.you || 0;
-
+    let raf;
+    let now = 0;
+    let last = performance.now();
+    const waiting = [...crowd].sort((a, b) => a.arrive - b.arrive);
+    const tick = (time) => {
+      now += (time - last) * speedRef.current;
+      last = time;
+      while (waiting.length && waiting[0].arrive <= now) onDecide(waiting.shift());
+      setElapsed(now);
+      if (now < BASE_DURATION) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [crowd, onDecide]);
+  const spotOf = Object.fromEntries(layout.spots.map((s) => [s.id, s]));
   const bubbles = {};
   const people = crowd.filter((s) => elapsed >= s.spawn && elapsed <= s.spawn + LIFE).map((s) => {
     const life = (elapsed - s.spawn) / LIFE;
@@ -210,7 +245,7 @@ export default function MarketScene({ report, product, weather, onDone }) {
         x = lerp(from[0], at, k); y = lerp(from[1], stand, k);
       } else if (life < LEAVE) {
         x = at; y = stand; walking = false;
-        if (s.words) bubbles[s.stall] = { x, y: y - 192 * layout.walker, text: s.words };
+        if (s.words) bubbles[s.stall] = { x, y: y - 254 * layout.walker, text: s.words };
       } else {
         const k = ease((life - LEAVE) / (1 - LEAVE));
         x = lerp(at, to[0], k); y = lerp(stand, to[1], k);
@@ -219,7 +254,7 @@ export default function MarketScene({ report, product, weather, onDone }) {
     const bought = s.outcome === 'bought';
     return (
       <g key={s.i} data-y={y} transform={`translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${layout.walker})`}>
-        <Walker look={s.look} walking={walking} front={life >= LEAVE - 0.05} bag={bought && life > ARRIVE + 0.1} happy={bought} />
+        <Walker look={s.look} walking={walking} front={life >= LEAVE - 0.05} bag={bought && life > ARRIVE + 0.1} />
       </g>
     );
   });
@@ -236,39 +271,14 @@ export default function MarketScene({ report, product, weather, onDone }) {
   };
 
   return (
-    <div>
-      <svg className="md-scene" viewBox={`0 0 ${layout.width} ${layout.height}`} role="img" aria-label="The open market. Shoppers walk to a stall, then buy or walk away.">
-        <ArtDefs />
-        <Street ground={layout.ground} height={layout.height} weather={weather} vans={narrow ? [300] : [330, 940]} />
-        {layout.spots.filter((s) => s.row === 0).map(drawStall)}
-        {narrow && people.filter((p) => p.props['data-y'] < frontRowTop)}
-        {layout.spots.filter((s) => s.row === 1).map(drawStall)}
-        {narrow ? people.filter((p) => p.props['data-y'] >= frontRowTop) : people}
-        {weather === 'rainy' && <Rain width={layout.width} height={layout.height} />}
-        {Object.entries(bubbles).map(([id, b]) => <Bubble key={id} {...b} width={layout.width} size={layout.text} />)}
-      </svg>
-      <div className="md-progress" aria-hidden="true"><div style={{ width: `${(elapsed / BASE_DURATION) * 100}%` }} /></div>
-
-      <div className="md-controls">
-        <dl className="md-ticker">
-          <div><dt>You sold</dt><dd>{youSold} {youSold === 1 ? product.unit : product.units}</dd></div>
-          <div><dt>Money in</dt><dd>{naira(youSold * report.price)}</dd></div>
-          <div><dt>Shoppers so far</dt><dd>{arrived} of {report.shoppers}</dd></div>
-        </dl>
-        <div className="md-speed">
-          <span>Speed</span>
-          {[1, 2, 4].map((v) => (
-            <button key={v} className={`md-pill ${speed === v ? 'on' : ''}`} onClick={() => setSpeed(v)} aria-pressed={speed === v}>{v}×</button>
-          ))}
-          <button className="md-pill" onClick={() => setElapsed(BASE_DURATION)} disabled={finished}>Skip</button>
-          <button className="md-pill md-sound" onClick={toggleSound} aria-pressed={!muted} aria-label={muted ? 'Turn sound on' : 'Turn sound off'}><Icon name={muted ? 'soundOff' : 'soundOn'} size={24} /></button>
-        </div>
-      </div>
-      {each > 1 && <p className="md-note">Each person you see stands for about {each} shoppers.</p>}
-
-      <div className="md-actionbar" hidden={!finished}>
-        <button className="md-btn md-btn-primary md-btn-big" onClick={onDone}>The market has closed. See how you did</button>
-      </div>
-    </div>
+    <svg className="md-scene" viewBox={`0 0 ${layout.width} ${layout.height}`} role="img" aria-label="The open market. Shoppers walk to a stall, then buy or walk away.">
+      <Street width={layout.width} height={layout.height} feet={layout.feet} look={narrow ? 760 : 574} weather={weather} />
+      {layout.spots.filter((s) => s.row === 0).map(drawStall)}
+      {narrow && people.filter((p) => p.props['data-y'] < frontRowTop)}
+      {layout.spots.filter((s) => s.row === 1).map(drawStall)}
+      {narrow ? people.filter((p) => p.props['data-y'] >= frontRowTop) : people}
+      {weather === 'rainy' && <Rain width={layout.width} height={layout.height} />}
+      {Object.entries(bubbles).map(([id, b]) => <Bubble key={id} {...b} width={layout.width} size={layout.text} />)}
+    </svg>
   );
 }

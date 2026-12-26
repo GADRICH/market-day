@@ -48,6 +48,7 @@
 .md-root :focus-visible { outline: 4px solid var(--sky); outline-offset: 2px; }
 .md-root p { margin: 0; }
 .md-icon, .md-face { flex: none; display: block; }
+.md-face { border-radius: 50%; object-fit: cover; }
 .md-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 .md-sign, .md-title, .md-h2, .md-card h3, .md-news h3 { font-family: var(--display); font-weight: 800; }
@@ -89,13 +90,28 @@
 .md-hud-stock { margin-left: auto; white-space: nowrap; }
 .md-hud-cash { font-family: var(--display); font-weight: 800; font-size: 23px; line-height: 1; white-space: nowrap; }
 
-/* The drawings */
+/* The 3D market */
+.md-3d { position: relative; overflow: hidden; background: linear-gradient(#7fbfe6, #cfe6ee 38%, #f6e3c6 62%, #f3dcc0); }
+.md-3d-market { height: clamp(330px, 60svh, 640px); }
+.md-3d-morning { height: clamp(250px, 34vw, 420px); }
+.md-3d-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: pan-y; }
+.md-3d-labels { position: absolute; inset: 0; pointer-events: none; font-family: var(--display); font-weight: 800; line-height: 1; }
+.md-3d-labels > div { position: absolute; left: 0; top: 0; white-space: nowrap; }
+.md-3d-tag { display: grid; justify-items: center; gap: 3px; padding: 6px 9px 4px; border-radius: 4px; background: #fff; color: #17211d; font-size: 14px; }
+.md-3d-tag strong { font-size: 18px; }
+.md-3d-tag.mine { background: #ffc928; }
+.md-3d-tag.out { background: #c9321f; color: #fff; }
+.md-3d-say { z-index: 2; padding: 9px 12px 6px; border-radius: 12px; background: #fff; color: #17211d; font-size: 15px; }
+.md-3d-say.mine { background: #0f4a3c; color: #fff; }
+.md-root > div:first-child > .md-3d:first-child { border-radius: 18px 18px 0 0; }
+
+/* The same scenes as flat pictures, for devices without 3D */
 .md-scene { display: block; width: 100%; height: auto; }
 .md-scene-morning { height: clamp(220px, 33vw, 420px); }
 .md-root > div:first-child > .md-scene:first-child { border-radius: 18px 18px 0 0; }
-.md-leg.on { animation: md-step 0.5s ease-in-out infinite; }
-.md-leg.r.on { animation-delay: -0.25s; }
-@keyframes md-step { 0%, 50%, 100% { transform: translateY(0); } 25% { transform: translateY(-9px); } }
+/* The flat picture's shoppers can't swing their legs, so they sway a little */
+.md-walk { animation: md-walk 0.56s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+@keyframes md-walk { 0%, 100% { transform: rotate(-1.6deg); } 25%, 75% { transform: translateY(-5px); } 50% { transform: rotate(1.6deg); } }
 
 /* Buttons: every tappable thing is at least 44px tall on phones */
 .md-btn {
@@ -151,7 +167,7 @@
 .md-root .md-product { color: var(--ink); }
 .md-product:hover { background: #e6f4ee; }
 .md-root .md-product.selected { background: var(--yellow); }
-.md-product-art svg { width: 100%; height: auto; }
+.md-product-art img { width: 100%; height: auto; }
 .md-product-text { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; align-items: baseline; }
 .md-product-name { font-family: var(--display); font-weight: 800; font-size: 22px; line-height: 1.1; }
 .md-product-level { font-weight: 700; }
@@ -320,7 +336,7 @@
   .md-narrow-only { display: none; }
   .md-products { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .md-product { grid-template-columns: 1fr; align-content: start; padding: 20px 18px; }
-  .md-product-art svg { width: 160px; margin: 0 auto; }
+  .md-product-art img { width: 160px; margin: 0 auto; }
   .md-sellers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .md-controls { padding: 18px 28px 4px; }
   .md-ticker { justify-content: start; column-gap: 40px; }
@@ -357,7 +373,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .md-toast, .md-modal, .md-leg.on { animation: none; }
+  .md-toast, .md-modal, .md-walk { animation: none; }
 }
 
 /* Phones: keep the speed buttons in reach while the market is open */

@@ -7,7 +7,8 @@ import { naira, signedNaira } from '../format.js';
 import { scrollToTop } from '../layout.js';
 import { PriceSalesChart, CashChart } from './Charts.jsx';
 import { ConceptChip, ConceptModal } from './Concept.jsx';
-import { Icon, ProductArt } from '../art/icons.jsx';
+import { Icon } from '../art/icons.jsx';
+import { ProductArt } from '../art/market.jsx';
 
 export default function EndScreen({ game, product, saveStatus, leaderboard, onPlayAgain, onRetrySave }) {
   const [concept, setConcept] = useState(null);
@@ -88,7 +89,7 @@ export default function EndScreen({ game, product, saveStatus, leaderboard, onPl
                   <tr key={`${e.name}-${i}`} className={e.is_you ? 'you' : ''}>
                     <td>{i + 1}</td>
                     <td>{e.name}{e.is_you ? ' (you)' : ''}</td>
-                    <td>{PRODUCTS[e.product] && <span title={PRODUCTS[e.product].name}><ProductArt product={e.product} size={58} rows={2} /><span className="md-sr">{PRODUCTS[e.product].name}</span></span>}</td>
+                    <td>{PRODUCTS[e.product] && <span title={PRODUCTS[e.product].name}><ProductArt product={e.product} size={58} rows={4} /><span className="md-sr">{PRODUCTS[e.product].name}</span></span>}</td>
                     <td className="r md-num">{naira(e.final_cash)}</td>
                     <td className="r">{e.grade}</td>
                   </tr>

@@ -9,6 +9,7 @@ import Evening from './components/Evening.jsx';
 import EndScreen from './components/EndScreen.jsx';
 import { scrollToTop } from './layout.js';
 import { sendResult } from './save.js';
+import { loadStage } from './components/Market3D.jsx';
 import { AvatarContext, loadAvatar, saveAvatar } from './avatar.js';
 import AvatarPicker from './components/AvatarPicker.jsx';
 
@@ -55,6 +56,8 @@ export default function App({ config }) {
   };
 
   const product = game ? PRODUCTS[game.productId] : null;
+
+  useEffect(() => { loadStage(); }, []); // fetch the 3D market before a screen asks for it
 
   const start = (productId) => {
     setGame(startDay(newGame(productId)));

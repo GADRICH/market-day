@@ -1,5 +1,4 @@
 // Small drawings for news, weather, upgrades and badges, all on a 64 x 64 grid.
-import { Goods } from './market.jsx';
 
 const INK = '#17211d';
 const R = '#e2432e', R2 = '#b42f1e', Y = '#ffc928', Y2 = '#d9a30e', B = '#2350b8', B2 = '#173a8c', G = '#1f9d6b', G2 = '#14704b';
@@ -59,11 +58,4 @@ export function Icon({ name, size = 40 }) {
 }
 
 // What a stall sells: a tray of puff-puff, zobo or chargers.
-export function ProductArt({ product, size = 120, rows = 3 }) {
-  return (
-    <svg className="md-icon" viewBox="-100 -86 200 102" width={size} height={size * 0.51} aria-hidden="true" focusable="false">
-      <Goods product={product} rows={rows} />
-    </svg>
-  );
-}
 export const ICON_NAMES = Object.keys(ART);

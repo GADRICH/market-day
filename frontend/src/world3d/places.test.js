@@ -1,0 +1,40 @@
+import { describe, expect, it } from 'vitest';
+import { cameraFor, isTall, stallPlaces } from './places.js';
+
+describe('stallPlaces', () => {
+  it.each([
+    [2, true],
+    [3, true],
+    [4, true],
+    [5, true],
+    [2, false],
+    [4, false],
+    [5, false],
+  ])('keeps %i stalls apart (phone: %s)', (count, tall) => {
+    const places = stallPlaces(count, tall);
+    expect(places).toHaveLength(count);
+    places.forEach((a, i) =>
+      places.slice(i + 1).forEach((b) => {
+        expect(Math.abs(a.x - b.x) > 2.4 || Math.abs(a.z - b.z) > 3).toBe(true); // a table is 2.3 wide
+      }),
+    );
+  });
+
+  it('puts your stall in front on a phone', () => {
+    expect(stallPlaces(4, true)[0].back).toBe(false);
+  });
+});
+
+describe('cameraFor', () => {
+  it.each([
+    [2, 1.3],
+    [4, 1.6],
+    [5, 2.4],
+  ])('fits all %i stalls across a wide picture (%d)', (count, aspect) => {
+    const { fov, position } = cameraFor(count, aspect, 'market');
+    expect(isTall(aspect)).toBe(false);
+    const half = Math.tan((fov * Math.PI) / 360) * aspect * position[2];
+    const outer = stallPlaces(count, false)[count - 1].x + 1.15;
+    expect(half).toBeGreaterThan(outer);
+  });
+});
