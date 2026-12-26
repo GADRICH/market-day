@@ -17,7 +17,7 @@ from sqlalchemy import select, func
 
 from app.blueprints.game import game_bp
 from app.extensions import db
-from app.models.game import GameResult, PRODUCTS
+from app.models.game import GameResult, GAME_DAYS, PRODUCTS
 from app.models.user import User, UserRole
 from app.services.game_replay import replay_game
 
@@ -50,7 +50,13 @@ def concept_names(ids) -> str:
 
 @game_bp.app_context_processor
 def _labels():
-    return {"product_labels": PRODUCT_LABELS, "concept_labels": CONCEPT_LABELS}
+    return {"product_labels": PRODUCT_LABELS, "concept_labels": CONCEPT_LABELS, "game_days": GAME_DAYS}
+
+
+def _best(games: list[GameResult], old: bool = False) -> GameResult | None:
+    """The richest finish among today's games, or among the older, longer ones."""
+    ranked = [g for g in games if (g.game_days != GAME_DAYS) == old]
+    return max(ranked, key=lambda g: g.final_cash, default=None)
 
 
 # ── Pages ─────────────────────────────────────────────────────────────────────
@@ -75,11 +81,12 @@ def history():
         for c in r.concepts:
             if c not in met:
                 met.append(c)
+    best = _best(results) or _best(results, old=True)
     return render_template(
         "pages/game/history.html",
         results=results,
-        best=max(results, key=lambda g: g.final_cash) if results else None,
-        best_grade=min((r.grade for r in results), default=None),
+        best=best,
+        best_grade=min((r.grade for r in results if r.game_days == best.game_days), default=None),
         met=met,
     )
 
@@ -112,7 +119,8 @@ def class_view():
         rows.append({
             "student": s,
             "games": games,
-            "best": max(games, key=lambda g: g.final_cash) if games else None,
+            "best": _best(games),
+            "old_best": _best(games, old=True),
             "latest": games[0] if games else None,
             "concepts": concepts,
         })
@@ -127,6 +135,7 @@ def class_view():
     return render_template(
         "pages/game/class.html",
         rows=rows,
+        old_rows=sorted((r for r in rows if r["old_best"]), key=lambda r: -r["old_best"].final_cash),
         played_count=len(played),
         game_count=sum(len(r["games"]) for r in rows),
         concept_counts=concept_counts,
@@ -209,10 +218,23 @@ def save_result():
 @game_bp.route("/game/api/leaderboard")
 @login_required
 def leaderboard():
+    """The class board, and a separate one for the older 12-day games."""
+    games_played = db.session.execute(
+        select(func.count(GameResult.id)).where(GameResult.user_id == current_user.id)
+    ).scalar_one()
+    return jsonify({
+        "entries": _top_ten(GameResult.game_days == GAME_DAYS),
+        "old_entries": _top_ten(GameResult.game_days != GAME_DAYS),
+        "your_games": games_played,
+    })
+
+
+def _top_ten(which_games) -> list[dict]:
     """Top 10 students by their best final cash (one entry per student)."""
     rows = db.session.execute(
         select(GameResult, User)
         .join(User, User.id == GameResult.user_id)
+        .where(which_games)
         .order_by(GameResult.final_cash.desc(), GameResult.created_at.asc())
         .limit(500)
     ).all()
@@ -231,8 +253,4 @@ def leaderboard():
         })
         if len(entries) == 10:
             break
-
-    games_played = db.session.execute(
-        select(func.count(GameResult.id)).where(GameResult.user_id == current_user.id)
-    ).scalar_one()
-    return jsonify({"entries": entries, "your_games": games_played})
+    return entries

@@ -13,6 +13,10 @@ from app.models.base import TimestampMixin
 
 PRODUCTS = ("puffpuff", "zobo", "chargers")
 
+# How long a game is now (GAME_DAYS in frontend/src/engine/products.js). Longer
+# games earn more, so scores are only ranked against games of the same length.
+GAME_DAYS = 7
+
 
 class GameResult(TimestampMixin, db.Model):
     __tablename__ = "game_results"
@@ -32,6 +36,7 @@ class GameResult(TimestampMixin, db.Model):
     start_cash = db.Column(db.Integer, nullable=False)
     final_cash = db.Column(db.Integer, nullable=False)
     profit = db.Column(db.Integer, nullable=False)
+    game_days = db.Column(db.Integer, nullable=False)  # length of the game: 12 until December 2026, then 7
     days_played = db.Column(db.Integer, nullable=False)
     went_bust = db.Column(db.Boolean, nullable=False, default=False)
     grade = db.Column(db.String(1), nullable=False)

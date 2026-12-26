@@ -6,7 +6,7 @@ import MorningScene from '../art/MorningScene.jsx';
 import { ProductArt } from '../art/market.jsx';
 import { STARTING_RIVALS } from '../engine/rivals.js';
 
-export default function Intro({ userName, avatar, onAvatar, onStart }) {
+export default function Intro({ oldGame, userName, avatar, onAvatar, onStart }) {
   const [choice, setChoice] = useState('puffpuff');
   const product = PRODUCTS[choice];
   const priceAt = (markup) => Math.round((product.wholesale * markup) / product.priceStep) * product.priceStep;
@@ -22,6 +22,7 @@ export default function Intro({ userName, avatar, onAvatar, onStart }) {
           You have {naira(START_CASH)} and {GAME_DAYS} market days. Each morning you set a price and buy stock.
           Then shoppers choose between you and the other sellers. Each evening you find out why.
         </p>
+        {oldGame && <p className="md-lede"><strong>The game is now {GAME_DAYS} days long, so your earlier 12-day game can't be continued. Start a new one here.</strong></p>}
         <h2 className="md-h2 md-section">Choose your character</h2>
         <AvatarPicker value={avatar} onChange={onAvatar} />
         <h2 className="md-h2 md-section">Choose what to sell</h2>

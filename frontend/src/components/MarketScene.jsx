@@ -14,7 +14,10 @@ import Market3D from './Market3D.jsx';
 // think, and walk home with or without a bag. The counters, the goods on the
 // tables and the sounds change only when one of them decides at a stall.
 
-const BASE_DURATION = 30000; // ms at 1×
+// A day takes about 25 seconds at 1× in 3D: the last shoppers still have to queue
+// and decide after they arrive, so crowd size matters as much as this number.
+const BASE_DURATION = 20000; // ms at 1× over which shoppers arrive
+const CROWD = { phone: 26, wide: 32 }; // people drawn in a day
 const LIFE = 4200; // ms each shopper is on screen at 1×
 const ARRIVE = 0.38; // fraction of LIFE when they reach the stall and decide
 const LEAVE = 0.64;
@@ -124,7 +127,7 @@ export default function MarketScene({ report, product, weather, onSold, onDone }
 
   const crowd = useMemo(() => {
     const visits = {};
-    return sampleCrowd(report.timeline, narrow ? 36 : 48).map((s) => {
+    return sampleCrowd(report.timeline, narrow ? CROWD.phone : CROWD.wide).map((s) => {
       const n = (visits[s.stall] = (visits[s.stall] ?? -1) + 1);
       const spawn = s.t * (BASE_DURATION - LIFE);
       return { ...s, spawn, arrive: spawn + LIFE * ARRIVE, place: ((n * 2) % 5) / 2 - 1, drift: ((s.i * 53) % 130) - 65, look: (n * 5) % LOOKS, words: remark(s, report.price, product) };

@@ -90,7 +90,7 @@
         <p class="lp-profit" data-profit>+₦1,560</p>
         <p data-why>You sold 60 of 60 packs at ₦105.</p>
         <p class="lp-small" data-sums>₦6,300 in sales, less ₦3,540 for stock and ₦1,200 for the stall.</p>
-        <a href="{{ url_for('auth.register') }}" class="mk-btn mk-btn-go lp-btn-big">Play all twelve days</a>
+        <a href="{{ url_for('auth.register') }}" class="mk-btn mk-btn-go lp-btn-big">Play all seven days</a>
       </div>
     </div>
   </section>
@@ -127,7 +127,7 @@
         <li class="lp-who-{{ who }}"><img src="{{ art(who) }}" width="600" height="1100" alt="" loading="lazy" /><strong>{{ name }}</strong><span>{{ text }}</span></li>
         {% endfor %}
       </ul>
-      <p class="lp-cast-note">Over twelve days the weather changes, costs rise and new sellers move in. Everyone reacts to what you do.</p>
+      <p class="lp-cast-note">Over seven days the weather changes, costs rise and new sellers move in. Everyone reacts to what you do.</p>
     </div>
   </section>
 
@@ -163,7 +163,7 @@
     <div class="lp-wrap lp-phones-in">
       <div>
         <h2 class="lp-h2" id="phone-h">Made for the phone in their hand</h2>
-        <p class="lp-sub">Nothing to install. A game takes about 20 minutes, and slower phones get lighter graphics.</p>
+        <p class="lp-sub">Nothing to install. A game takes 10 to 15 minutes, and slower phones get lighter graphics.</p>
       </div>
       <div class="lp-trio">
         {% for name, alt in [('morning', 'Setting a price in the morning'), ('market', 'The open market, with shoppers at the stalls'), ('evening', 'The evening report')] %}

@@ -29,6 +29,7 @@ export function replayGame({ product, seed, days }) {
   return {
     start_cash: game.startCash,
     final_cash: game.cash,
+    game_days: game.days, // how long the game was; days_played is less if you went bust
     days_played: game.history.length,
     went_bust: game.bust,
     grade: finalGrade(game).grade,

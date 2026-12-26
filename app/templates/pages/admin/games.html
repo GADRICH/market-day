@@ -22,7 +22,7 @@
           <td><strong>{{ r.user.display_name or r.user.username }}</strong></td>
           <td class="num mk-muted">{{ r.created_at.strftime('%d %b %Y, %H:%M') }}</td>
           <td style="white-space: nowrap">{{ product_labels.get(r.product, r.product) }}</td>
-          <td class="r num">{{ r.days_played }}{% if r.went_bust %} <span class="mk-chip bad">bust</span>{% endif %}</td>
+          <td class="r num">{{ r.days_played }} of {{ r.game_days }}{% if r.went_bust %} <span class="mk-chip bad">bust</span>{% endif %}</td>
           <td class="r num"><strong>{{ r.final_cash | naira }}</strong></td>
           <td class="r num {{ 'mk-up' if r.profit >= 0 else 'mk-down' }}">{{ '+' if r.profit >= 0 else '−' }}{{ (r.profit | abs) | naira }}</td>
           <td><span class="mk-grade g-{{ r.grade }}" style="height: 32px; min-width: 38px; font-size: 17px" aria-label="Grade {{ r.grade }}">{{ r.grade }}</span></td>
@@ -35,7 +35,7 @@
   <div class="mk-empty">
     <div class="mk-empty-art" aria-hidden="true">{% include "art/calendar.svg" %}</div>
     <h2>No games finished yet</h2>
-    <p>When a student finishes all 12 market days, their result is listed here.</p>
+    <p>When a student finishes all 7 market days, their result is listed here.</p>
   </div>
   {% endif %}
 </section>
