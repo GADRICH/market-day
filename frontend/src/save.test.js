@@ -11,7 +11,7 @@ describe('saving a finished game', () => {
   it('sends decisions, not scores', async () => {
     let sent;
     await sendResult(game, config, async (_url, opts) => { sent = JSON.parse(opts.body); return answer(201)(); });
-    expect(sent).toEqual({ product: 'zobo', seed: 1, days: [{ price: 200, bought: 10, upgrades: ['cooler'] }] });
+    expect(sent).toEqual({ product: 'zobo', seed: 1, days: [{ price: 200, bought: 10, upgrades: ['cooler'], guess: null }], quiz: null });
   });
 
   it('tells the reasons for a failed save apart', async () => {

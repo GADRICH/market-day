@@ -52,6 +52,7 @@
       <dl class="mk-receipt-lines">
         <div class="mk-receipt-line"><dt>Started with</dt><dd>{{ r.start_cash | naira }}</dd></div>
         <div class="mk-receipt-line"><dt>Days traded</dt><dd>{{ r.days_played }} of {{ r.game_days }}{% if r.went_bust %} <span class="mk-chip bad" style="margin-left: 4px">went bust</span>{% endif %}</dd></div>
+        {% if r.quiz %}<div class="mk-receipt-line"><dt>Questions right</dt><dd>{{ r.quiz_right }} of {{ r.quiz | length }}</dd></div>{% endif %}
         <div class="mk-receipt-line"><dt>Profit</dt><dd class="{{ 'mk-up' if r.profit >= 0 else 'mk-down' }}">{{ '+' if r.profit >= 0 else '−' }}{{ (r.profit | abs) | naira }}</dd></div>
         <div class="mk-receipt-line mk-receipt-total"><dt>Cash at the end</dt><dd>{{ r.final_cash | naira }}</dd></div>
       </dl>

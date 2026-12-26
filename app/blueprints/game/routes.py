@@ -139,7 +139,23 @@ def class_view():
         played_count=len(played),
         game_count=sum(len(r["games"]) for r in rows),
         concept_counts=concept_counts,
+        quiz_scores=_quiz_scores(results),
     )
+
+
+def _quiz_scores(results: list[GameResult]) -> list[dict]:
+    """How the class answered on each idea in the check, hardest idea first."""
+    asked: dict[str, int] = {}
+    right: dict[str, int] = {}
+    for game in results:
+        for q in game.quiz or []:
+            asked[q["concept"]] = asked.get(q["concept"], 0) + 1
+            right[q["concept"]] = right.get(q["concept"], 0) + bool(q["right"])
+    scores = [
+        {"label": CONCEPT_LABELS.get(c, c), "right": right[c], "asked": n, "percent": round(100 * right[c] / n)}
+        for c, n in asked.items()
+    ]
+    return sorted(scores, key=lambda s: (s["percent"], -s["asked"]))
 
 
 # ── API ───────────────────────────────────────────────────────────────────────
@@ -168,8 +184,25 @@ def _clean_decisions(raw) -> list[dict]:
             "price": _int(d.get("price"), 1, 10**6),
             "bought": _int(d.get("bought"), 0, 10**6),
             "upgrades": upgrades,
+            "guess": _guess(d.get("guess")),
         })
     return days
+
+
+def _guess(value) -> str | None:
+    if value is None:
+        return None
+    if not isinstance(value, str) or len(value) > 20:
+        raise ValueError("bad guess")
+    return value
+
+
+def _clean_quiz(raw) -> list[int] | None:
+    if raw is None:
+        return None
+    if not isinstance(raw, list) or not 1 <= len(raw) <= 10:
+        raise ValueError("bad answers")
+    return [_int(a, 0, 10) for a in raw]
 
 
 @game_bp.route("/game/api/results", methods=["POST"])
@@ -177,7 +210,8 @@ def _clean_decisions(raw) -> list[dict]:
 def save_result():
     """
     Save a finished game. The browser sends decisions; the score is worked out
-    here by replaying them, so any score in the request is ignored.
+    here by replaying them, so any score in the request is ignored. The browser
+    sends the game when it ends, and again once the student has done the check.
     """
     data = request.get_json(silent=True)
     if not isinstance(data, dict):
@@ -187,21 +221,25 @@ def save_result():
         if product not in PRODUCTS:
             raise ValueError("unknown product")
         seed = _int(data.get("seed"), 0, 2**32 - 1)
-        played = replay_game(product, seed, _clean_decisions(data.get("days")))
+        played = replay_game(product, seed, _clean_decisions(data.get("days")), _clean_quiz(data.get("quiz")))
     except ValueError as exc:
         return jsonify({"error": f"Invalid game result: {exc}"}), 400
 
     # Each game has its own random seed, so the same seed again is a repeated
     # save (or a second go at a market whose future is already known).
     existing = db.session.execute(
-        select(GameResult.id).where(
+        select(GameResult).where(
             GameResult.user_id == current_user.id,
             GameResult.product == product,
             GameResult.seed == seed,
         ).limit(1)
     ).scalar_one_or_none()
     if existing is not None:
-        return jsonify({"id": existing}), 200
+        # Only the first answers count, and only for the game that was saved.
+        if existing.quiz is None and played["quiz"] and existing.days == played["days"]:
+            existing.quiz = played["quiz"]
+            db.session.commit()
+        return jsonify({"id": existing.id}), 200
 
     result = GameResult(
         user_id=current_user.id,

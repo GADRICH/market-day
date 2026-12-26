@@ -88,6 +88,29 @@
   </section>
 
   <div class="mk-stack">
+    {% if quiz_scores %}
+    {# ── What to teach next ────────────────────────────────────────── #}
+    <section class="mk-panel" aria-labelledby="hard-h">
+      <div class="mk-panel-head">
+        <div>
+          <h3 class="mk-h2" id="hard-h">What to teach next</h3>
+          <p class="mk-sub">Right answers to the questions at the end of each game, hardest idea first.</p>
+        </div>
+      </div>
+      <div class="mk-panel-body">
+        <ul class="mk-bars" role="list">
+          {% for s in quiz_scores %}
+          <li class="mk-bar">
+            <span class="mk-bar-label">{{ s.label }}</span>
+            <span class="mk-bar-value">{{ s.right }} of {{ s.asked }} right</span>
+            <span class="mk-bar-track" aria-hidden="true"><span class="mk-bar-fill {{ 'zero' if not s.right }}" style="display: block; width: {{ s.percent }}%"></span></span>
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+    </section>
+    {% endif %}
+
     {# ── Ideas met across the class ────────────────────────────────── #}
     <section class="mk-panel" aria-labelledby="ideas-h">
       <div class="mk-panel-head">
@@ -147,6 +170,9 @@
       <span class="mk-grade g-{{ g.grade }}" style="margin-left: auto" aria-label="Grade {{ g.grade }}">{{ g.grade }}</span>
     </summary>
     <div class="mk-details-body mk-tablewrap">
+      {% if g.quiz or g.guesses %}
+      <p class="mk-sub" style="margin: 0 0 10px">{% if g.quiz %}Questions at the end: {{ g.quiz_right }} of {{ g.quiz | length }} right. {% endif %}{% if g.guesses %}Guesses before the market opened: {{ g.guesses_right }} of {{ g.guesses | length }} right.{% endif %}</p>
+      {% endif %}
       <table class="mk-table sticky-first">
         <thead>
           <tr><th>Day</th><th class="r">Stock cost</th><th class="r">Price</th><th class="r">Bought</th><th class="r">Sold</th><th class="r">Wasted</th><th class="r">Profit</th><th class="r">Cash</th></tr>
