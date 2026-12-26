@@ -8,7 +8,6 @@ import { rngFor, randInt, pick } from './rng.js';
 export const EVENTS = {
   FUEL_SPIKE: {
     id: 'FUEL_SPIKE',
-    icon: '⛽',
     title: 'Fuel price jumps',
     headline: 'Petrol price up! Transport costs rise for every trader.',
     effect: 'Stock costs about 30% more for everyone.',
@@ -19,7 +18,6 @@ export const EVENTS = {
   },
   SUPPLIER_DISCOUNT: {
     id: 'SUPPLIER_DISCOUNT',
-    icon: '🏷️',
     title: 'Supplier sale',
     headline: 'Your supplier has too much stock and is selling cheap today.',
     effect: 'Stock costs 20% less today.',
@@ -30,7 +28,6 @@ export const EVENTS = {
   },
   SALARY_DAY: {
     id: 'SALARY_DAY',
-    icon: '💰',
     title: 'Salary day',
     headline: 'Workers got paid today. Shoppers have money in their pockets!',
     effect: 'More shoppers, and they will pay more.',
@@ -43,7 +40,6 @@ export const EVENTS = {
   },
   FESTIVAL: {
     id: 'FESTIVAL',
-    icon: '🎉',
     title: 'Festival in town',
     headline: 'A big festival brings huge crowds to the market today!',
     effect: 'About 60% more shoppers.',
@@ -55,7 +51,6 @@ export const EVENTS = {
   },
   ROAD_WORKS: {
     id: 'ROAD_WORKS',
-    icon: '🚧',
     title: 'Road works',
     headline: 'The main road to the market is blocked by construction.',
     effect: 'About 25% fewer shoppers.',
@@ -66,7 +61,6 @@ export const EVENTS = {
   },
   RUMOUR: {
     id: 'RUMOUR',
-    icon: '📱',
     title: 'Bad rumour online',
     headline: 'A WhatsApp rumour says street snacks are making people sick.',
     effect: 'Fewer shoppers, and they will pay less.',
@@ -79,7 +73,6 @@ export const EVENTS = {
   },
   NEW_PHONE: {
     id: 'NEW_PHONE',
-    icon: '📲',
     title: 'New phone launch',
     headline: 'A popular new phone just launched. Everyone needs a charger!',
     effect: 'About 40% more shoppers.',
@@ -92,9 +85,9 @@ export const EVENTS = {
 };
 
 export const WEATHER = {
-  sunny: { id: 'sunny', icon: '☀️', label: 'Sunny' },
-  hot: { id: 'hot', icon: '🥵', label: 'Very hot' },
-  rainy: { id: 'rainy', icon: '🌧️', label: 'Rainy' },
+  sunny: { id: 'sunny', label: 'Sunny' },
+  hot: { id: 'hot', label: 'Very hot' },
+  rainy: { id: 'rainy', label: 'Rainy' },
 };
 
 // Build the whole season's news at the start, from the seed.

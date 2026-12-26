@@ -75,7 +75,6 @@ export function startDay(state) {
     if (def) {
       rivals.push({ ...newRival(def, product), joinedDay: state.day });
       marketNews.push({
-        icon: '🆕',
         title: `${def.name} opens a new stall`,
         text: `${def.name} saw traders making good money here and decided to join the market. More sellers means more competition.`,
         concept: 'entry',
@@ -85,7 +84,6 @@ export function startDay(state) {
   for (const r of rivals) {
     if (!r.active && r.exitDay === state.day - 1) {
       marketNews.push({
-        icon: '🚪',
         title: `${r.name} has closed down`,
         text: `After several days of losses, ${r.name} could not keep paying for stock and the stall fee, and left the market.`,
         concept: 'exit',
@@ -129,10 +127,10 @@ export function startDay(state) {
 }
 
 function crowdLabel(mult) {
-  if (mult >= 1.35) return { label: 'Very busy', icon: '👥👥👥' };
-  if (mult >= 1.08) return { label: 'Busy', icon: '👥👥' };
-  if (mult >= 0.85) return { label: 'Normal', icon: '👥' };
-  return { label: 'Quiet', icon: '👤' };
+  if (mult >= 1.35) return { label: 'Very busy' };
+  if (mult >= 1.08) return { label: 'Busy' };
+  if (mult >= 0.85) return { label: 'Normal' };
+  return { label: 'Quiet' };
 }
 
 // How much a decision costs before the market opens.
@@ -300,7 +298,7 @@ export function runDay(state, decision) {
 
   const rivalResults = rivalStalls.map((s) => {
     const r = rivals.find((x) => x.id === s.id);
-    return { id: s.id, name: r.name, emoji: r.emoji, color: r.color, style: r.style, price: s.price, stock: s.stock + s.sold, sold: s.sold, profit: r.todayProfit, leaving: !r.active };
+    return { id: s.id, name: r.name, color: r.color, style: r.style, price: s.price, stock: s.stock + s.sold, sold: s.sold, profit: r.todayProfit, leaving: !r.active };
   });
   const allPrices = [{ id: 'you', price }, ...rivalStalls.map((s) => ({ id: s.id, price: s.price }))];
   const marketAvgPrice = Math.round(allPrices.reduce((a, p) => a + p.price, 0) / allPrices.length);

@@ -5,7 +5,6 @@
 {% block content %}
 <header class="mk-head">
   <div class="mk-head-text">
-    <span class="mk-kicker">Notice board</span>
     <h2 class="mk-h1">{% if notifications %}{{ notifications | length }} notice{{ 's' if notifications | length != 1 }}{% else %}Nothing posted yet{% endif %}</h2>
   </div>
 </header>
@@ -25,7 +24,7 @@
   </ul>
   {% else %}
   <div class="mk-empty">
-    <div class="mk-empty-art" aria-hidden="true">📌</div>
+    <div class="mk-empty-art" aria-hidden="true">{% include "art/board.svg" %}</div>
     <h2>The notice board is empty</h2>
     <p>When your teacher or the site admin posts an announcement, it will be pinned here.</p>
     <a href="{{ url_for('game.play') }}" class="mk-btn mk-btn-go">Back to the market</a>

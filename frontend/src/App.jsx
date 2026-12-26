@@ -9,6 +9,8 @@ import Evening from './components/Evening.jsx';
 import EndScreen from './components/EndScreen.jsx';
 import { scrollToTop } from './layout.js';
 import { sendResult } from './save.js';
+import { AvatarContext, loadAvatar, saveAvatar } from './avatar.js';
+import AvatarPicker from './components/AvatarPicker.jsx';
 
 // Phases: intro → morning → market → evening → (morning … ) → end
 // The game is saved in the browser after every step, so a refresh never loses progress.
@@ -33,6 +35,8 @@ export default function App({ config }) {
   const [phase, setPhase] = useState(() => (game ? (game.over ? 'end' : 'morning') : 'intro'));
   const [pending, setPending] = useState(null); // result of runDay while the market animates
   const [report, setReport] = useState(null);
+  const [avatar, setAvatar] = useState(() => loadAvatar(config.userId));
+  const [picking, setPicking] = useState(false); // changing character in the middle of a game
   const [saveStatus, setSaveStatus] = useState(null);
   const [leaderboard, setLeaderboard] = useState(null);
 
@@ -44,6 +48,11 @@ export default function App({ config }) {
       /* storage full or blocked: the game still works, it just won't survive a refresh */
     }
   }, [game, config.userId]);
+
+  const chooseAvatar = (id) => {
+    setAvatar(id);
+    saveAvatar(config.userId, id);
+  };
 
   const product = game ? PRODUCTS[game.productId] : null;
 
@@ -117,10 +126,15 @@ export default function App({ config }) {
   }, [phase, game, saveStatus, saveResult]);
 
   if (phase === 'intro' || !game) {
-    return <div className="md-root"><Intro userName={config.userName} onStart={start} /></div>;
+    return (
+      <AvatarContext.Provider value={avatar}>
+        <div className="md-root"><Intro userName={config.userName} avatar={avatar} onAvatar={chooseAvatar} onStart={start} /></div>
+      </AvatarContext.Provider>
+    );
   }
 
   return (
+    <AvatarContext.Provider value={avatar}>
     <div className="md-root">
       <Hud
         game={phase === 'market' ? { ...game, stock: game.stock } : game}
@@ -129,18 +143,21 @@ export default function App({ config }) {
         weather={phase === 'morning' ? game.today?.weather : phase === 'market' ? game.today?.weather : report?.weather}
       />
       {phase === 'morning' && <Morning key={game.day} game={game} product={product} onOpenMarket={openMarket} />}
-      {phase === 'market' && pending && <MarketScene report={pending.report} product={product} onDone={closeMarket} />}
+      {phase === 'market' && pending && <MarketScene report={pending.report} product={product} weather={game.today?.weather} onDone={closeMarket} />}
       {phase === 'evening' && report && <Evening report={report} game={game} product={product} onNext={nextDay} />}
       {phase === 'end' && (
         <EndScreen game={game} product={product} saveStatus={saveStatus} leaderboard={leaderboard} onPlayAgain={playAgain} onRetrySave={() => setSaveStatus(null)} />
       )}
       {phase !== 'end' && (
-        <div style={{ textAlign: 'center', marginTop: 20 }}>
-          <button className="md-btn md-btn-sm md-btn-ghost md-faint" onClick={() => { if (window.confirm('Give up this game and start a new one?')) playAgain(); }}>
+        <div className="md-giveup">
+          <button className="md-link" onClick={() => { if (window.confirm('Give up this game and start a new one?')) playAgain(); }}>
             Start a new game
           </button>
+          <button className="md-link" onClick={() => setPicking(!picking)} aria-expanded={picking}>Change character</button>
+          {picking && <AvatarPicker value={avatar} onChange={chooseAvatar} />}
         </div>
       )}
     </div>
+    </AvatarContext.Provider>
   );
 }

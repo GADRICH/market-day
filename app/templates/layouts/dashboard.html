@@ -2,7 +2,7 @@
   templates/layouts/dashboard.html
 
   The signed-in shell for students and teachers. Styles: static/css/market.css.
-  Laptops get an indigo sidebar; phones and tablets get a top bar and a
+  Laptops get a green sidebar; phones and tablets get a top bar and a
   bottom tab bar.
 
   Blocks for child templates:
@@ -25,7 +25,6 @@
 <div class="mk-shell">
   {# ── Sidebar (laptops) ─────────────────────────────────────────────── #}
   <aside class="mk-side" aria-label="Sidebar">
-    <div class="mk-side-awning" aria-hidden="true"></div>
     <div class="mk-side-brand">
       <a href="{{ url_for('dashboard.index') }}" class="mk-wordmark">
         <img src="{{ url_for('static', filename='img/favicon.svg') }}" class="mk-logo" alt="" />Market <b>Day</b>

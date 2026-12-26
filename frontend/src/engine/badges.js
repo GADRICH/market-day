@@ -1,14 +1,14 @@
 // Small achievements that reward good market thinking.
 
 export const BADGES = {
-  first_profit: { icon: '💵', name: 'In the money', text: 'Made your first profitable day.' },
-  sold_out: { icon: '🔥', name: 'Sold out!', text: 'Sold every last unit in a day.' },
-  zero_waste: { icon: '🎯', name: 'Perfect match', text: 'Sold almost all your stock without turning shoppers away.' },
-  market_leader: { icon: '👑', name: 'Market leader', text: 'Sold more than every rival in a day.' },
-  investor: { icon: '🏗️', name: 'Investor', text: 'Bought your first upgrade.' },
-  survivor: { icon: '🛡️', name: 'Survivor', text: 'Made it through every market day.' },
-  doubled: { icon: '🚀', name: 'Money doubler', text: 'Finished with twice your starting cash.' },
-  big_day: { icon: '🌟', name: 'Big day', text: 'Made a profit of more than 3× your stall fee in one day.' },
+  first_profit: { name: 'In the money', text: 'Made your first profitable day.' },
+  sold_out: { name: 'Sold out!', text: 'Sold every last unit in a day.' },
+  zero_waste: { name: 'Perfect match', text: 'Sold almost all your stock without turning shoppers away.' },
+  market_leader: { name: 'Market leader', text: 'Sold more than every rival in a day.' },
+  investor: { name: 'Investor', text: 'Bought your first upgrade.' },
+  survivor: { name: 'Survivor', text: 'Made it through every market day.' },
+  doubled: { name: 'Money doubler', text: 'Finished with twice your starting cash.' },
+  big_day: { name: 'Big day', text: 'Made a profit of more than 3× your stall fee in one day.' },
 };
 
 export function awardBadges(have, r, { over, bust, startCash, upgrades }) {

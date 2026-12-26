@@ -5,7 +5,6 @@
 {% block admin_content %}
 <header class="mk-head">
   <div class="mk-head-text">
-    <span class="mk-kicker">Every finished game</span>
     <h2 class="mk-h1">{{ results | length }} game{{ 's' if results | length != 1 }}</h2>
     <p class="mk-lede">Newest first{% if results | length == 200 %}, showing the latest 200{% endif %}.</p>
   </div>
@@ -34,7 +33,7 @@
   </div>
   {% else %}
   <div class="mk-empty">
-    <div class="mk-empty-art" aria-hidden="true">🧾</div>
+    <div class="mk-empty-art" aria-hidden="true">{% include "art/calendar.svg" %}</div>
     <h2>No games finished yet</h2>
     <p>When a student finishes all 12 market days, their result is listed here.</p>
   </div>

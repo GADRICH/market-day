@@ -11,14 +11,14 @@
 import { roundPrice } from './products.js';
 
 export const STARTING_RIVALS = [
-  { id: 'tunde', name: 'Mama Tunde', emoji: '👵🏾', style: 'discount', quality: 0.9, markup: 1.45, color: '#f97316' },
-  { id: 'chidi', name: 'Chidi Deluxe', emoji: '🧑🏾‍🍳', style: 'premium', quality: 1.18, markup: 2.2, color: '#a855f7' },
-  { id: 'bola', name: 'Bola', emoji: '👩🏾', style: 'follower', quality: 1.0, markup: 1.75, color: '#14b8a6' },
+  { id: 'tunde', name: 'Mama Tunde', style: 'discount', quality: 0.9, markup: 1.45, color: '#f97316' },
+  { id: 'chidi', name: 'Chidi Deluxe', style: 'premium', quality: 1.18, markup: 2.2, color: '#a855f7' },
+  { id: 'bola', name: 'Bola', style: 'follower', quality: 1.0, markup: 1.75, color: '#14b8a6' },
 ];
 
 export const NEWCOMERS = [
-  { id: 'emeka', name: 'Emeka', emoji: '👨🏾', style: 'discount', quality: 0.95, markup: 1.5, color: '#eab308' },
-  { id: 'aisha', name: 'Aisha', emoji: '🧕🏾', style: 'follower', quality: 1.05, markup: 1.7, color: '#ec4899' },
+  { id: 'emeka', name: 'Emeka', style: 'discount', quality: 0.95, markup: 1.5, color: '#eab308' },
+  { id: 'aisha', name: 'Aisha', style: 'follower', quality: 1.05, markup: 1.7, color: '#ec4899' },
 ];
 
 export const STYLE_LABEL = {

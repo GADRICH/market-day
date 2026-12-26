@@ -23,7 +23,7 @@ from app.services.game_replay import replay_game
 
 MAX_DAYS = 30
 
-PRODUCT_LABELS = {"puffpuff": "🍩 Puff-puff", "zobo": "🥤 Zobo", "chargers": "🔌 Chargers"}
+PRODUCT_LABELS = {"puffpuff": "Puff-puff", "zobo": "Zobo", "chargers": "Chargers"}
 
 CONCEPT_LABELS = {
     "demand": "Law of demand",

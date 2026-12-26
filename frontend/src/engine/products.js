@@ -9,7 +9,6 @@ export const PRODUCTS = {
   puffpuff: {
     id: 'puffpuff',
     name: 'Puff-puff',
-    emoji: '🍩',
     unit: 'pack',
     units: 'packs',
     blurb: 'Cheap, popular, lots of customers. Unsold packs go stale overnight.',
@@ -28,7 +27,6 @@ export const PRODUCTS = {
   zobo: {
     id: 'zobo',
     name: 'Zobo drink',
-    emoji: '🥤',
     unit: 'bottle',
     units: 'bottles',
     blurb: 'Sells like crazy on hot days, badly in the rain. Unsold bottles go sour.',
@@ -47,7 +45,6 @@ export const PRODUCTS = {
   chargers: {
     id: 'chargers',
     name: 'Phone chargers',
-    emoji: '🔌',
     unit: 'charger',
     units: 'chargers',
     blurb: 'Few customers, big margins. Chargers never spoil, so unsold ones wait for tomorrow.',
@@ -71,14 +68,12 @@ export const UPGRADES = [
   {
     id: 'signboard',
     name: 'Bright signboard',
-    emoji: '🪧',
     cost: 3000,
     effect: 'More shoppers notice your stall.',
   },
   {
     id: 'quality',
     name: 'Better recipe',
-    emoji: '⭐',
     cost: 4000,
     effect: 'Shoppers will pay about 8% more for your product.',
     chargersName: 'Branded packaging',
@@ -86,7 +81,6 @@ export const UPGRADES = [
   {
     id: 'cooler',
     name: 'Cool storage box',
-    emoji: '🧊',
     cost: 2500,
     effect: 'Only a third of unsold stock spoils overnight; the rest keeps.',
     perishableOnly: true,

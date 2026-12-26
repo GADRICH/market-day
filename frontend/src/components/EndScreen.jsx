@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
 import { finalGrade } from '../engine/market.js';
 import { BADGES } from '../engine/badges.js';
-import { CONCEPTS } from '../engine/concepts.js';
 import { EVENTS, WEATHER } from '../engine/events.js';
 import { PRODUCTS } from '../engine/products.js';
 import { naira, signedNaira } from '../format.js';
 import { scrollToTop } from '../layout.js';
 import { PriceSalesChart, CashChart } from './Charts.jsx';
-import { ConceptModal } from './Concept.jsx';
+import { ConceptChip, ConceptModal } from './Concept.jsx';
+import { Icon, ProductArt } from '../art/icons.jsx';
 
 export default function EndScreen({ game, product, saveStatus, leaderboard, onPlayAgain, onRetrySave }) {
   const [concept, setConcept] = useState(null);
@@ -19,17 +19,17 @@ export default function EndScreen({ game, product, saveStatus, leaderboard, onPl
   useEffect(() => scrollToTop(), []);
 
   return (
-    <div className="md-stack">
+    <div className="md-body md-stack">
       <div className="md-card md-endhead">
         <div className={`md-grade ${grade}`} aria-label={`Grade ${grade}`}>{grade}</div>
         <div style={{ minWidth: 0 }}>
-          <div className="md-eyebrow">
+          <div className="md-label">
             {game.bust ? `Went bust on day ${game.history.length}` : `${game.days} market days complete`}
           </div>
           <h1 className="md-title">{label}</h1>
         </div>
         <div className="md-wide-only">
-          <button className="md-btn md-btn-primary md-btn-big" onClick={onPlayAgain}>Play again 🔁</button>
+          <button className="md-btn md-btn-primary md-btn-big" onClick={onPlayAgain}>Play again</button>
         </div>
         <div style={{ gridColumn: '1 / -1' }}>
           <div className="md-muted" style={{ fontSize: 16 }}>
@@ -42,29 +42,29 @@ export default function EndScreen({ game, product, saveStatus, leaderboard, onPl
 
       <div className="md-grid-charts">
         <div className="md-card">
-          <h3>📈 Your demand curve</h3>
+          <h3>Your demand curve</h3>
           <PriceSalesChart history={game.history} product={product} />
           <p className="md-hint">Each dot is a day. When you charged more, you usually sold fewer: the law of demand, in your own data.</p>
         </div>
         <div className="md-card">
-          <h3>💰 Your cash, day by day</h3>
+          <h3>Your cash, day by day</h3>
           <CashChart history={game.history} startCash={game.startCash} />
         </div>
       </div>
 
       <div className="md-grid-charts">
         <div className="md-card">
-          <h3>📘 Ideas you met in the market</h3>
+          <h3>Ideas you met in the market</h3>
           {learned.length === 0 && <p className="md-muted">Play a few days to discover economics ideas.</p>}
           <div className="md-row">
             {learned.map((id) => (
-              <button key={id} className="md-concept-chip" onClick={() => setConcept(id)}>📘 {CONCEPTS[id].term}</button>
+              <ConceptChip key={id} id={id} onOpen={setConcept} />
             ))}
           </div>
           <p className="md-hint">Tap an idea to read what it means.</p>
         </div>
         <div className="md-card">
-          <h3>🏆 Class leaderboard</h3>
+          <h3>Class leaderboard</h3>
           {saveStatus === 'saving' && <p className="md-muted">Saving your result…</p>}
           {saveStatus === 'error' && (
             <div className="md-row">
@@ -88,7 +88,7 @@ export default function EndScreen({ game, product, saveStatus, leaderboard, onPl
                   <tr key={`${e.name}-${i}`} className={e.is_you ? 'you' : ''}>
                     <td>{i + 1}</td>
                     <td>{e.name}{e.is_you ? ' (you)' : ''}</td>
-                    <td>{PRODUCTS[e.product]?.emoji || ''}</td>
+                    <td>{PRODUCTS[e.product] && <span title={PRODUCTS[e.product].name}><ProductArt product={e.product} size={58} rows={2} /><span className="md-sr">{PRODUCTS[e.product].name}</span></span>}</td>
                     <td className="r md-num">{naira(e.final_cash)}</td>
                     <td className="r">{e.grade}</td>
                   </tr>
@@ -101,24 +101,24 @@ export default function EndScreen({ game, product, saveStatus, leaderboard, onPl
       </div>
 
       <div className="md-card">
-        <h3>🏅 Badges</h3>
+        <h3>Badges</h3>
         <div className="md-badges">
           {Object.entries(BADGES).map(([id, b]) => (
             <div key={id} className={`md-badge ${game.badges.includes(id) ? '' : 'locked'}`} title={b.text}>
-              <div className="md-badge-icon">{b.icon}</div>
+              <div className="md-badge-icon"><Icon name={id} size={60} /></div>
               <div style={{ fontWeight: 800 }}>{b.name}</div>
-              <div className="md-faint" style={{ fontSize: 11 }}>{b.text}</div>
+              <div className="md-badge-text">{b.text}</div>
             </div>
           ))}
         </div>
       </div>
 
       <div className="md-card">
-        <h3>📋 Day by day</h3>
+        <h3>Day by day</h3>
         <div className="md-daycards md-narrow-only">
           {game.history.map((d) => (
             <div key={d.day} className="md-daycard">
-              <span className="md-daycard-title">Day {d.day} {WEATHER[d.weather].icon} {d.events.map((e) => EVENTS[e].icon).join(' ')}</span>
+              <span className="md-daycard-title">Day {d.day} <Icon name={d.weather} size={24} />{d.events.map((e) => <Icon key={e} name={e} size={24} />)}</span>
               <span className={`md-num ${d.profit >= 0 ? 'md-good' : 'md-bad'}`} style={{ fontWeight: 800 }}>{signedNaira(d.profit)}</span>
               <span className="md-daycard-meta md-num">
                 Price {naira(d.price)} (cost {naira(d.wholesale)}) · sold {d.sold} of {d.stockStart ?? d.bought}{d.spoiled ? ` · ${d.spoiled} wasted` : ''} · cash {naira(d.cashEnd)}
@@ -134,7 +134,7 @@ export default function EndScreen({ game, product, saveStatus, leaderboard, onPl
             {game.history.map((d) => (
               <tr key={d.day}>
                 <td>{d.day}</td>
-                <td>{WEATHER[d.weather].icon} {d.events.map((e) => EVENTS[e].icon + ' ' + EVENTS[e].title).join(', ')}</td>
+                <td>{[WEATHER[d.weather].label, ...d.events.map((e) => EVENTS[e].title)].join(', ')}</td>
                 <td className="r md-num">{naira(d.wholesale)}</td>
                 <td className="r md-num">{naira(d.price)}</td>
                 <td className="r md-num">{d.bought}</td>
@@ -149,7 +149,7 @@ export default function EndScreen({ game, product, saveStatus, leaderboard, onPl
       </div>
 
       <div className="md-actionbar">
-        <button className="md-btn md-btn-primary md-btn-big" onClick={onPlayAgain}>Play again 🔁</button>
+        <button className="md-btn md-btn-primary md-btn-big" onClick={onPlayAgain}>Play again</button>
       </div>
 
       {concept && <ConceptModal id={concept} onClose={() => setConcept(null)} />}
