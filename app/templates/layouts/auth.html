@@ -2,8 +2,8 @@
   templates/layouts/auth.html — sign in, create account, reset password.
 
   Same look as the rest of Market Day (static/css/market.css): on laptops an
-  indigo panel on the left shows a market price board; the form sits on a
-  paper panel. Phones get the indigo top bar and the form only.
+  green panel on the left shows the market street; the form sits on a
+  white panel. Phones get the green top bar and the form only.
 
   Block for child templates: auth_content.
 #}
@@ -15,7 +15,6 @@
 {% block body %}
 <div class="au">
   <aside class="au-side">
-    <div class="mk-side-awning" aria-hidden="true"></div>
     <div class="au-side-inner">
       <a href="{{ url_for('marketing.landing') }}" class="mk-wordmark" style="font-size: 22px">
         <img src="{{ url_for('static', filename='img/favicon.svg') }}" class="mk-logo" alt="" />Market <b>Day</b>
@@ -23,18 +22,10 @@
       <div>
         <p class="au-headline">Open your stall.<br />Beat the market.</p>
         <p class="au-lede">Buy stock, set your price and compete for shoppers in a busy Nigerian market. Learn how real markets work by running one.</p>
-        <div class="lp-board" aria-label="Example: the price board on day 8">
-          <div class="lp-board-head"><span>Day 8 of 12</span><span class="mk-chip warn">Salary day</span></div>
-          <ul role="list">
-            <li><span class="lp-swatch" style="--c: #f2b01e"></span><span class="lp-board-name">Your zobo stall</span><span class="lp-tag">₦150</span><span class="mk-up num">+₦3,150</span></li>
-            <li><span class="lp-swatch" style="--c: #f97316"></span><span class="lp-board-name">Mama Tunde</span><span class="lp-tag">₦120</span><span class="mk-up num">+₦1,200</span></li>
-            <li><span class="lp-swatch" style="--c: #a855f7"></span><span class="lp-board-name">Chidi Deluxe</span><span class="lp-tag">₦210</span><span class="mk-up num">+₦2,400</span></li>
-            <li><span class="lp-swatch" style="--c: #14b8a6"></span><span class="lp-board-name">Bola</span><span class="lp-tag">₦160</span><span class="mk-down num">−₦850</span></li>
-          </ul>
-        </div>
       </div>
-      <p class="au-foot">© {{ now.year }} Market Day · A market game for learners</p>
+      <p class="au-foot">© {{ now.year }} Market Day. A market game for learners.</p>
     </div>
+    <div class="au-art">{% include "art/morning.svg" %}</div>
   </aside>
 
   <main class="au-main" id="main-content">

@@ -1,59 +1,48 @@
 import { useState } from 'react';
 import { PRODUCTS, START_CASH, GAME_DAYS } from '../engine/products.js';
 import { naira } from '../format.js';
+import AvatarPicker from './AvatarPicker.jsx';
+import MorningScene from '../art/MorningScene.jsx';
+import { ProductArt } from '../art/icons.jsx';
+import { STARTING_RIVALS } from '../engine/rivals.js';
 
-export default function Intro({ userName, onStart }) {
+export default function Intro({ userName, avatar, onAvatar, onStart }) {
   const [choice, setChoice] = useState('puffpuff');
+  const product = PRODUCTS[choice];
+  const priceAt = (markup) => Math.round((product.wholesale * markup) / product.priceStep) * product.priceStep;
   return (
     <div>
-      <div className="md-hero">
-        <div style={{ fontSize: 46 }}>🏪</div>
-        <h1 className="md-title">Market <span>Day</span></h1>
-        <p className="md-muted" style={{ fontSize: 16, maxWidth: 560, margin: '10px auto 0' }}>
-          {userName ? `${userName}, you` : 'You'} have {naira(START_CASH)} and a stall in a busy market.
-          Beat your rivals, read the news, and grow your money over {GAME_DAYS} market days.
+      <MorningScene
+        product={product} price={priceAt(1.8)} stock={product.shoppers * 0.3} weather="sunny"
+        rivals={STARTING_RIVALS.map((r) => ({ id: r.id, name: r.name, price: priceAt(r.markup) }))}
+      />
+      <div className="md-body">
+        <h1 className="md-title md-title-xl">{userName ? `${userName}, open your stall` : 'Open your stall'}</h1>
+        <p className="md-lede">
+          You have {naira(START_CASH)} and {GAME_DAYS} market days. Each morning you set a price and buy stock.
+          Then shoppers choose between you and the other sellers. Each evening you find out why.
         </p>
-      </div>
-
-      <div className="md-steps">
-        <div className="md-step">
-          <div className="md-step-num" aria-hidden="true">🌅</div>
-          <div><strong>Morning: plan</strong>
-          <p className="md-muted">Read the news, check the other sellers' prices, set your price and buy stock.</p></div>
+        <h2 className="md-h2 md-section">Choose your character</h2>
+        <AvatarPicker value={avatar} onChange={onAvatar} />
+        <h2 className="md-h2 md-section">Choose what to sell</h2>
+        <div className="md-products">
+          {Object.values(PRODUCTS).map((p) => (
+            <button key={p.id} className={`md-product ${choice === p.id ? 'selected' : ''}`} onClick={() => setChoice(p.id)} aria-pressed={choice === p.id}>
+              <span className="md-product-art"><ProductArt product={p.id} size={150} /></span>
+              <span className="md-product-text">
+                <span className="md-product-name">{p.name}</span>
+                <span className="md-product-level">{p.difficulty}</span>
+                <span className="md-product-blurb">{p.blurb}</span>
+                <span className="md-product-cost">Costs about {naira(p.wholesale)} per {p.unit}. The stall fee is {naira(p.stallFee)} a day.</span>
+              </span>
+            </button>
+          ))}
         </div>
-        <div className="md-step">
-          <div className="md-step-num" aria-hidden="true">🛒</div>
-          <div><strong>Market: watch</strong>
-          <p className="md-muted">Every shopper has their own budget. They pick the best deal, or walk away if it's too expensive.</p></div>
-        </div>
-        <div className="md-step">
-          <div className="md-step-num" aria-hidden="true">🌙</div>
-          <div><strong>Evening: learn</strong>
-          <p className="md-muted">See your profit, where your shoppers went, and why. Then do better tomorrow.</p></div>
-        </div>
-      </div>
-
-      <h2 className="md-title" style={{ fontSize: 20, marginBottom: 10 }}>What will you sell?</h2>
-      <div className="md-products">
-        {Object.values(PRODUCTS).map((p) => (
-          <button key={p.id} className={`md-product ${choice === p.id ? 'selected' : ''}`} onClick={() => setChoice(p.id)} aria-pressed={choice === p.id}>
-            <span className="md-product-emoji" aria-hidden="true">{p.emoji}</span>
-            <div className="md-spread" style={{ marginTop: 2 }}>
-              <span style={{ fontSize: 18, fontWeight: 800 }}>{p.name}</span>
-              <span className="md-tag">{p.difficulty}</span>
-            </div>
-            <p className="md-muted" style={{ margin: '4px 0 8px' }}>{p.blurb}</p>
-            <div className="md-faint" style={{ fontSize: 12 }}>
-              Costs about {naira(p.wholesale)} per {p.unit} · Stall fee {naira(p.stallFee)}/day
-            </div>
+        <div className="md-actionbar md-actionbar-center">
+          <button className="md-btn md-btn-primary md-btn-big" onClick={() => onStart(choice)}>
+            Open my {product.name.toLowerCase()} stall
           </button>
-        ))}
-      </div>
-
-      <div className="md-actionbar md-actionbar-center">
-        <button className="md-btn md-btn-primary md-btn-big" onClick={() => onStart(choice)}>
-          Open my {PRODUCTS[choice].name.toLowerCase()} stall →
-        </button>
+        </div>
       </div>
     </div>
   );

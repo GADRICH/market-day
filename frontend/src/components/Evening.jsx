@@ -3,6 +3,8 @@ import { naira, signedNaira, plural } from '../format.js';
 import { PriceSalesChart, CashChart, ShopperBar } from './Charts.jsx';
 import { ConceptChip, ConceptModal } from './Concept.jsx';
 import { BADGES } from '../engine/badges.js';
+import { Icon } from '../art/icons.jsx';
+import { Face } from '../art/people.jsx';
 
 export default function Evening({ report: r, game, product, onNext }) {
   const [concept, setConcept] = useState(null);
@@ -22,22 +24,22 @@ export default function Evening({ report: r, game, product, onNext }) {
   ];
 
   const sellers = [
-    { id: 'you', name: '⭐ You', price: r.price, stock: r.stockStart, sold: r.sold, profit: r.profit },
-    ...r.rivals.map((x) => ({ ...x, name: `${x.emoji} ${x.name}` })),
+    { id: 'you', name: 'You', price: r.price, stock: r.stockStart, sold: r.sold, profit: r.profit },
+    ...r.rivals,
   ].sort((a, b) => b.sold - a.sold);
 
   return (
-    <div className="md-stack">
+    <div className="md-body md-stack">
       {/* Headline */}
       <div className="md-card md-headline">
         <div>
-          <div className="md-eyebrow">Day {r.day} results</div>
-          <div className={`md-big-number md-num ${r.profit >= 0 ? 'md-good' : 'md-bad'}`}>{signedNaira(r.profit)}</div>
-          <div className="md-muted">{r.profit >= 0 ? 'profit today' : 'loss today'} · you sold {plural(r.sold, product.unit, product.units)} to {r.shoppers} shoppers in the market</div>
+          <div className="md-label">Day {r.day} is over</div>
+          <div className={`md-big-number ${r.profit >= 0 ? 'md-good' : 'md-bad'}`}>{signedNaira(r.profit)}</div>
+          <div className="md-muted">{r.profit >= 0 ? 'Profit today' : 'Loss today'}. You sold {plural(r.sold, product.unit, product.units)}. {r.shoppers} shoppers came to the market.</div>
         </div>
         <div className="md-headline-side">
           <div>
-            <div className="md-eyebrow">Cash now</div>
+            <div className="md-label">Cash now</div>
             <div className="md-num" style={{ fontSize: 26, fontWeight: 900 }}>{naira(r.cashEnd)}</div>
           </div>
           <div className="md-muted md-num">{r.marketShare > 0 ? `${Math.round(r.marketShare * 100)}% of all sales` : 'No sales'}</div>
@@ -46,7 +48,7 @@ export default function Evening({ report: r, game, product, onNext }) {
 
       {/* Why */}
       <div className="md-card">
-        <h3>💡 What happened and why</h3>
+        <h3>What happened and why</h3>
         {r.insights.map((ins) => (
           <div key={ins.title} className={`md-insight ${ins.tone}`}>
             <div>
@@ -61,7 +63,7 @@ export default function Evening({ report: r, game, product, onNext }) {
       <div className="md-grid-charts">
         {/* Money */}
         <div className="md-card">
-          <h3>💵 Your money today</h3>
+          <h3>Your money today</h3>
           {rows.map((row) => (
             <div key={row.label} className="md-summary-row">
               <span>{row.label}</span>
@@ -83,14 +85,14 @@ export default function Evening({ report: r, game, product, onNext }) {
 
         {/* Shoppers */}
         <div className="md-card">
-          <h3>👥 The {r.stats.noticedYou} shoppers who noticed your stall</h3>
+          <h3>The {r.stats.noticedYou} shoppers who noticed your stall</h3>
           <ShopperBar stats={r.stats} />
           <div className="md-scroll-x"><table className="md-table" style={{ marginTop: 12 }}>
             <thead><tr><th>Seller</th><th className="r">Price</th><th className="r">Sold</th><th className="r">Had</th></tr></thead>
             <tbody>
               {sellers.map((s) => (
                 <tr key={s.id} className={s.id === 'you' ? 'you' : ''}>
-                  <td>{s.name}{s.leaving && <span className="md-bad"> · closing down</span>}</td>
+                  <td><span className="md-who"><Face who={s.id} size={34} /><span>{s.name}{s.leaving && <span className="md-bad"> · closing down</span>}</span></span></td>
                   <td className="r md-num">{naira(s.price)}</td>
                   <td className="r md-num">{s.sold}</td>
                   <td className="r md-num">{s.stock}</td>
@@ -103,27 +105,27 @@ export default function Evening({ report: r, game, product, onNext }) {
 
       <div className="md-grid-charts">
         <div className="md-card">
-          <h3>📈 Your price vs. sales</h3>
+          <h3>Your price vs. sales</h3>
           <PriceSalesChart history={game.history} product={product} />
           <p className="md-hint">Each dot is one day. Over the game, see how your sales change as your price changes.</p>
         </div>
         <div className="md-card">
-          <h3>💰 Your cash</h3>
+          <h3>Your cash</h3>
           <CashChart history={game.history} startCash={game.startCash} />
         </div>
       </div>
 
       <div className="md-actionbar">
         <button className="md-btn md-btn-primary md-btn-big" onClick={onNext}>
-          {isLast ? (game.bust ? 'See what happened →' : 'See final results 🏁') : `Start day ${r.day + 1} →`}
+          {isLast ? (game.bust ? 'See what happened' : 'See your final results') : `Start day ${r.day + 1}`}
         </button>
       </div>
 
       {concept && <ConceptModal id={concept} onClose={() => setConcept(null)} />}
       {toast && (
         <button type="button" className="md-toast" role="status" onClick={() => setToast(false)}>
-          {r.newBadges.map((b) => `${BADGES[b].icon} ${BADGES[b].name}`).join('  ·  ')}
-          <div style={{ fontWeight: 500, fontSize: 12 }}>New badge{r.newBadges.length > 1 ? 's' : ''} unlocked! Tap to close.</div>
+          {r.newBadges.map((b) => <Icon key={b} name={b} size={44} />)}
+          <span><strong>{r.newBadges.map((b) => BADGES[b].name).join(', ')}</strong>New badge{r.newBadges.length > 1 ? 's' : ''}. Tap to close.</span>
         </button>
       )}
     </div>

@@ -9,9 +9,8 @@ name / avatar. Referenced by GET/POST /auth/profile. #} {% extends
 {% block content %}
   {% set role_names = {'player': 'Student', 'teacher': 'Teacher', 'admin': 'Admin'} %}
   <header class="mk-head">
-    <span class="mk-avatar {{ current_user.role.value }}" style="width: 64px; height: 64px; font-size: 30px; border: 2px solid var(--mk-ink); box-shadow: var(--mk-shadow)">{{ current_user.display_name[0].upper() }}</span>
+    <span class="mk-avatar {{ current_user.role.value }}" style="width: 64px; height: 64px; font-size: 30px">{{ current_user.display_name[0].upper() }}</span>
     <div class="mk-head-text">
-      <span class="mk-kicker">{{ role_names.get(current_user.role.value, current_user.role.value) }} · @{{ current_user.username }}</span>
       <h2 class="mk-h1">{{ current_user.display_name }}</h2>
       <p class="mk-lede">Change the name other players see, or set a new password.</p>
     </div>

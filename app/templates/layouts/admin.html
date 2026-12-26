@@ -2,7 +2,7 @@
   templates/layouts/admin.html
 
   The back office: same shell as the student pages (static/css/market.css)
-  in palm green instead of indigo, so it's always clear where you are.
+  in navy instead of green, so it's always clear where you are.
 
   Blocks: title, admin_title (top bar heading), admin_content.
 #}
@@ -22,7 +22,6 @@
 {% block body %}
 <div class="mk-shell">
   <aside class="mk-side" aria-label="Sidebar">
-    <div class="mk-side-awning" aria-hidden="true"></div>
     <div class="mk-side-brand">
       <a href="{{ url_for('admin.index') }}" class="mk-wordmark">
         <img src="{{ url_for('static', filename='img/favicon.svg') }}" class="mk-logo" alt="" />Market <b>Day</b>

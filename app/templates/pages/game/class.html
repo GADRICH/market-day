@@ -9,8 +9,7 @@
 {% set ranked = rows | selectattr('best') | list %}
 <header class="mk-head">
   <div class="mk-head-text">
-    <span class="mk-kicker">Your class</span>
-    <h2 class="mk-h1">{{ played_count }} of {{ n }} student{{ 's' if n != 1 }} have traded</h2>
+    <h2 class="mk-h1">{{ played_count }} of {{ n }} student{{ 's' if n != 1 }} {{ 'has' if n == 1 else 'have' }} traded</h2>
     <p class="mk-lede">Ranked by each student's best game. Open a student's latest game below to see the decisions behind the result: pricing under cost, overbuying, or ignoring the news all show up day by day.</p>
   </div>
 </header>
@@ -64,7 +63,7 @@
     </ol>
     {% else %}
     <div class="mk-empty">
-      <div class="mk-empty-art" aria-hidden="true">🧑🏾‍🎓</div>
+      <div class="mk-empty-art" aria-hidden="true">{% include "art/board.svg" %}</div>
       <h2>{{ 'No finished games yet' if rows else 'No students yet' }}</h2>
       <p>{{ "When a student finishes all 12 market days, they'll be ranked here." if rows else "When your students create accounts and finish a game, they'll appear on this board." }}</p>
     </div>

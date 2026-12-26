@@ -95,7 +95,7 @@ export function CashChart({ history, startCash }) {
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Line chart of your cash at the end of each day" onMouseMove={onMove} onMouseLeave={() => setHover(null)}>
         <Frame xTicks={points.map((p) => p.day).filter((d) => days <= 6 || d % 2 === 0)} yTicks={ticks(maxC)} x={x} y={(v) => y(v)} xLabel="Day" yLabel="Cash (₦)">
           <line x1={PAD.l} x2={W - PAD.r} y1={y(startCash)} y2={y(startCash)} stroke="var(--text-secondary)" strokeWidth="1.5" strokeDasharray="6 4" />
-          <text x={W - PAD.r} y={y(startCash) - 5} textAnchor="end" fontSize="10" fill="var(--text-secondary)">Start {compact(startCash)}</text>
+          <text x={W - PAD.r} y={y(startCash) + 14} textAnchor="end" fontSize="10" fill="var(--text-secondary)">Start {compact(startCash)}</text>
           <path d={`${path} L${x(last.day)},${y(Math.max(minC, 0))} L${x(0)},${y(Math.max(minC, 0))} Z`} fill="var(--series-1)" opacity="0.1" />
           <path d={path} fill="none" stroke="var(--series-1)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
           <circle cx={x(last.day)} cy={y(last.cash)} r="5" fill="var(--series-1)" stroke="var(--surface-1)" strokeWidth="2" />

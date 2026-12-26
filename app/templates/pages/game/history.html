@@ -6,9 +6,8 @@
 {% block content %}
 <header class="mk-head">
   <div class="mk-head-text">
-    <span class="mk-kicker">Your market record</span>
     <h2 class="mk-h1">{% if results %}{{ results | length }} market{{ 's' if results | length != 1 }} traded{% else %}No markets yet{% endif %}</h2>
-    <p class="mk-lede">Every game you finish lands here as a receipt. Beat your best cash, and collect every economics idea along the way.</p>
+    <p class="mk-lede">Every game you finish lands here. Beat your best cash, and collect every economics idea along the way.</p>
   </div>
   {% if results %}<a href="{{ url_for('game.play') }}" class="mk-btn mk-btn-go">{{ icon('stall') }}Play again</a>{% endif %}
 </header>
@@ -26,7 +25,7 @@
   <div class="mk-panel-head">
     <div>
       <h3 class="mk-h2" id="ideas-h">Ideas you've met</h3>
-      <p class="mk-sub">Each one gets stamped the first time it happens at your stall.{% if met | length < concept_labels | length %} Try a different product or a bolder price to find the rest.{% endif %}</p>
+      <p class="mk-sub">Each one is marked the first time it happens at your stall.{% if met | length < concept_labels | length %} Try a different product or a bolder price to find the rest.{% endif %}</p>
     </div>
   </div>
   <div class="mk-panel-body">
@@ -64,7 +63,7 @@
 {% else %}
 <div class="mk-panel">
   <div class="mk-empty">
-    <div class="mk-empty-art" aria-hidden="true">🧾</div>
+    <div class="mk-empty-art" aria-hidden="true">{% include "art/stall.svg" %}</div>
     <h2>Your receipts will show up here</h2>
     <p>Run a stall for 12 market days. When the last day closes, your result is saved here and you can try to beat it.</p>
     <a href="{{ url_for('game.play') }}" class="mk-btn mk-btn-go">Open my stall</a>
