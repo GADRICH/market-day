@@ -10,6 +10,10 @@ import { naira } from './insights.js';
 const LENGTH = 5;
 const SUMS = ['margin', 'fixed_costs', 'profit'];
 
+// Week 3 days with other costs or income don't fit the simple sums.
+const isBulk = (d) => d.unitCost !== undefined && d.unitCost < d.wholesale;
+const hasExtras = (b) => !!b && !!(b.wages || b.offerCost || b.ordered || b.stolen || b.repaid);
+
 // Each maker returns { prompt, options, why } with the right option first, or
 // nothing if that idea never came up. Options are shuffled later.
 const MAKERS = {
@@ -38,7 +42,7 @@ const MAKERS = {
     };
   },
   margin({ days, unit }) {
-    const d = days.find((x) => x.price > x.wholesale && x.sold > 0 && !x.taxPaid);
+    const d = days.find((x) => x.price > x.wholesale && x.sold > 0 && !x.taxPaid && !isBulk(x));
     return d && {
       prompt: `On day ${d.day} each ${unit} cost ${naira(d.wholesale)} and you sold it for ${naira(d.price)}. What was your profit on each one, before the stall fee?`,
       options: [naira(d.price - d.wholesale), naira(d.price), naira(d.price + d.wholesale)],
@@ -46,7 +50,7 @@ const MAKERS = {
     };
   },
   fixed_costs({ days, units }) {
-    const d = last(days, (x) => x.price > x.wholesale && !x.rules?.tax);
+    const d = last(days, (x) => x.price > x.wholesale && !x.rules?.tax && !isBulk(x));
     if (!d) return null;
     const margin = d.price - d.wholesale;
     const need = Math.ceil(d.stallFee / margin);
@@ -57,7 +61,7 @@ const MAKERS = {
     };
   },
   profit({ days }) {
-    const d = most(days, (x) => (x.taxPaid || x.fine ? 0 : x.revenue));
+    const d = most(days, (x) => (x.taxPaid || x.fine || hasExtras(x.business) ? 0 : x.revenue));
     if (!d) return null;
     const stock = d.cogs + d.spoiledLoss;
     const money = (n) => (n < 0 ? `A loss of ${naira(-n)}` : naira(n));
@@ -189,6 +193,64 @@ const POLICY_MAKERS = {
   },
 };
 
+// Only asked in Week 3.
+const BUSINESS_MAKERS = {
+  diminishing_returns({ days, units }) {
+    const d = on(days, 'HELPERS');
+    if (!d) return null;
+    const c = d.business.capacities;
+    return {
+      prompt: `Your first helper let you serve ${c[1] - c[0]} more shoppers a day. The second added ${c[2] - c[1]}, and the third only ${c[3] - c[2]}. What is this called?`,
+      options: ['Diminishing returns', 'Economies of scale', 'Demand-pull inflation'],
+      why: `Each extra helper shares the same small stall, so each one adds fewer ${units} than the one before.`,
+    };
+  },
+  credit({ days }) {
+    const d = on(days, 'LOAN');
+    if (!d) return null;
+    const { amount, owed } = d.business.offer;
+    const rate = Math.round((100 * (owed - amount)) / amount);
+    return {
+      prompt: `On day ${d.day} the bank offered ${naira(amount)}, to be paid back as ${naira(owed)}. What was the interest rate?`,
+      options: [`${rate}%`, `${100 + rate}%`, '50%'],
+      why: `The interest is ${naira(owed)} − ${naira(amount)} = ${naira(owed - amount)}. As a share of ${naira(amount)}, that is ${rate}%.`,
+    };
+  },
+  scale({ days, unit }) {
+    const d = on(days, 'BULK_PRICE');
+    return d && {
+      prompt: `If you bought at least ${d.business.bulk.min}, each ${unit} cost ${naira(d.business.bulk.price)} instead of ${naira(d.wholesale)}. What do we call it when each unit costs less because a business is bigger?`,
+      options: ['Economies of scale', 'Diminishing returns', 'A subsidy'],
+      why: 'Buying or making more at once can lower the cost of each unit. That helps big businesses charge less.',
+    };
+  },
+  opportunity_cost({ days, units }) {
+    const d = on(days, 'BIG_ORDER');
+    return d && {
+      prompt: `On day ${d.day} a wedding wanted ${d.business.offer.units} ${units}. If selling to them meant running out in the market, what was the opportunity cost of the order?`,
+      options: ['The market sales you gave up', 'The money the wedding paid', 'The stall fee'],
+      why: 'Opportunity cost is the best thing you give up when you choose. Here it is what those goods would have earned in the market.',
+    };
+  },
+  insurance({ days }) {
+    const d = on(days, 'THIEVES');
+    return d && {
+      prompt: `On day ${d.day} insurance cost ${naira(d.business.offer.cost)}. Most days nothing is stolen, so why do businesses pay for it?`,
+      options: ['To avoid a big loss they could not afford', 'To make more profit every day', 'To stop thieves from coming'],
+      why: 'Insurance swaps a big possible loss for a small sure cost. It does not stop bad things happening. It pays you back when they do.',
+    };
+  },
+  advertising({ days }) {
+    const d = on(days, 'ADVERT');
+    return d && {
+      prompt: `On day ${d.day} a radio advert cost ${naira(d.business.offer.cost)}. When is an advert worth paying for?`,
+      options: ['When it adds more profit than it costs', 'Whenever more people see your stall', 'Whenever sales go up'],
+      why: 'More sales are not enough. The extra profit from them has to be bigger than the cost of the advert.',
+    };
+  },
+};
+const NEW_MAKERS = { 2: POLICY_MAKERS, 3: BUSINESS_MAKERS };
+
 function most(days, score) {
   const best = days.reduce((a, d) => (!a || score(d) > score(a) ? d : a), null);
   return best && score(best) > 0 ? best : null;
@@ -211,7 +273,8 @@ export function quizFor(game) {
   const facts = { game, product, days: game.history, unit: product.unit, units: product.units };
   const missed = new Set(game.history.filter((d) => d.guess && !d.guess.right).map((d) => d.guess.concept));
 
-  const makers = game.week === 2 ? { ...MAKERS, ...POLICY_MAKERS } : MAKERS;
+  const fresh = NEW_MAKERS[game.week] || {}; // this week's ideas come before the older ones
+  const makers = { ...MAKERS, ...fresh };
   const all = shuffle(rng, Object.keys(makers))
     .map((concept) => ({ concept, ...(makers[concept](facts) || null) }))
     .filter((q) => q.prompt)
@@ -224,7 +287,7 @@ export function quizFor(game) {
   const rest = all.filter((q) => q !== sum);
   const again = rest.filter((q) => missed.has(q.concept)).slice(0, 2);
   const others = rest.filter((q) => !again.includes(q));
-  const isNew = (q) => game.week === 2 && q.concept in POLICY_MAKERS; // this week's ideas come before last week's
+  const isNew = (q) => q.concept in fresh;
   const chosen = [...again, ...others.filter(isNew), ...others.filter((q) => !isNew(q))].slice(0, sum ? LENGTH - 1 : LENGTH);
   if (sum) chosen.splice(Math.min(2, chosen.length), 0, sum);
   return chosen;

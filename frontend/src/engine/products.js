@@ -9,8 +9,9 @@ export const GAME_VERSION = 2; // 1 was the 12-day game
 
 // Each week is a game of its own, with a fresh start and new ideas.
 export const WEEKS = {
-  1: { title: 'The market', blurb: 'Prices, stock, profit and other sellers.' },
-  2: { title: 'Prices and the government', blurb: 'Price limits, taxes, subsidies and a black market.' },
+  1: { title: 'The market', startCash: START_CASH, blurb: 'Prices, stock, profit and other sellers.' },
+  2: { title: 'Prices and the government', startCash: START_CASH, blurb: 'Price limits, taxes, subsidies and a black market.' },
+  3: { title: 'Growing a business', startCash: START_CASH / 2, blurb: 'Helpers, a bank loan, bulk buying, insurance and adverts.' },
 };
 
 export const PRODUCTS = {

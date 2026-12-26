@@ -13,7 +13,7 @@ export function decisionsOf(game) {
     product: game.productId,
     week: game.week || 1, // games begun before Week 2 existed don't say
     seed: game.seed,
-    days: game.history.map((d) => ({ price: d.price, bought: d.bought, upgrades: d.newUpgrades || [], guess: d.guess?.choice ?? null })),
+    days: game.history.map((d) => ({ price: d.price, bought: d.bought, upgrades: d.newUpgrades || [], guess: d.guess?.choice ?? null, ...(d.business && { helpers: d.business.helpers, deal: d.business.deal }) })),
     quiz: game.quiz || null,
   };
 }
@@ -22,10 +22,11 @@ export function replayGame({ product, seed, days, week = 1, quiz = null }) {
   let game = newGame(product, seed, week);
   for (const d of days) {
     if (game.over) throw new Error('too many days');
-    game = playDay(startDay(game), { price: d.price, buy: d.bought, upgrades: d.upgrades }, d.guess).state;
+    game = playDay(startDay(game), { price: d.price, buy: d.bought, upgrades: d.upgrades, helpers: d.helpers, deal: d.deal }, d.guess).state;
     // The engine trims choices the player could not make; a real game never needs that.
     const played = game.history[game.history.length - 1];
-    if (played.price !== d.price || played.bought !== d.bought || played.newUpgrades.length !== d.upgrades.length) {
+    if (played.price !== d.price || played.bought !== d.bought || played.newUpgrades.length !== d.upgrades.length
+      || (played.business && (played.business.helpers !== (d.helpers || 0) || played.business.deal !== !!d.deal))) {
       throw new Error('impossible decision');
     }
   }

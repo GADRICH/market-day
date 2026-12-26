@@ -143,6 +143,57 @@ export const EVENTS = {
     kind: 'supply',
     concept: 'subsidy',
   },
+
+  // Week 3: growing a business. Today's amounts are in business.js.
+  HELPERS: {
+    id: 'HELPERS',
+    title: 'You need more hands',
+    headline: 'You can only serve so many shoppers alone. The rest get tired of waiting and leave.',
+    effect: 'You can pay helpers by the day.',
+    duration: 1,
+    kind: 'business',
+    concept: 'diminishing_returns',
+  },
+  LOAN: {
+    id: 'LOAN',
+    title: 'The bank offers a loan',
+    headline: 'A bank wants to help small traders grow.',
+    duration: 1,
+    kind: 'business',
+    concept: 'credit',
+  },
+  BULK_PRICE: {
+    id: 'BULK_PRICE',
+    title: 'Bulk price from your supplier',
+    headline: 'Your supplier now gives big buyers a lower price, for the rest of the week.',
+    duration: 1,
+    kind: 'business',
+    concept: 'scale',
+  },
+  BIG_ORDER: {
+    id: 'BIG_ORDER',
+    title: 'A wedding order',
+    headline: 'A family is getting ready for a wedding this morning.',
+    duration: 1,
+    kind: 'business',
+    concept: 'opportunity_cost',
+  },
+  THIEVES: {
+    id: 'THIEVES',
+    title: 'Thieves in the area',
+    headline: 'Traders have been robbed on the way home.',
+    duration: 1,
+    kind: 'business',
+    concept: 'insurance',
+  },
+  ADVERT: {
+    id: 'ADVERT',
+    title: 'Radio advert',
+    headline: 'The local radio station will talk about your stall today, if you pay.',
+    duration: 1,
+    kind: 'business',
+    concept: 'advertising',
+  },
 };
 
 export const WEATHER = {
@@ -173,6 +224,15 @@ const POLICY_WEEKS = [
   ['SUBSTITUTE', 'SUBSIDY', 'PRICE_FLOOR', 'TAX', 'PRICE_CAP', 'PRICE_CAP', 'FEW_CHOICES'],
 ];
 
+// Week 3, days 1 to 7. Helpers can be hired every day, and the bulk price stays
+// once it starts. The loan comes early, while there is still time to use it.
+const BUSINESS_WEEKS = [
+  ['HELPERS', 'LOAN', 'BULK_PRICE', 'BIG_ORDER', 'THIEVES', 'crowd', 'ADVERT'],
+  ['HELPERS', 'LOAN', 'BULK_PRICE', 'ADVERT', 'BIG_ORDER', 'THIEVES', 'crowd'],
+  ['HELPERS', 'BIG_ORDER', 'LOAN', 'BULK_PRICE', 'ADVERT', 'crowd', 'THIEVES'],
+  ['HELPERS', 'ADVERT', 'LOAN', 'BULK_PRICE', 'THIEVES', 'BIG_ORDER', 'crowd'],
+];
+
 // Build the whole week's news at the start, from the seed.
 export function buildSchedule(seed, productId, week = 1) {
   const rng = rngFor(seed, 0, 99);
@@ -181,6 +241,10 @@ export function buildSchedule(seed, productId, week = 1) {
     return [{ weather: 'sunny', events: [] }, ...pick(rng, POLICY_WEEKS).map((id) => ({ weather: rng() < 0.2 ? 'hot' : 'sunny', events: [id] }))];
   }
   const chargers = productId === 'chargers';
+  if (week === 3) {
+    const crowd = chargers ? 'NEW_PHONE' : 'FESTIVAL';
+    return [{ weather: 'sunny', events: [] }, ...pick(rng, BUSINESS_WEEKS).map((id) => ({ weather: rng() < 0.2 ? 'hot' : 'sunny', events: [id === 'crowd' ? crowd : id] }))];
+  }
   const news = {
     bad: pick(rng, ['ROAD_WORKS', chargers ? 'ROAD_WORKS' : 'RUMOUR']),
     free: 'SUPPLIER_DISCOUNT',

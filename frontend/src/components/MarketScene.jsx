@@ -26,6 +26,7 @@ const LEAVE = 0.64;
 const SAY = {
   too_expensive: ['Too expensive!', 'E too cost!', "I won't buy.", 'Abeg reduce am!', 'Ah, too much!', 'I no go buy.'],
   sold_out: ['Ah, sold out!', 'E don finish?', 'No more left?'],
+  queue: ['This queue is too long!', "I can't wait.", 'E too slow!', 'I go come back.'],
   bargain: ['Too cheap!', 'E cheap o!', 'So cheap!', 'Cheap! I go buy.'],
 };
 // A bargain: your price is well under what this shopper was ready to pay.
@@ -92,8 +93,7 @@ export function sampleCrowd(timeline, most) {
 
 // What you have after selling `sold` packs: the stall fee is paid in the evening.
 export function stockAndCash(report, sold) {
-  const spent = report.purchases + (report.upgradeCost || 0);
-  return { stock: report.stockStart - sold, cash: report.cashStart - spent + sold * report.price };
+  return { stock: report.stockOpen - sold, cash: report.cashOpen + sold * report.price };
 }
 
 const Bubble = memo(function Bubble({ x, y, text, width, size }) {
@@ -119,7 +119,7 @@ export default function MarketScene({ report, product, weather, onSold, onDone }
   const setSpeed = (v) => { lastSpeed = v; setSpeedNow(v); };
 
   const sellers = useMemo(() => [
-    { id: 'you', name: 'Your stall', price: report.price, stock: report.stockStart },
+    { id: 'you', name: 'Your stall', price: report.price, stock: report.stockOpen },
     ...report.rivals.map((r) => ({ id: r.id, name: r.name, price: r.price, stock: r.stock })),
   ], [report]);
   const layout = useMemo(() => layoutStalls(sellers.map((s) => s.id), narrow), [sellers, narrow]);
@@ -191,7 +191,7 @@ export default function MarketScene({ report, product, weather, onSold, onDone }
       <div className="md-controls">
         <dl className="md-ticker">
           <div><dt>Sold</dt><dd>{youSold} {youSold === 1 ? product.unit : product.units}</dd></div>
-          <div><dt>Left</dt><dd className={youSold >= report.stockStart ? 'md-bad' : ''}>{report.stockStart - youSold}</dd></div>
+          <div><dt>Left</dt><dd className={youSold >= report.stockOpen ? 'md-bad' : ''}>{report.stockOpen - youSold}</dd></div>
           <div><dt>Money in</dt><dd>{naira(youSold * report.price)}</dd></div>
           <div className="md-wide-only"><dt>Shoppers so far</dt><dd>{arrived} of {report.shoppers}</dd></div>
         </dl>

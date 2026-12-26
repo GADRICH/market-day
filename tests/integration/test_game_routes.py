@@ -256,8 +256,10 @@ def test_week_two_opens_after_finishing_week_one(client, db_session, sample_user
     assert 'data-open-week="1"' in client.get("/play").get_data(as_text=True)
     client.post("/game/api/results", json=_game())
     assert 'data-open-week="2"' in client.get("/play").get_data(as_text=True)
+    client.post("/game/api/results", json=_game(week=2))
+    assert 'data-open-week="3"' in client.get("/play").get_data(as_text=True)
     _login(client, sample_teacher)
-    assert 'data-open-week="2"' in client.get("/play").get_data(as_text=True)
+    assert 'data-open-week="3"' in client.get("/play").get_data(as_text=True)
 
 
 def test_week_two_games_are_ranked_separately(client, db_session, sample_user, sample_teacher):
@@ -279,5 +281,23 @@ def test_week_two_games_are_ranked_separately(client, db_session, sample_user, s
     assert "Week 2: Prices and the government" in client.get("/game/class").get_data(as_text=True)
 
 
-def test_there_is_no_week_three_yet(authenticated_client):
-    assert authenticated_client.post("/game/api/results", json=_game(week=3)).status_code == 400
+def test_week_three_replays_helpers_and_offers(client, db_session, sample_user, sample_teacher):
+    _login(client, sample_user)
+    days = [{"price": 105, "bought": 50, "upgrades": [], "helpers": 1, "deal": False} for _ in range(GAME_DAYS)]
+    resp = client.post("/game/api/results", json=_game(week=3, days=days))
+    assert resp.status_code == 201
+    saved = db_session.get(GameResult, resp.get_json()["id"])
+    assert (saved.week, saved.start_cash) == (3, 10000)
+    assert {"diminishing_returns", "credit", "scale", "opportunity_cost", "insurance", "advertising"} <= set(saved.concepts)
+
+    # Nothing is on offer on day 1, and nobody can hire nine helpers.
+    for lie in ({"deal": True}, {"helpers": 9}):
+        assert client.post("/game/api/results", json=_game(seed=2, week=3, days=[{**days[0], **lie}, *days[1:]])).status_code == 400
+
+    assert "Best cash, Week" not in client.get("/game/history").get_data(as_text=True)  # only one week played
+    _login(client, sample_teacher)
+    assert "Week 3: Growing a business" in client.get("/game/class").get_data(as_text=True)
+
+
+def test_there_is_no_week_four_yet(authenticated_client):
+    assert authenticated_client.post("/game/api/results", json=_game(week=4)).status_code == 400

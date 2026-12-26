@@ -30,6 +30,7 @@
   --series-2: #f47230;
   --series-3: #00a083;
   --series-4: #f2a600;
+  --series-5: #7a4fb5;
   --display: 'Grandstander', 'Baloo 2', 'Trebuchet MS', sans-serif;
   color-scheme: light;
   color: var(--text-primary);
@@ -455,3 +456,16 @@
 .md-summary-row .md-num { white-space: nowrap; }
 @media (min-width: 640px) { .md-weeks { grid-template-columns: 1fr 1fr; } }
 .md-endhead .md-wide-only .md-btn + .md-btn { margin-left: 10px; }
+
+/* Week 3: yes-or-no offers and helpers */
+.md-offer { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; align-items: center; }
+.md-offer button { min-height: 44px; padding: 8px 12px; border: 0; border-radius: 12px; background: var(--green-2); color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+.md-offer button[aria-pressed="true"] { background: var(--yellow); color: var(--ink); }
+.md-offer button:disabled { opacity: 0.5; cursor: default; }
+
+/* Small laptops: three narrow columns, so the price needs a smaller stepper to fit. */
+@media (min-width: 640px) and (max-width: 1280px) {
+  .md-field .md-stepper { gap: 4px; }
+  .md-field .md-stepper label { min-width: 0; font-size: 32px; }
+  .md-field .md-round { width: 46px; height: 46px; }
+}

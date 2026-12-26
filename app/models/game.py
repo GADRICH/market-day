@@ -18,7 +18,7 @@ PRODUCTS = ("puffpuff", "zobo", "chargers")
 GAME_DAYS = 7
 
 # Each week is a separate game with its own ideas (WEEKS in the same file).
-WEEKS = {1: "The market", 2: "Prices and the government"}
+WEEKS = {1: "The market", 2: "Prices and the government", 3: "Growing a business"}
 
 
 class GameResult(TimestampMixin, db.Model):

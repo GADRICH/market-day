@@ -16,14 +16,23 @@ export default function Evening({ report: r, game, product, onNext }) {
     return () => clearTimeout(t);
   }, [toast]);
 
+  const b = r.business; // Week 3 only
+  const gone = r.sold + (b?.ordered || 0);
   const rows = [
     { label: `Sales: ${r.sold} × ${naira(r.price)}`, value: r.revenue },
-    { label: `Cost of the ${r.sold} ${r.sold === 1 ? product.unit : product.units} you sold`, value: -r.cogs },
+    ...(b?.ordered ? [{ label: `Wedding order: ${b.ordered} × ${naira(b.offer.price)}`, value: b.orderRevenue }] : []),
+    { label: `Cost of the ${gone} ${gone === 1 ? product.unit : product.units} you sold`, value: -r.cogs },
     ...(r.spoiled ? [{ label: `Wasted: ${r.spoiled} ${product.units} spoiled`, value: -r.spoiledLoss }] : []),
     { label: 'Stall fee', value: -r.stallFee },
     ...(r.taxPaid ? [{ label: `Tax: ${r.sold} × ${naira(r.rules.tax)}`, value: -r.taxPaid }] : []),
     ...(r.fine ? [{ label: 'Fine for breaking the price law', value: -r.fine }] : []),
+    ...(b?.wages ? [{ label: `Wages: ${b.helpers} × ${naira(b.wage)}`, value: -b.wages }] : []),
+    ...(b?.offerCost ? [{ label: b.offer.id === 'THIEVES' ? 'Insurance' : 'Radio advert', value: -b.offerCost }] : []),
+    ...(b?.stolen ? [{ label: 'Stolen by thieves', value: -b.stolen }] : []),
+    ...(b?.interest ? [{ label: 'Interest on your loan', value: -b.interest }] : []),
   ];
+
+  const borrowed = b?.deal && b.offer.id === 'LOAN' ? b.offer.amount : 0;
 
   const sellers = [
     { id: 'you', name: 'You', price: r.price, stock: r.stockStart, sold: r.sold, profit: r.profit },
@@ -84,10 +93,12 @@ export default function Evening({ report: r, game, product, onNext }) {
             <span>Profit</span>
             <span className={`md-num ${r.profit >= 0 ? 'md-good' : 'md-bad'}`}>{signedNaira(r.profit)}</span>
           </div>
-          {(r.carried > 0 || r.upgradeCost > 0) && (
+          {(r.carried > 0 || r.upgradeCost > 0 || borrowed > 0 || b?.repaid > 0) && (
             <p className="md-hint">
               {r.carried > 0 && <>You still have {plural(r.carried, product.unit, product.units)} for tomorrow, so that stock isn't a cost yet. </>}
               {r.upgradeCost > 0 && <>You also invested {naira(r.upgradeCost)} in upgrades. That's not counted as today's cost because it keeps helping for the rest of the game. </>}
+              {borrowed > 0 && <>The {naira(borrowed)} you borrowed is not profit, because you must pay it back. </>}
+              {b?.repaid > 0 && <>You gave the bank its {naira(b.repaid - b.interest)} back. That's not a cost, because it was never yours. </>}
               This is why your cash changed by {signedNaira(r.cashEnd - r.cashStart)}, not by your profit.
             </p>
           )}

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { PRODUCTS, START_CASH, GAME_DAYS, WEEKS } from '../engine/products.js';
+import { PRODUCTS, GAME_DAYS, WEEKS } from '../engine/products.js';
 import { naira } from '../format.js';
 import AvatarPicker from './AvatarPicker.jsx';
 import MorningScene from '../art/MorningScene.jsx';
@@ -20,7 +20,7 @@ export default function Intro({ openWeek, firstWeek, oldGame, userName, avatar, 
       <div className="md-body">
         <h1 className="md-title md-title-xl">{userName ? `${userName}, open your stall` : 'Open your stall'}</h1>
         <p className="md-lede">
-          You have {naira(START_CASH)} and {GAME_DAYS} market days. Each morning you set a price and buy stock.
+          You have {naira(WEEKS[week].startCash)} and {GAME_DAYS} market days. Each morning you set a price and buy stock.
           Then shoppers choose between you and the other sellers. Each evening you find out why.
         </p>
         {oldGame && <p className="md-lede"><strong>The game is now {GAME_DAYS} days long, so your earlier 12-day game can't be continued. Start a new one here.</strong></p>}

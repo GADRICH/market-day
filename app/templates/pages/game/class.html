@@ -28,7 +28,7 @@
     <div class="mk-panel-head">
       <div>
         <h3 class="mk-h2" id="board-h">Class board</h3>
-        <p class="mk-sub">Best final cash from a ₦20,000 start, in a {{ game_days }}-day game{% if week_two_rows %} (Week 1){% endif %}.</p>
+        <p class="mk-sub">Best final cash from a ₦20,000 start, in a {{ game_days }}-day game{% if later_weeks %} (Week 1){% endif %}.</p>
       </div>
     </div>
     {% if ranked %}
@@ -68,23 +68,23 @@
       <p>{{ "When a student finishes all " ~ game_days ~ " market days, they'll be ranked here." if rows else "When your students create accounts and finish a game, they'll appear on this board." }}</p>
     </div>
     {% endif %}
-    {% if week_two_rows %}
+    {% for week, week_rows in later_weeks.items() %}
     <details class="mk-details" open>
-      <summary><strong>Week 2: {{ weeks[2] }}</strong></summary>
+      <summary><strong>Week {{ week }}: {{ weeks[week] }}</strong></summary>
       <ol class="mk-rows" role="list">
-        {% for row in week_two_rows %}
+        {% for row in week_rows %}
         <li class="mk-row">
           <span class="mk-who"><span class="mk-faint" style="font-family: var(--mk-display); font-weight: 800; width: 1.6em; text-align: right">{{ loop.index }}</span></span>
           <span class="mk-row-main"><span class="mk-row-title">{{ row.student.display_name or row.student.username }}</span></span>
           <span class="mk-row-side">
-            <strong class="num" style="font-size: 16px">{{ row.week_two.final_cash | naira }}</strong>
-            <span class="mk-grade g-{{ row.week_two.grade }}" aria-label="Best grade {{ row.week_two.grade }}">{{ row.week_two.grade }}</span>
+            <strong class="num" style="font-size: 16px">{{ row.later[week].final_cash | naira }}</strong>
+            <span class="mk-grade g-{{ row.later[week].grade }}" aria-label="Best grade {{ row.later[week].grade }}">{{ row.later[week].grade }}</span>
           </span>
         </li>
         {% endfor %}
       </ol>
     </details>
-    {% endif %}
+    {% endfor %}
     {% if old_rows %}
     <details class="mk-details">
       <summary><strong>Best scores from the older 12-day game</strong></summary>

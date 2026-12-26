@@ -14,14 +14,16 @@
 //   • Stock is limited, so early shoppers can empty a stall and later ones miss out.
 
 import { rngFor, normal, pick } from './rng.js';
-import { PRODUCTS, START_CASH, GAME_DAYS, GAME_VERSION, UPGRADES, WEEKS, roundPrice, upgradeCost as costOf } from './products.js';
+import { PRODUCTS, GAME_DAYS, GAME_VERSION, UPGRADES, WEEKS, roundPrice, upgradeCost as costOf } from './products.js';
 import { buildSchedule, conditionsFor, upcomingNews, EVENTS } from './events.js';
 import { STARTING_RIVALS, NEWCOMERS, newRival, planRival, NO_RULES } from './rivals.js';
+import { businessToday, cashToSpend, unitCostOf, MAX_HELPERS } from './business.js';
 import { explainDay } from './insights.js';
 import { awardBadges } from './badges.js';
 
 const BASE_NOTICE = 0.55;
 const SIGNBOARD_NOTICE = 0.7;
+const ADVERT_NOTICE = 0.2;
 const QUALITY_BOOST = 1.08;
 
 function wholesaleStep(product) {
@@ -39,8 +41,8 @@ export function newGame(productId, seed = Math.floor(Math.random() * 1e9), week 
     week,
     day: 1,
     days: GAME_DAYS,
-    startCash: START_CASH,
-    cash: START_CASH,
+    startCash: WEEKS[week].startCash,
+    cash: WEEKS[week].startCash,
     stock: 0,
     stockAvgCost: 0,
     upgrades: [],
@@ -134,6 +136,7 @@ export function startDay(state) {
       prevWholesale: state.history.length ? state.history[state.history.length - 1].wholesale : product.wholesale,
       plans,
       news,
+      ...(state.week === 3 && { business: businessToday(state, product, wholesale) }),
       marketNews,
       upcoming: upcomingNews(state.schedule, state.day, state.days),
       crowd: crowdLabel(conditions.shopperMult),
@@ -163,9 +166,15 @@ export function decisionCost(state, decision) {
   return { upgradeCost, stockCost, total: upgradeCost + stockCost };
 }
 
-export function maxAffordable(state, upgradeIds = []) {
+// `deal`: whether the student says yes to today's offer (Week 3).
+export function maxAffordable(state, upgradeIds = [], deal = false) {
   const { upgradeCost } = decisionCost(state, { buy: 0, upgrades: upgradeIds });
-  return Math.max(0, Math.floor((state.cash - upgradeCost) / state.today.wholesale));
+  return stockFor(state.today, cashToSpend(state, deal) - upgradeCost);
+}
+function stockFor(today, cash) {
+  const { bulk } = today.business || {};
+  if (bulk && cash >= bulk.min * bulk.price) return Math.floor(cash / bulk.price);
+  return Math.max(0, Math.floor(cash / today.wholesale));
 }
 
 // ── The market opens ─────────────────────────────────────────────────────────
@@ -175,32 +184,44 @@ export function runDay(state, decision) {
   const today = state.today;
   const rng = rngFor(state.seed, state.day, 1);
 
+  // Week 3: helpers, and the yes-or-no offer of the day.
+  const { business } = today;
+  const helpers = business ? Math.max(0, Math.min(MAX_HELPERS, Math.floor(decision.helpers) || 0)) : 0;
+  const deal = !!(decision.deal && business?.offer && cashToSpend(state, true) >= 0);
+  const offer = deal ? business.offer : null; // only if they said yes
+  const budgetToday = cashToSpend(state, deal);
+
   // Validate the decision against what the player can afford.
   // Upgrades the player cannot afford are skipped.
   const newUpgrades = [];
   let upgradeCost = 0;
   for (const id of decision.upgrades || []) {
     const valid = !state.upgrades.includes(id) && !newUpgrades.includes(id) && UPGRADES.some((u) => u.id === id);
-    if (valid && upgradeCost + costOf(id, product) <= state.cash) {
+    if (valid && upgradeCost + costOf(id, product) <= budgetToday) {
       newUpgrades.push(id);
       upgradeCost += costOf(id, product);
     }
   }
   const upgrades = [...state.upgrades, ...newUpgrades];
   const price = Math.min(product.maxPrice, roundPrice(Number(decision.price) || product.priceStep, product));
-  const buy = Math.max(0, Math.min(Math.floor(decision.buy) || 0, Math.floor((state.cash - upgradeCost) / today.wholesale)));
-  const purchases = buy * today.wholesale;
+  const buy = Math.max(0, Math.min(Math.floor(decision.buy) || 0, stockFor(today, budgetToday - upgradeCost)));
+  const unitCost = unitCostOf(today, buy);
+  const purchases = buy * unitCost;
 
   const stockStart = state.stock + buy;
   const avgCost = stockStart > 0 ? (state.stock * state.stockAvgCost + purchases) / stockStart : 0;
+
+  // A big order leaves before the market opens.
+  const ordered = offer?.id === 'BIG_ORDER' ? Math.min(offer.units, stockStart) : 0;
+  const orderRevenue = ordered * (offer?.price || 0);
 
   // Stalls
   const you = {
     id: 'you',
     price,
     quality: upgrades.includes('quality') ? QUALITY_BOOST : 1,
-    notice: upgrades.includes('signboard') ? SIGNBOARD_NOTICE : BASE_NOTICE,
-    stock: stockStart,
+    notice: (upgrades.includes('signboard') ? SIGNBOARD_NOTICE : BASE_NOTICE) + (offer?.id === 'ADVERT' ? ADVERT_NOTICE : 0),
+    stock: stockStart - ordered,
     sold: 0,
   };
   const activeRivals = state.rivals.filter((r) => r.active);
@@ -213,12 +234,14 @@ export function runDay(state, decision) {
     sold: 0,
   }));
   const stalls = [you, ...rivalStalls];
+  const canServe = business ? business.capacities[helpers] : Infinity;
+  const open = (s) => s.stock > 0 && (s !== you || you.sold < canServe);
 
   // Shoppers
   const c = today.conditions;
   const { rules = NO_RULES, spreadMult = 1 } = c; // missing from a day begun before Week 2 existed
   const shopperCount = Math.max(1, Math.round(product.shoppers * c.shopperMult * (0.9 + rng() * 0.2)));
-  const stats = { noticedYou: 0, boughtYou: 0, tooExpensive: 0, choseRival: 0, missedSoldOut: 0, leftMarket: 0, emptyHanded: 0 };
+  const stats = { noticedYou: 0, boughtYou: 0, tooExpensive: 0, choseRival: 0, missedSoldOut: 0, leftMarket: 0, emptyHanded: 0, ...(business && { missedQueue: 0 }) };
   const timeline = [];
   let soldOutAt = null;
 
@@ -232,7 +255,7 @@ export function runDay(state, decision) {
     let bestOpen = null;
     for (const s of noticed) {
       if (!bestAny || value(s) > value(bestAny)) bestAny = s;
-      if (s.stock > 0 && (!bestOpen || value(s) > value(bestOpen))) bestOpen = s;
+      if (open(s) && (!bestOpen || value(s) > value(bestOpen))) bestOpen = s;
     }
 
     let outcome;
@@ -244,8 +267,9 @@ export function runDay(state, decision) {
       stallId = bestOpen.id;
       if (bestOpen === you && you.stock === 0 && soldOutAt === null) soldOutAt = i / shopperCount;
     } else {
-      outcome = bestAny && value(bestAny) >= 0 ? 'sold_out' : 'too_expensive';
-      stallId = (bestOpen || bestAny).id;
+      const gaveUp = bestAny === you && you.stock > 0 && !open(you) && value(you) >= 0; // your queue was too long
+      outcome = gaveUp ? 'queue' : bestAny && value(bestAny) >= 0 ? 'sold_out' : 'too_expensive';
+      stallId = gaveUp ? 'you' : (bestOpen || bestAny).id;
       stats.leftMarket += 1;
       if (outcome === 'sold_out') stats.emptyHanded += 1; // could pay, but nothing was left
     }
@@ -254,6 +278,7 @@ export function runDay(state, decision) {
       stats.noticedYou += 1;
       if (outcome === 'bought' && stallId === 'you') stats.boughtYou += 1;
       else if (you.stock === 0 && bestAny === you && value(you) >= 0) stats.missedSoldOut += 1;
+      else if (business && !open(you) && you.stock > 0 && bestAny === you && value(you) >= 0) stats.missedQueue += 1;
       else if (value(you) < 0) stats.tooExpensive += 1;
       else stats.choseRival += 1;
     }
@@ -263,19 +288,29 @@ export function runDay(state, decision) {
 
   // Your accounts
   const sold = you.sold;
-  const unsold = stockStart - sold;
+  const unsold = stockStart - ordered - sold;
   const spoiled = product.perishable ? (upgrades.includes('cooler') ? Math.ceil(unsold / 3) : unsold) : 0;
   const carried = unsold - spoiled;
   const revenue = sold * price;
-  const cogs = Math.round(sold * avgCost);
+  const cogs = Math.round((sold + ordered) * avgCost);
   const spoiledLoss = Math.round(spoiled * avgCost);
   const inspected = !!(rules.cap || rules.floor) && rngFor(state.seed, state.day, 3)() < 0.5;
   const illegal = isIllegal(price, rules) && sold > 0;
   const fine = illegal && inspected ? fineFor(product) : 0;
   const taxPaid = sold * rules.tax;
-  const dayCosts = product.stallFee + taxPaid + fine;
-  const profit = revenue - cogs - spoiledLoss - dayCosts;
-  const cashEnd = state.cash - upgradeCost - purchases + revenue - dayCosts;
+  // Week 3
+  const wages = helpers * (business?.wage || 0);
+  const robbed = business?.offer?.id === 'THIEVES' && rngFor(state.seed, state.day, 4)() < business.offer.chance;
+  const stolen = robbed && !deal ? Math.round(revenue * business.offer.share) : 0;
+  const loan = offer?.id === 'LOAN' ? { amount: offer.amount, owed: offer.owed, dueDay: offer.dueDay } : state.loan || null;
+  const repaid = loan && state.day === loan.dueDay ? loan.owed : 0;
+  const interest = repaid ? loan.owed - loan.amount : 0;
+  const offerCost = offer?.cost || 0;
+
+  const dayCosts = product.stallFee + taxPaid + fine + wages + stolen;
+  const profit = revenue + orderRevenue - cogs - spoiledLoss - dayCosts - offerCost - interest;
+  const cashOpen = budgetToday - upgradeCost - purchases + orderRevenue; // when the market opens
+  const cashEnd = cashOpen + revenue - dayCosts - repaid;
 
   // Rivals' accounts and reactions
   const rivals = state.rivals.map((r) => {
@@ -354,6 +389,12 @@ export function runDay(state, decision) {
     illegal,
     fine,
     taxPaid,
+    unitCost,
+    stockOpen: stockStart - ordered,
+    cashOpen,
+    ...(business && {
+      business: { helpers, canServe, wage: business.wage, wages, bulk: business.bulk, offer: business.offer, deal, offerCost, ordered, orderRevenue, robbed, stolen, interest, repaid, owed: repaid ? 0 : loan?.owed || 0, capacities: business.capacities },
+    }),
     purchases,
     upgradeCost,
     newUpgrades,
@@ -391,6 +432,7 @@ export function runDay(state, decision) {
     upgrades,
     rivals,
     lastPrices: allPrices,
+    ...(business && { loan: repaid ? null : loan }),
     pendingEntrant,
     history,
     badges: badges.all,
