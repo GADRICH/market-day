@@ -16,7 +16,7 @@ export default function Evening({ report: r, game, product, onNext }) {
     return () => clearTimeout(t);
   }, [toast]);
 
-  const b = r.business; // Week 3 only
+  const b = r.business; // Weeks 3 and 4
   const gone = r.sold + (b?.ordered || 0);
   const rows = [
     { label: `Sales: ${r.sold} × ${naira(r.price)}`, value: r.revenue },
@@ -29,9 +29,11 @@ export default function Evening({ report: r, game, product, onNext }) {
     ...(b?.wages ? [{ label: `Wages: ${b.helpers} × ${naira(b.wage)}`, value: -b.wages }] : []),
     ...(b?.offerCost ? [{ label: b.offer.id === 'THIEVES' ? 'Insurance' : 'Radio advert', value: -b.offerCost }] : []),
     ...(b?.stolen ? [{ label: 'Stolen by thieves', value: -b.stolen }] : []),
+    ...(b?.earned ? [{ label: 'Interest on your savings', value: b.earned }] : []),
     ...(b?.interest ? [{ label: 'Interest on your loan', value: -b.interest }] : []),
   ];
 
+  const saved = b?.deal && b.offer.save ? b.offer.save : 0;
   const borrowed = b?.deal && b.offer.id === 'LOAN' ? b.offer.amount : 0;
 
   const sellers = [
@@ -93,11 +95,13 @@ export default function Evening({ report: r, game, product, onNext }) {
             <span>Profit</span>
             <span className={`md-num ${r.profit >= 0 ? 'md-good' : 'md-bad'}`}>{signedNaira(r.profit)}</span>
           </div>
-          {(r.carried > 0 || r.upgradeCost > 0 || borrowed > 0 || b?.repaid > 0) && (
+          {(r.carried > 0 || r.upgradeCost > 0 || borrowed > 0 || b?.repaid > 0 || saved > 0 || b?.savingsBack > 0) && (
             <p className="md-hint">
               {r.carried > 0 && <>You still have {plural(r.carried, product.unit, product.units)} for tomorrow, so that stock isn't a cost yet. </>}
               {r.upgradeCost > 0 && <>You also invested {naira(r.upgradeCost)} in upgrades. That's not counted as today's cost because it keeps helping for the rest of the game. </>}
               {borrowed > 0 && <>The {naira(borrowed)} you borrowed is not profit, because you must pay it back. </>}
+              {saved > 0 && <>The {naira(saved)} in the bank is still yours, so it is not a cost. </>}
+              {b?.savingsBack > 0 && <>The bank gave back the {naira(b.savingsBack - b.earned)} you saved. </>}
               {b?.repaid > 0 && <>You gave the bank its {naira(b.repaid - b.interest)} back. That's not a cost, because it was never yours. </>}
               This is why your cash changed by {signedNaira(r.cashEnd - r.cashStart)}, not by your profit.
             </p>

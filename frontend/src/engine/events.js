@@ -194,6 +194,78 @@ export const EVENTS = {
     kind: 'business',
     concept: 'advertising',
   },
+
+  // Week 4: the wider economy. `lasting` changes stay for the rest of the week and
+  // build on each other, because the economy doesn't reset overnight.
+  GROWTH: {
+    id: 'GROWTH',
+    title: 'The economy is growing',
+    headline: 'Factories, farms and shops are producing more, and hiring.',
+    effect: 'More shoppers will come, with more money to spend.',
+    duration: 1,
+    lasting: { shopperMult: 1.1, wtpMult: 1.08 },
+    kind: 'economy',
+    concept: 'growth',
+  },
+  INFLATION: {
+    id: 'INFLATION',
+    title: 'Prices are rising everywhere',
+    headline: 'People have more money, but there are not enough goods to buy with it.',
+    effect: 'Your stock costs more, and shoppers expect to pay more.',
+    duration: 1,
+    lasting: { wholesaleMult: 1.15, wtpMult: 1.15 },
+    kind: 'economy',
+    concept: 'inflation',
+  },
+  WEAK_NAIRA: {
+    id: 'WEAK_NAIRA',
+    title: 'The naira loses value',
+    headline: 'It now takes more naira to buy one dollar, so everything from abroad costs more.',
+    effect: 'Your stock costs about 15% more.',
+    duration: 1,
+    lasting: { wholesaleMult: 1.15 },
+    kind: 'economy',
+    concept: 'exchange_rate',
+  },
+  RATE_RISE: {
+    id: 'RATE_RISE',
+    title: 'Interest rates go up',
+    headline: 'To slow inflation, the central bank raises interest rates.',
+    duration: 1,
+    lasting: { shopperMult: 0.92, wtpMult: 0.97 },
+    kind: 'economy',
+    concept: 'interest_rates',
+  },
+  LAYOFFS: {
+    id: 'LAYOFFS',
+    title: 'A big factory closes',
+    headline: 'Hundreds of workers near the market have lost their jobs.',
+    effect: 'Shoppers have less to spend.',
+    duration: 1,
+    lasting: { shopperMult: 0.95, wtpMult: 0.87 },
+    kind: 'economy',
+    concept: 'unemployment',
+  },
+  PUBLIC_WORKS: {
+    id: 'PUBLIC_WORKS',
+    title: 'The government builds a road',
+    headline: 'The government is spending on a new road and hiring local workers.',
+    effect: 'People have wages again, and they are spending them.',
+    duration: 1,
+    lasting: { shopperMult: 1.1, wtpMult: 1.15 },
+    kind: 'economy',
+    concept: 'fiscal_policy',
+  },
+  IMPORTS: {
+    id: 'IMPORTS',
+    title: 'Trade with a neighbour',
+    headline: 'A trade deal lets in supplies from a country that makes them more cheaply.',
+    effect: 'Your stock costs about 20% less.',
+    duration: 1,
+    lasting: { wholesaleMult: 0.8 },
+    kind: 'economy',
+    concept: 'trade',
+  },
 };
 
 export const WEATHER = {
@@ -233,12 +305,25 @@ const BUSINESS_WEEKS = [
   ['HELPERS', 'ADVERT', 'LOAN', 'BULK_PRICE', 'THIEVES', 'BIG_ORDER', 'crowd'],
 ];
 
+// Week 4, days 1 to 7. Each order tells a story that makes sense: rates only go up
+// after inflation, jobs are lost after spending slows, and the government answers that.
+const ECONOMY_WEEKS = [
+  ['GROWTH', 'INFLATION', 'RATE_RISE', 'LAYOFFS', 'PUBLIC_WORKS', 'WEAK_NAIRA', 'IMPORTS'],
+  ['GROWTH', 'INFLATION', 'WEAK_NAIRA', 'RATE_RISE', 'LAYOFFS', 'PUBLIC_WORKS', 'IMPORTS'],
+  ['GROWTH', 'WEAK_NAIRA', 'INFLATION', 'RATE_RISE', 'IMPORTS', 'LAYOFFS', 'PUBLIC_WORKS'],
+  ['WEAK_NAIRA', 'INFLATION', 'RATE_RISE', 'LAYOFFS', 'PUBLIC_WORKS', 'IMPORTS', 'GROWTH'],
+];
+
 // Build the whole week's news at the start, from the seed.
 export function buildSchedule(seed, productId, week = 1) {
   const rng = rngFor(seed, 0, 99);
   if (week === 2) {
     // Mostly sunny, so that what changes from day to day is the government's doing.
     return [{ weather: 'sunny', events: [] }, ...pick(rng, POLICY_WEEKS).map((id) => ({ weather: rng() < 0.2 ? 'hot' : 'sunny', events: [id] }))];
+  }
+  if (week === 4) {
+    // Always sunny, so that changes in the crowd come from the economy.
+    return [{ weather: 'sunny', events: [] }, ...pick(rng, ECONOMY_WEEKS).map((id) => ({ weather: 'sunny', events: [id] }))];
   }
   const chargers = productId === 'chargers';
   if (week === 3) {
@@ -281,6 +366,13 @@ export function conditionsFor(schedule, day, product) {
     if (ev.cap) rules.cap = naira(ev.cap);
     if (ev.floor) rules.floor = naira(ev.floor);
     if (ev.tax) rules.tax = naira(ev.tax);
+  }
+  for (const id of schedule.slice(1, day + 1).flatMap((d) => d.events)) {
+    const { lasting } = EVENTS[id];
+    if (!lasting) continue;
+    shopperMult *= lasting.shopperMult ?? 1;
+    wtpMult *= lasting.wtpMult ?? 1;
+    wholesaleMult *= lasting.wholesaleMult ?? 1;
   }
   return { weather: entry.weather, events: entry.events, shopperMult, wtpMult, wholesaleMult, spreadMult, rules };
 }

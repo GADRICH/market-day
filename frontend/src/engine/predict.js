@@ -104,6 +104,38 @@ export function questionFor(state, decision) {
         prompt: `The advert costs ${naira(state.today.business.offer.cost)}. You said ${decision.deal ? 'yes' : 'no'}. If you had said ${decision.deal ? 'no' : 'yes'}, what would happen to today's profit?`,
         options: PROFIT_OPTIONS,
       };
+    case 'GROWTH': {
+      const more = Math.min(Math.ceil(buy * 1.3), maxAffordable(state, decision.upgrades));
+      if (more > buy) return bring(more, 'growth');
+      break;
+    }
+    case 'INFLATION':
+      if (canRaise) return charge(price + nudge, 'inflation');
+      break;
+    case 'WEAK_NAIRA':
+      return {
+        kind: 'dollar', concept: 'exchange_rate',
+        prompt: 'Imagine one dollar goes from ₦1,000 to ₦1,200. A bag of wheat from abroad costs $20. What happens to its price in naira?',
+        options: [{ id: 'up', text: 'It goes from ₦20,000 to ₦24,000' }, { id: 'same', text: 'It stays at ₦20,000' }, { id: 'down', text: 'It falls to ₦16,000' }],
+      };
+    case 'RATE_RISE':
+      return {
+        kind: 'rates', concept: 'interest_rates',
+        prompt: `Banks now pay more interest on savings, and charge more for loans. How will most families change what they spend in markets like this?`,
+        options: [{ id: 'less', text: 'They will spend less' }, { id: 'more', text: 'They will spend more' }, { id: 'same', text: 'It makes no difference' }],
+      };
+    case 'LAYOFFS':
+      if (price - nudge > state.today.wholesale) return charge(price - nudge, 'unemployment');
+      break;
+    case 'PUBLIC_WORKS':
+      return {
+        kind: 'crowd', concept: 'fiscal_policy',
+        prompt: `Yesterday ${state.history[state.history.length - 1].shoppers} shoppers came to the market. The government is now paying workers to build a road. What will happen today?`,
+        options: [{ id: 'more', text: 'More shoppers will come' }, { id: 'less', text: 'Fewer shoppers will come' }, { id: 'same', text: 'Exactly the same number' }],
+      };
+    case 'IMPORTS':
+      if (price - nudge > state.today.wholesale) return charge(price - nudge, 'trade');
+      break;
     case 'SUBSTITUTE':
     case 'FEW_CHOICES':
       return {
@@ -264,6 +296,26 @@ function truth(q, state, decision, report) {
     };
   }
 
+  if (q.kind === 'dollar') {
+    return { answers: ['up'], why: 'Before, 20 × ₦1,000 = ₦20,000. Now 20 × ₦1,200 = ₦24,000. The dollar price did not change, but each dollar costs more naira.' };
+  }
+  if (q.kind === 'rates') {
+    const before = state.history[state.history.length - 1];
+    return {
+      answers: ['less'],
+      why: `Saving pays more and loans cost more, so many families spend less. Today ${report.shoppers} shoppers came${before ? `, and ${before.shoppers} the day before` : ''}.`,
+    };
+  }
+  if (q.kind === 'crowd') {
+    const before = state.history[state.history.length - 1].shoppers;
+    const change = report.shoppers - before;
+    return {
+      answers: [change > 0 ? 'more' : change < 0 ? 'less' : 'same'],
+      why: `${report.shoppers} shoppers came today, and ${before} yesterday. ${change > 0
+        ? 'Workers on the road are paid, and they spend their wages in the market.'
+        : 'Spending on a road brings in more shoppers on most days, but some days are quieter than others.'}`,
+    };
+  }
   if (q.kind === 'loan') {
     const { amount, owed } = state.today.business.offer;
     return {

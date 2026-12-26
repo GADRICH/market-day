@@ -126,4 +126,39 @@ export const CONCEPTS = {
     short: 'Paying to be noticed.',
     text: 'Sellers do not only compete on price. An advert brings more people to your stall. It pays for itself only if the extra profit is more than the advert cost, and if you can serve the extra people.',
   },
+  growth: {
+    term: 'Economic growth',
+    short: 'A country producing more than before.',
+    text: 'GDP is the value of everything a country produces in a year. When it grows, there are usually more jobs and people earn more, so they spend more in markets like yours.',
+  },
+  inflation: {
+    term: 'Inflation',
+    short: 'Prices rise, so money buys less.',
+    text: 'Inflation is when prices in general keep going up, not just one price. The same ₦1,000 then buys less than before. If your cash grows more slowly than prices, you are really getting poorer.',
+  },
+  exchange_rate: {
+    term: 'Exchange rate',
+    short: "The price of one country's money in another's.",
+    text: 'When the naira loses value, each dollar costs more naira. Goods from abroad, like wheat or phone parts, then cost more here. But goods made here become cheaper for people in other countries to buy.',
+  },
+  interest_rates: {
+    term: 'Interest rates',
+    short: 'Higher rates mean more saving and less spending.',
+    text: 'The central bank can raise interest rates to slow inflation. Saving then pays more and borrowing costs more, so people spend less. Prices rise more slowly, but shops sell less too.',
+  },
+  unemployment: {
+    term: 'Unemployment',
+    short: 'People who want work but cannot find it.',
+    text: 'People without wages spend less, so shops near them sell less and may let workers go too. That is how job losses can spread through an economy.',
+  },
+  fiscal_policy: {
+    term: 'Government spending',
+    short: 'Spending on roads and services also creates jobs.',
+    text: 'When people spend too little, a government can spend more, for example on roads. The workers it pays then spend their wages in shops and markets. The money comes from taxes or borrowing.',
+  },
+  trade: {
+    term: 'International trade',
+    short: 'Buying from those who make it for less.',
+    text: 'Countries gain when each makes more of what it is best at and buys the rest from others. Buyers get lower prices. But local makers of the same goods may lose sales, so not everyone gains.',
+  },
 };

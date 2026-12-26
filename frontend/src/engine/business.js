@@ -1,3 +1,6 @@
+// Choices beyond price and stock: Week 3's helpers and offers, and Week 4's savings
+// account.
+//
 // Week 3: growing a business. You start small and alone, so the number of
 // shoppers you can serve holds you back. Every number here is worked out from
 // the product, so all three products pose the same choices.
@@ -22,6 +25,7 @@ export function capacities(product) {
 // What this morning offers. Kept in state.today, so the screens and the market agree.
 export function businessToday(state, product, wholesale) {
   const events = state.schedule[state.day].events;
+  if (state.week === 4) return { wage: 0, capacities: null, bulk: null, offer: offerFor(events[0], state, product, wholesale), owed: 0 };
   const bulkOpen = state.schedule.slice(1, state.day + 1).some((d) => d.events.includes('BULK_PRICE'));
   return {
     wage: money(product.stallFee * 0.55),
@@ -43,6 +47,8 @@ function offerFor(event, state, product, wholesale) {
       return { id: event, cost: money(product.stallFee * 0.7), chance: 0.25, share: 0.5 };
     case 'ADVERT':
       return { id: event, cost: money(product.stallFee * 0.6) };
+    case 'RATE_RISE':
+      return { id: event, cost: 0, save: state.startCash / 2, pays: Math.round(state.startCash * 0.55), dueDay: state.days };
     default:
       return null;
   }
@@ -54,5 +60,5 @@ export const unitCostOf = (today, buy) => (today.business?.bulk && buy >= today.
 // Cash you can spend this morning, once today's offer is settled.
 export function cashToSpend(state, deal) {
   const offer = state.today.business?.offer;
-  return state.cash + (deal && offer ? (offer.amount || 0) - offer.cost : 0);
+  return state.cash + (deal && offer ? (offer.amount || 0) - (offer.save || 0) - offer.cost : 0);
 }
