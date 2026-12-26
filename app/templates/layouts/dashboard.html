@@ -18,7 +18,7 @@
 {% set ep = request.endpoint %}
 {% block body_class %}mk{% endblock %}
 {% block head %}
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/market.css') }}" />
+  <link rel="stylesheet" href="{{ asset_url('css/market.css') }}" />
   {% block page_head %}{% endblock %}
 {% endblock %}
 {% block body %}

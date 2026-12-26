@@ -2,16 +2,15 @@
   templates/layouts/auth.html — sign in, create account, reset password.
 
   Same look as the rest of Market Day (static/css/market.css): the form sits
-  on plain white, and laptops also get a green panel with a real screen from
-  the game. To use a photo or a generated picture there instead, swap the
-  image inside .au-art; it is cropped to fit.
+  on plain white, next to a picture of the game's market (above it on phones).
+  The picture is .au-art; its top half is sky, where the headline goes.
 
   Block for child templates: auth_content.
 #}
 {% extends "layouts/base.html" %}
 {% block body_class %}mk au-page{% endblock %}
 {% block head %}
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/market.css') }}" />
+  <link rel="stylesheet" href="{{ asset_url('css/market.css') }}" />
 {% endblock %}
 {% block body %}
 <div class="au">
@@ -26,7 +25,7 @@
   <aside class="au-side">
     <p class="au-headline">Set a price. See who buys. Find out why.</p>
     <p class="au-lede">Twelve days running a stall in a Nigerian market, with the economics explained every evening.</p>
-    <div class="au-art"><img src="{{ url_for('static', filename='img/screens/laptop-market.webp') }}" width="2120" height="1346" alt="" /></div>
+    <img class="au-art" src="{{ url_for('static', filename='img/home/panel.webp') }}" width="1200" height="1200" alt="" />
   </aside>
 </div>
 <script>

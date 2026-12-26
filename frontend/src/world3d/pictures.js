@@ -103,4 +103,15 @@ pictures.street = () => {
   c.lookAt(0, 2.28, 0);
   return shoot(scene, c, 1493, 640, 0.72);
 };
+// For the home page: big goods, and people standing full length.
+for (const id of ['puffpuff', 'zobo', 'chargers']) pictures[`home-${id}`] = () => shoot(part('you', isBasin, id, 1), flat(1.1, 0.72, 0.5, 1.12, 0.36), 1100, 720);
+for (const id of ['female', 'male', 'tunde', 'chidi', 'bola']) {
+  pictures[`home-${id}`] = () => {
+    const p = person(SELLERS[id], { female: 0.25, male: -0.2, tunde: 0.2, chidi: 0, bola: -0.25 }[id]);
+    if (id === 'female' || id === 'chidi') p.wave = id === 'female' ? 1 : 0;
+    p.t = 0.35;
+    p.pose(0.001, 0);
+    return shoot(lit(p), flat(1.2, 2.2, 0, 1.06, 0.08), 600, 1100);
+  };
+}
 window.pictures = pictures;

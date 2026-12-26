@@ -280,7 +280,7 @@ export function makeStreet(scene) {
   scene.add(
     palm(-4.9, -13, 5.9, 0.9),
     palm(9.4, -13, 5.6, -0.8),
-    palm(16.5, -12, 8.6, -0.8),
+    palm(18.3, -12, 8.6, -0.8),
     palm(-19, -11, 8, 0.7),
     tree(2.3, -15.5, 1.32),
     tree(-11.6, -14.8, 1.35),
@@ -289,9 +289,9 @@ export function makeStreet(scene) {
     tree(7.4, -17, 1.2),
   );
   scene.add(danfo(10.4, -4.1, -0.25));
-  const b = new Batch();
+  const w = new Batch();
   for (const x of [-11.5, 1.95, 15]) {
-    b.add(cyl(0.08, 0.11, 7, 9), '#6f5a45', M(x, 3.5, -7.6)).add(box(1.7, 0.09, 0.09), '#6f5a45', M(x, 6.5, -7.6));
+    w.add(cyl(0.08, 0.11, 7, 9), '#6f5a45', M(x, 3.5, -7.6)).add(box(1.7, 0.09, 0.09), '#6f5a45', M(x, 6.5, -7.6));
   }
   for (const [a, e] of [
     [-11.5, 1.95],
@@ -304,8 +304,11 @@ export function makeStreet(scene) {
         const t = k / 12;
         pts.push(new THREE.Vector3(a + (e - a) * t + o, 6.55 - Math.sin(t * Math.PI) * 0.75, -7.6));
       }
-      b.add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 20, 0.014, 4), '#2b2622');
+      w.add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 20, 0.014, 4), '#2b2622');
     }
+  const wires = w.mesh();
+  scene.add(wires);
+  const b = new Batch();
   // sacks, crates and basins along the shops
   for (const [x, z] of [
     [-6.9, -6.2],
@@ -326,7 +329,7 @@ export function makeStreet(scene) {
   ])
     b.add(rbox(0.56, 0.32, 0.42), k, M(x, y, z, 0, rnd(-0.2, 0.2)));
   scene.add(b.mesh());
-  return { ground: g };
+  return { ground: g, wires };
 }
 
 export function makeRain() {
