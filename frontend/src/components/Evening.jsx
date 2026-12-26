@@ -49,6 +49,14 @@ export default function Evening({ report: r, game, product, onNext }) {
       {/* Why */}
       <div className="md-card">
         <h3>What happened and why</h3>
+        {r.guess && (
+          <div className={`md-insight md-guess ${r.guess.right ? 'good' : 'tip'}`}>
+            <div className="md-label">{r.guess.prompt}</div>
+            <div className="md-insight-title">{r.guess.right ? `You were right: ${r.guess.said.toLowerCase()}` : `You said “${r.guess.said}”. The answer was “${r.guess.answer}”.`}</div>
+            <div className="md-muted">{r.guess.why}</div>
+            <ConceptChip id={r.guess.concept} onOpen={setConcept} />
+          </div>
+        )}
         {r.insights.map((ins) => (
           <div key={ins.title} className={`md-insight ${ins.tone}`}>
             <div>
@@ -117,7 +125,7 @@ export default function Evening({ report: r, game, product, onNext }) {
 
       <div className="md-actionbar">
         <button className="md-btn md-btn-primary md-btn-big" onClick={onNext}>
-          {isLast ? (game.bust ? 'See what happened' : 'See your final results') : `Start day ${r.day + 1}`}
+          {isLast ? 'Finish with a few questions' : `Start day ${r.day + 1}`}
         </button>
       </div>
 

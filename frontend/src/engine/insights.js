@@ -3,7 +3,7 @@
 
 import { EVENTS } from './events.js';
 
-const naira = (n) => `₦${Math.round(n).toLocaleString()}`;
+export const naira = (n) => `₦${Math.round(n).toLocaleString()}`;
 
 export function explainDay(r, prev, product) {
   const out = [];

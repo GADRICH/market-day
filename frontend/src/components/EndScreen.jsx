@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { finalGrade } from '../engine/market.js';
+import { ideasOf, markQuiz } from '../engine/replay.js';
 import { BADGES } from '../engine/badges.js';
 import { EVENTS, WEATHER } from '../engine/events.js';
 import { PRODUCTS } from '../engine/products.js';
@@ -33,7 +34,9 @@ export default function EndScreen({ game, product, saveStatus, leaderboard, onPl
   const [concept, setConcept] = useState(null);
   const { grade, label, ratio } = finalGrade(game);
   const profit = game.cash - game.startCash;
-  const learned = [...new Set(game.history.flatMap((d) => (d.insights || []).map((i) => i.concept)))];
+  const learned = [...new Set(game.history.flatMap(ideasOf))];
+  const marks = game.quiz && markQuiz(game, game.quiz);
+  const guesses = game.history.filter((d) => d.guess);
   const best = [...game.history].sort((a, b) => b.profit - a.profit)[0];
 
   useEffect(() => scrollToTop(), []);
@@ -56,6 +59,12 @@ export default function EndScreen({ game, product, saveStatus, leaderboard, onPl
             You started with {naira(game.startCash)} and finished with <strong style={{ color: 'var(--text-primary)' }}>{naira(game.cash)}</strong>
             {' '}(<span className={profit >= 0 ? 'md-good' : 'md-bad'}>{signedNaira(profit)}, {Math.round((ratio - 1) * 100)}%</span>).
           </div>
+          {(marks || guesses.length > 0) && (
+            <div className="md-muted" style={{ fontSize: 16, marginTop: 4 }}>
+              {marks && <>You got <strong style={{ color: 'var(--text-primary)' }}>{marks.filter((m) => m.right).length} of {marks.length}</strong> questions right. </>}
+              {guesses.length > 0 && <>Before the market opened, you guessed right on {guesses.filter((d) => d.guess.right).length} of {guesses.length} days.</>}
+            </div>
+          )}
           {best && <div className="md-faint" style={{ marginTop: 4 }}>Best day: day {best.day}, {signedNaira(best.profit)} at {naira(best.price)}.</div>}
         </div>
       </div>

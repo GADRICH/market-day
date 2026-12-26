@@ -24,7 +24,6 @@ export const EVENTS = {
     duration: 1,
     wholesaleMult: 0.8,
     kind: 'supply',
-    concept: 'costpush',
   },
   SALARY_DAY: {
     id: 'SALARY_DAY',

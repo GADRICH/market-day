@@ -90,6 +90,10 @@ _DAY = {"price": 110, "bought": 60, "upgrades": []}
     {"days": [_DAY] * (GAME_DAYS + 1)},                                   # too long
     {"days": [{**_DAY, "bought": 100_000}] + [_DAY] * (GAME_DAYS - 1)},   # could not afford it
     {"days": [{**_DAY, "price": 111}] + [_DAY] * (GAME_DAYS - 1)},        # not a price the game allows
+    {"days": [{**_DAY, "guess": "banana"}] + [_DAY] * (GAME_DAYS - 1)},
+    {"days": [{**_DAY, "guess": 5}] + [_DAY] * (GAME_DAYS - 1)},
+    {"quiz": [0, 0]},                                        # not the questions that were asked
+    {"quiz": "all correct"},
     {"days": [{**_DAY, "upgrades": ["money_printer"]}] + [_DAY] * (GAME_DAYS - 1)},
 ])
 def test_save_result_rejects_games_that_never_happened(authenticated_client, db_session, bad):
@@ -97,6 +101,33 @@ def test_save_result_rejects_games_that_never_happened(authenticated_client, db_
     assert resp.status_code == 400
     assert "error" in resp.get_json()
     assert db_session.query(GameResult).count() == 0
+
+
+def test_answers_are_marked_on_the_server_and_only_once(client, db_session, sample_user, sample_teacher):
+    _login(client, sample_user)
+    days = [{**_DAY, "guess": "none"}] + [_DAY] * (GAME_DAYS - 1)
+    client.post("/game/api/results", json=_game(days=days))
+    saved = db_session.query(GameResult).one()
+    assert saved.quiz is None
+    assert len(saved.guesses) == 1
+
+    # Another game with the same seed can't add its answers to this one
+    client.post("/game/api/results", json=_game(quiz=[0, 0, 0, 0, 0]))
+    assert db_session.query(GameResult).one().quiz is None
+
+    client.post("/game/api/results", json=_game(days=days, quiz=[0, 0, 0, 0, 0]))
+    marks = db_session.query(GameResult).one().quiz
+    assert len(marks) == 5 and all(set(m) == {"concept", "right"} for m in marks)
+    right = sum(m["right"] for m in marks)
+
+    client.post("/game/api/results", json=_game(days=days, quiz=[1, 1, 1, 1, 1]))
+    assert db_session.query(GameResult).one().quiz == marks
+
+    assert f"{right} of 5" in client.get("/game/history").get_data(as_text=True)
+    _login(client, sample_teacher)
+    html = client.get("/game/class").get_data(as_text=True)
+    assert "What to teach next" in html
+    assert f"Questions at the end: {right} of 5 right" in html
 
 
 def test_saving_the_same_game_twice_keeps_one_result(authenticated_client, db_session):

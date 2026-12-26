@@ -1,11 +1,14 @@
-import { useCallback, useEffect, useState } from 'react';
-import { newGame, startDay, runDay } from './engine/market.js';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { newGame, startDay } from './engine/market.js';
+import { playDay } from './engine/predict.js';
+import { quizFor } from './engine/quiz.js';
 import { PRODUCTS, GAME_VERSION } from './engine/products.js';
 import Intro from './components/Intro.jsx';
 import Hud from './components/Hud.jsx';
 import Morning from './components/Morning.jsx';
 import MarketScene, { stockAndCash } from './components/MarketScene.jsx';
 import Evening from './components/Evening.jsx';
+import Check from './components/Check.jsx';
 import EndScreen from './components/EndScreen.jsx';
 import { scrollToTop } from './layout.js';
 import { sendResult } from './save.js';
@@ -13,7 +16,7 @@ import { loadStage } from './components/Market3D.jsx';
 import { AvatarContext, loadAvatar, saveAvatar } from './avatar.js';
 import AvatarPicker from './components/AvatarPicker.jsx';
 
-// Phases: intro → morning → market → evening → (morning … ) → end
+// Phases: intro → morning → market → evening → (morning … ) → check → end
 // The game is saved in the browser after every step, so a refresh never loses progress.
 
 const storageKey = (uid) => `market-day:v1:${uid || 'guest'}`;
@@ -41,10 +44,13 @@ function hasOldGame(uid) {
   }
 }
 
+// Games saved before the check existed go straight to the results.
+const needsCheck = (g) => !g.quiz && !g.checkDone && !(g.savedAt && !g.history.some((d) => d.ideas)) && quizFor(g).length > 0;
+
 export default function App({ config }) {
   const [oldGame] = useState(() => hasOldGame(config.userId)); // read before the game below is stored over it
   const [game, setGame] = useState(() => loadGame(config.userId));
-  const [phase, setPhase] = useState(() => (game ? (game.over ? 'end' : 'morning') : 'intro'));
+  const [phase, setPhase] = useState(() => (game ? (!game.over ? 'morning' : needsCheck(game) ? 'check' : 'end') : 'intro'));
   const [pending, setPending] = useState(null); // result of runDay while the market animates
   const [live, setLive] = useState(null); // stock and cash while the market is open
   const [report, setReport] = useState(null);
@@ -79,8 +85,8 @@ export default function App({ config }) {
     scrollToTop();
   };
 
-  const openMarket = (decision) => {
-    const result = runDay(game, decision);
+  const openMarket = (decision, guess) => {
+    const result = playDay(game, decision, guess);
     setPending(result);
     setLive(stockAndCash(result.report, 0));
     setPhase('market');
@@ -96,11 +102,22 @@ export default function App({ config }) {
   };
 
   const nextDay = () => {
-    if (game.over) setPhase('end');
+    if (game.over) {
+      setSaveStatus(null);
+      setPhase(needsCheck(game) ? 'check' : 'end');
+    }
     else {
       setGame(startDay(game));
       setPhase('morning');
     }
+    scrollToTop();
+  };
+
+  // The answers go to the server with the game, so its result is saved again with them.
+  const finishCheck = (quiz) => {
+    setGame({ ...game, checkDone: true, ...(quiz && { quiz, savedAt: null }) });
+    setSaveStatus(null);
+    setPhase('end');
     scrollToTop();
   };
 
@@ -111,35 +128,36 @@ export default function App({ config }) {
     scrollToTop();
   };
 
-  // Save the finished game to the server once, then load the leaderboard.
-  const saveResult = useCallback(async (g) => {
+  // Save the finished game as soon as it is over, and once more with the answers to
+  // the check. One at a time, so the server never sees the same game twice at once.
+  const saving = useRef(Promise.resolve());
+  const saveResult = useCallback((g) => {
     if (!config.saveUrl) {
       setSaveStatus('offline');
       return;
     }
-    if (!g.savedAt) {
-      setSaveStatus('saving');
-      const status = await sendResult(g, config);
-      if (status !== 'saved') {
-        setSaveStatus(status);
-        return;
-      }
-      setGame((cur) => (cur && cur.seed === g.seed ? { ...cur, savedAt: Date.now() } : cur));
-    }
-    setSaveStatus('saved');
-    if (config.leaderboardUrl) {
-      try {
-        const lb = await fetch(config.leaderboardUrl, { credentials: 'same-origin' });
-        if (lb.ok) setLeaderboard(await lb.json());
-      } catch {
-        /* the game is saved; only the leaderboard is missing */
-      }
+    setSaveStatus(g.savedAt ? 'saved' : 'saving');
+    saving.current = saving.current.then(async () => {
+      const status = g.savedAt ? 'saved' : await sendResult(g, config);
+      // Answers given while this was on its way still have to be sent.
+      if (status === 'saved') setGame((cur) => (cur && cur.seed === g.seed && cur.quiz === g.quiz ? { ...cur, savedAt: cur.savedAt || Date.now() } : cur));
+      setSaveStatus(status);
+    });
+  }, [config]);
+
+  const loadLeaderboard = useCallback(async () => {
+    try {
+      const lb = await fetch(config.leaderboardUrl, { credentials: 'same-origin' });
+      if (lb.ok) setLeaderboard(await lb.json());
+    } catch {
+      /* the game is saved; only the leaderboard is missing */
     }
   }, [config]);
 
   useEffect(() => {
-    if (phase === 'end' && game && saveStatus === null) saveResult(game);
-  }, [phase, game, saveStatus, saveResult]);
+    if ((phase === 'check' || phase === 'end') && game && saveStatus === null) saveResult(game);
+    if (phase === 'end' && saveStatus === 'saved' && config.leaderboardUrl) loadLeaderboard();
+  }, [phase, game?.seed, saveStatus, saveResult, loadLeaderboard, config]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (phase === 'intro' || !game) {
     return (
@@ -156,16 +174,17 @@ export default function App({ config }) {
         game={game}
         live={phase === 'market' ? live : null}
         product={product}
-        dayShown={phase === 'end' ? game.days + 1 : phase === 'evening' ? report.day : game.day}
+        dayShown={phase === 'end' || phase === 'check' ? game.days + 1 : phase === 'evening' ? report.day : game.day}
         weather={phase === 'morning' ? game.today?.weather : phase === 'market' ? game.today?.weather : report?.weather}
       />
       {phase === 'morning' && <Morning key={game.day} game={game} product={product} onOpenMarket={openMarket} />}
       {phase === 'market' && pending && <MarketScene report={pending.report} product={product} weather={game.today?.weather} onSold={setLive} onDone={closeMarket} />}
       {phase === 'evening' && report && <Evening report={report} game={game} product={product} onNext={nextDay} />}
+      {phase === 'check' && <Check game={game} onDone={finishCheck} />}
       {phase === 'end' && (
         <EndScreen game={game} product={product} saveStatus={saveStatus} leaderboard={leaderboard} onPlayAgain={playAgain} onRetrySave={() => setSaveStatus(null)} />
       )}
-      {phase !== 'end' && (
+      {phase !== 'end' && phase !== 'check' && (
         <div className="md-giveup">
           <button className="md-link" onClick={() => { if (window.confirm('Give up this game and start a new one?')) playAgain(); }}>
             Start a new game

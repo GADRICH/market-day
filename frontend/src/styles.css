@@ -379,6 +379,36 @@
   .md-toast, .md-modal, .md-walk { animation: none; }
 }
 
+/* Questions: a guess before the market opens, and the check at the end */
+.md-choices { display: grid; gap: 10px; margin-top: 14px; }
+.md-choice { min-height: 54px; padding: 10px 16px; border: 0; border-radius: 12px; background: var(--mint); font-weight: 700; font-size: 18px; line-height: 1.25; text-align: left; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.md-root .md-choice { color: var(--ink); }
+@media (hover: hover) { .md-choice:hover:not(:disabled) { background: var(--yellow); } } /* not on touch, where it sticks and looks picked */
+.md-choice:disabled { cursor: default; }
+.md-choice span { font-size: 15px; white-space: nowrap; }
+.md-choice.right { background: var(--green); }
+.md-root .md-choice.right { color: #fff; }
+.md-choice.wrong { background: #ffe4dd; }
+.md-predict:focus { outline: none; }
+.md-predict .md-title { font-size: 28px; margin: 0 0 8px; }
+.md-predict p { font-size: 18px; line-height: 1.4; }
+.md-predict-foot { display: flex; justify-content: space-between; flex-wrap: wrap; margin: 10px -12px -8px; }
+.md-root .md-predict-foot .md-link { color: #44524c; }
+.md-guess .md-label { margin-bottom: 4px; }
+.md-check { display: grid; gap: 14px; max-width: 720px; margin: 0 auto; }
+.md-check .md-title { font-size: 28px; margin-top: 4px; }
+.md-check-q { font-size: 19px; line-height: 1.4; font-weight: 700; }
+.md-check .md-insight { margin-top: 12px; }
+.md-check-why { scroll-margin-bottom: 170px; }
+.md-newsboard .md-concept-chip { background: var(--green-2); }
+@media (max-width: 639px) {
+  .md-check { gap: 8px; }
+  .md-check .md-title { font-size: 24px; margin-top: 0; }
+  .md-check-q { font-size: 17px; line-height: 1.35; }
+  .md-check .md-choices { gap: 8px; margin-top: 10px; }
+  .md-check .md-choice { min-height: 46px; padding: 8px 14px; font-size: 17px; }
+}
+
 /* Price and stock side by side in height, on phones and tablets */
 .md-quick { display: grid; gap: 14px; max-width: 520px; margin: 0 auto; }
 .md-quick > div { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 12px; }

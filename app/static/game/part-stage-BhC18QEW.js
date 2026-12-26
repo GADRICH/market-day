@@ -1,4 +1,4 @@
-import{a as Oc}from"./part-format-zsOIIFnX.js";/**
+import{a as Oc}from"./part-format-hMyfRiLt.js";/**
  * @license
  * Copyright 2010-2025 Three.js Authors
  * SPDX-License-Identifier: MIT

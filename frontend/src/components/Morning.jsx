@@ -8,6 +8,9 @@ import { useMedia, WIDE, scrollToTop } from '../layout.js';
 import MorningScene from '../art/MorningScene.jsx';
 import { Face } from '../art/people.jsx';
 import { Icon } from '../art/icons.jsx';
+import { questionFor } from '../engine/predict.js';
+import { ConceptChip, ConceptModal } from './Concept.jsx';
+import Predict from './Predict.jsx';
 
 function defaultPrice(game, product) {
   const last = game.history[game.history.length - 1];
@@ -36,6 +39,8 @@ export default function Morning({ game, product, onOpenMarket }) {
   const [buy, setBuy] = useState(() => Math.min(defaultBuy(game, product), maxAffordable(game)));
   const [chosen, setChosen] = useState([]);
   const [step, setStep] = useState(0);
+  const [asking, setAsking] = useState(false);
+  const [concept, setConcept] = useState(null);
   const wide = useMedia(WIDE);
 
   const upgrades = upgradesFor(product);
@@ -65,7 +70,14 @@ export default function Morning({ game, product, onOpenMarket }) {
 
   const scrollTopSoon = () => setTimeout(scrollToTop, 0);
   const go = (i) => { setStep(i); scrollTopSoon(); };
-  const open = () => onOpenMarket({ price, buy: buyClamped, upgrades: chosen });
+  const decision = { price, buy: buyClamped, upgrades: chosen };
+  const open = () => setAsking(true);
+  const popups = (
+    <>
+      {asking && <Predict question={questionFor(game, decision)} onAnswer={(choice) => onOpenMarket(decision, choice)} onBack={() => setAsking(false)} />}
+      {concept && <ConceptModal id={concept} onClose={() => setConcept(null)} />}
+    </>
+  );
 
   // ── Sections (shown all at once on laptops, one step at a time on phones) ──
   const quiet = today.news.length === 0 && today.marketNews.length === 0;
@@ -80,11 +92,12 @@ export default function Morning({ game, product, onOpenMarket }) {
           <div>
             <h3>{n.title}{!n.startsToday && ' (continues)'}</h3>
             <p>{n.headline} <strong>{n.effect}</strong></p>
+            {n.startsToday && <ConceptChip id={n.concept} onOpen={setConcept} />}
           </div>
         </div>
       ))}
       {today.marketNews.map((n) => (
-        <div key={n.title} className="md-news"><Icon name={n.concept} size={52} /><div><h3>{n.title}</h3><p>{n.text}</p></div></div>
+        <div key={n.title} className="md-news"><Icon name={n.concept} size={52} /><div><h3>{n.title}</h3><p>{n.text}</p><ConceptChip id={n.concept} onOpen={setConcept} /></div></div>
       ))}
       <p className="md-crowd">
         Crowd today: <strong>{today.crowd.label.toLowerCase()}</strong>.
@@ -251,6 +264,7 @@ export default function Morning({ game, product, onOpenMarket }) {
           <div className="md-section">{upgradesField}</div>
           <div className="md-section">{sellersList}</div>
         </div>
+        {popups}
       </div>
     );
   }
@@ -299,6 +313,7 @@ export default function Morning({ game, product, onOpenMarket }) {
         {step > 0 && <button className="md-btn md-btn-big" onClick={() => go(step - 1)}>Back</button>}
         <button className="md-btn md-btn-primary md-btn-big" onClick={() => (last ? open() : go(step + 1))}>{steps[step].next}</button>
       </div>
+      {popups}
     </div>
   );
 }

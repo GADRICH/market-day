@@ -334,6 +334,7 @@ export function runDay(state, decision) {
     marketShare: totalSold ? sold / totalSold : 0,
     topSeller: rivalStalls.every((s) => sold >= s.sold) && sold > 0,
     avgSellerProfit,
+    ideas: [...new Set([...today.news, ...today.marketNews].map((n) => n.concept).filter(Boolean))], // met in this morning's news
     newEntrantToday: today.marketNews.some((n) => n.concept === 'entry'),
     timeline,
   };

@@ -42,8 +42,12 @@ class GameResult(TimestampMixin, db.Model):
     grade = db.Column(db.String(1), nullable=False)
 
     badges = db.Column(db.JSON, nullable=False, default=list)
-    # One entry per day: price, bought, sold, spoiled, wholesale, profit, cash, events, concepts
+    # One entry per day: price, bought, sold, spoiled, wholesale, profit, cash, events, concepts,
+    # and guess ({concept, right}) if the student answered the question that morning
     days = db.Column(db.JSON, nullable=False, default=list)
+
+    # The check at the end, [{concept, right}], or None if it was skipped
+    quiz = db.Column(db.JSON(none_as_null=True), nullable=True)
 
     user = db.relationship("User", back_populates="game_results")
 
@@ -56,6 +60,19 @@ class GameResult(TimestampMixin, db.Model):
                 if c not in seen:
                     seen.append(c)
         return seen
+
+    @property
+    def quiz_right(self) -> int:
+        return sum(1 for q in self.quiz or [] if q["right"])
+
+    @property
+    def guesses(self) -> list[dict]:
+        """The student's guesses before the market opened, one for each day they answered."""
+        return [d["guess"] for d in self.days or [] if d.get("guess")]
+
+    @property
+    def guesses_right(self) -> int:
+        return sum(1 for g in self.guesses if g["right"])
 
     def __repr__(self) -> str:
         return f"<GameResult user={self.user_id} product={self.product} final_cash={self.final_cash}>"
