@@ -19,7 +19,8 @@ export function loadStage() {
       ]);
       return getStage();
     } catch {
-      return null; // no WebGL, or the file didn't download
+      loading = null; // no WebGL, or the file didn't download: the next screen tries again
+      return null;
     }
   })();
   return loading;

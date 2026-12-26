@@ -36,6 +36,8 @@ const WEATHER = {
 const turnTo = (from, to) => Math.atan2(Math.sin(to - from), Math.cos(to - from));
 const pickOne = (list) => list[Math.floor(Math.random() * list.length)];
 
+const GIVE_UP_AFTER = 6; // seconds without 3D before showing the flat picture
+
 export class Stage {
   constructor() {
     this.canvas = document.createElement('canvas');
@@ -48,9 +50,19 @@ export class Stage {
     r.toneMappingExposure = 1.12;
     this.renderer = r;
     this.sharpness = small ? 1.5 : 1.75;
+    // Phones take 3D away when you switch to another app, and give it back when
+    // you return (three.js then sets itself up again). So wait for it, and only
+    // give up if it stays away while the page is being looked at.
     this.canvas.addEventListener('webglcontextlost', (e) => {
       e.preventDefault();
-      this.fail();
+      this.lost = true;
+      this.away = 0;
+    });
+    this.canvas.addEventListener('webglcontextrestored', () => {
+      this.lost = false;
+      this.slow = this.since = 0; // setting up again is slow, but it isn't a slow phone
+      this.sizeKey = '';
+      this.resize();
     });
 
     this.scene = new THREE.Scene();
@@ -519,6 +531,11 @@ export class Stage {
     }
     if (this.view === 'morning' && gap < 0.03) return; // half the frames are enough while planning: saves battery
     this.last = now;
+    if (this.lost) {
+      this.away += Math.min(0.25, gap);
+      if (this.away > GIVE_UP_AFTER) this.fail();
+      return; // the market waits, so no shopper is missed
+    }
     let left = Math.min(0.25, gap) * (this.view === 'market' ? this.speed : 1);
     while (left > 0.001) {
       const dt = Math.min(0.05, left);
@@ -529,18 +546,21 @@ export class Stage {
     if (gap < 0.5) this.watchSpeed(gap);
   }
 
-  // If the phone can't keep up, draw less: fewer pixels, then no shadows, then give up on 3D.
+  // If the phone can't keep up, draw less: fewer pixels, then no shadows, then
+  // fewer pixels again. Only a phone that still can't manage 4 pictures a second gets
+  // the flat market, where nobody swings their arms or legs.
   watchSpeed(gap) {
     this.slow += (gap - this.slow) * 0.04;
     this.since = (this.since || 0) + gap;
     if (this.since < 3 || this.slow < 0.045) return;
     this.since = 0;
-    this.level += 1;
+    this.level = Math.min(4, this.level + 1);
     if (this.level === 1) this.sharpness = 1;
     else if (this.level === 2) {
       this.sun.castShadow = false;
       this.sharpness = 0.8;
-    } else if (this.slow > 0.125) {
+    } else if (this.level === 3) this.sharpness = 0.6;
+    else if (this.slow > 0.25) {
       this.fail();
       return;
     }
