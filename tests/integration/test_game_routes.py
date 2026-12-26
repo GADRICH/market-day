@@ -1,26 +1,25 @@
 """Market Day: game page, saving results, leaderboard, history and teacher view."""
 
+import re
+import time
+from types import SimpleNamespace
+
 import pytest
 from app.models.game import GameResult
 from app.models.user import User, UserRole
 from app.models.reporting import Notification, NotificationType
 
 
-def _result(**overrides):
+def _game(seed=1, **overrides):
+    """
+    A finished game as the browser sends it: decisions only. Selling puff-puff at
+    ₦110 and buying 60 packs a day ends with ₦30,130 on seed 1, ₦34,230 on seed 2
+    and ₦19,250 on seed 5.
+    """
     data = {
         "product": "puffpuff",
-        "seed": 12345,
-        "start_cash": 20000,
-        "final_cash": 31500,
-        "days_played": 12,
-        "went_bust": False,
-        "grade": "C",
-        "badges": ["first_profit", "survivor"],
-        "days": [
-            {"day": d, "price": 110, "bought": 60, "sold": 55, "spoiled": 5, "wholesale": 60,
-             "profit": 900, "cash": 20000 + d * 900, "events": [], "concepts": ["profit", "surplus"]}
-            for d in range(1, 13)
-        ],
+        "seed": seed,
+        "days": [{"price": 110, "bought": 60, "upgrades": []} for _ in range(12)],
     }
     data.update(overrides)
     return data
@@ -53,72 +52,111 @@ def test_play_page_mounts_the_game(authenticated_client):
 
 
 def test_save_result_stores_the_game(authenticated_client, sample_user, db_session):
-    resp = authenticated_client.post("/game/api/results", json=_result())
+    resp = authenticated_client.post("/game/api/results", json=_game())
     assert resp.status_code == 201
     saved = db_session.get(GameResult, resp.get_json()["id"])
     assert saved.user_id == sample_user.id
-    assert saved.profit == 11500
-    assert len(saved.days) == 12
-    assert saved.concepts == ["profit", "surplus"]
+    assert saved.final_cash == 30130
+    assert saved.profit == 10130
+    assert saved.grade == "C"
+    assert saved.went_bust is False
+    assert [d["day"] for d in saved.days] == list(range(1, 13))
+    assert "survivor" in saved.badges
+    assert "surplus" in saved.concepts
+
+
+def test_made_up_scores_are_ignored(authenticated_client, db_session):
+    resp = authenticated_client.post(
+        "/game/api/results", json=_game(final_cash=999_999_999, grade="A", badges=["doubled"])
+    )
+    saved = db_session.get(GameResult, resp.get_json()["id"])
+    assert (saved.final_cash, saved.grade) == (30130, "C")
+    assert "doubled" not in saved.badges
+
+
+_DAY = {"price": 110, "bought": 60, "upgrades": []}
 
 
 @pytest.mark.parametrize("bad", [
     {"product": "rockets"},
-    {"grade": "Z"},
-    {"final_cash": "lots"},
-    {"days_played": 0},
+    {"seed": None},
+    {"seed": "lots"},
+    {"seed": 1e999},
     {"days": "not a list"},
-    {"days": [{"day": 1, "price": "abc"}]},
+    {"days": []},
+    {"days": [{"price": "abc", "bought": 1, "upgrades": []}]},
+    {"days": [{"price": 110, "bought": 60}] * 12},           # upgrades missing
+    {"days": [_DAY] * 11},                                   # unfinished
+    {"days": [_DAY] * 13},                                   # too long
+    {"days": [{**_DAY, "bought": 100_000}] + [_DAY] * 11},   # could not afford it
+    {"days": [{**_DAY, "price": 111}] + [_DAY] * 11},        # not a price the game allows
+    {"days": [{**_DAY, "upgrades": ["money_printer"]}] + [_DAY] * 11},
 ])
-def test_save_result_rejects_bad_data(authenticated_client, bad):
-    resp = authenticated_client.post("/game/api/results", json=_result(**bad))
+def test_save_result_rejects_games_that_never_happened(authenticated_client, db_session, bad):
+    resp = authenticated_client.post("/game/api/results", json=_game(**bad))
     assert resp.status_code == 400
+    assert "error" in resp.get_json()
+    assert db_session.query(GameResult).count() == 0
 
 
-def test_unknown_concepts_are_dropped(authenticated_client, db_session):
-    days = [{"day": 1, "price": 1, "bought": 1, "sold": 1, "spoiled": 0, "wholesale": 1, "profit": 0, "cash": 1,
-             "events": [], "concepts": ["demand", "<script>"]}]
-    resp = authenticated_client.post("/game/api/results", json=_result(days=days, days_played=1))
-    assert db_session.get(GameResult, resp.get_json()["id"]).concepts == ["demand"]
+def test_saving_the_same_game_twice_keeps_one_result(authenticated_client, db_session):
+    first = authenticated_client.post("/game/api/results", json=_game())
+    again = authenticated_client.post("/game/api/results", json=_game())
+    assert (first.status_code, again.status_code) == (201, 200)
+    assert again.get_json()["id"] == first.get_json()["id"]
+    assert db_session.query(GameResult).count() == 1
+
+
+def test_game_saves_after_the_page_was_open_for_hours(app, client, sample_user, monkeypatch):
+    monkeypatch.setitem(app.config, "WTF_CSRF_ENABLED", True)
+    _login(client, sample_user)
+    html = client.get("/play").get_data(as_text=True)
+    token = re.search(r'data-csrf="([^"]+)"', html).group(1)
+    assert client.post("/game/api/results", json=_game()).status_code == 400  # still protected
+    # Move only the token checker's clock, so database connections don't expire too.
+    later = time.time() + 5 * 3600
+    monkeypatch.setattr("itsdangerous.timed.time", SimpleNamespace(time=lambda: later))
+    resp = client.post("/game/api/results", json=_game(), headers={"X-CSRFToken": token})
+    assert resp.status_code == 201
 
 
 def test_saving_requires_login(client):
-    resp = client.post("/game/api/results", json=_result())
+    resp = client.post("/game/api/results", json=_game())
     assert resp.status_code == 302
 
 
 def test_leaderboard_shows_best_game_per_student(client, db_session, sample_user):
     other = _make_user(db_session, "ngozi")
     _login(client, other)
-    client.post("/game/api/results", json=_result(final_cash=50000, grade="A"))
-    client.post("/game/api/results", json=_result(final_cash=25000, grade="D"))
+    client.post("/game/api/results", json=_game(seed=2))
+    client.post("/game/api/results", json=_game(seed=5))
     _login(client, sample_user)
-    client.post("/game/api/results", json=_result(final_cash=30000))
+    client.post("/game/api/results", json=_game(seed=1))
 
     data = client.get("/game/api/leaderboard").get_json()
     entries = data["entries"]
-    assert [e["final_cash"] for e in entries] == [50000, 30000]
+    assert [e["final_cash"] for e in entries] == [34230, 30130]
     assert entries[0]["name"] == "Ngozi"
     assert entries[1]["is_you"] is True
     assert data["your_games"] == 1
 
 
 def test_history_lists_my_games(authenticated_client):
-    authenticated_client.post("/game/api/results", json=_result())
+    authenticated_client.post("/game/api/results", json=_game())
     html = authenticated_client.get("/game/history").get_data(as_text=True)
-    assert "₦31,500" in html
+    assert "₦30,130" in html
     assert "Surplus" in html
 
 
 def test_class_view_is_for_teachers_only(client, db_session, sample_user, sample_teacher):
     _login(client, sample_user)
-    client.post("/game/api/results", json=_result())
+    client.post("/game/api/results", json=_game())
     assert client.get("/game/class").status_code == 403
 
     _login(client, sample_teacher)
     html = client.get("/game/class").get_data(as_text=True)
     assert "Test Player" in html
-    assert "₦31,500" in html
+    assert "₦30,130" in html
     # Teachers land on their class view
     assert client.get("/dashboard").headers["Location"].endswith("/game/class")
 
@@ -135,7 +173,7 @@ def test_notifications_page_marks_items_read(authenticated_client, sample_user, 
 def test_admin_games_page(client, db_session, sample_user):
     admin = _make_user(db_session, "boss", role=UserRole.ADMIN)
     _login(client, sample_user)
-    client.post("/game/api/results", json=_result())
+    client.post("/game/api/results", json=_game())
     _login(client, admin)
     assert client.get("/admin/").status_code == 200
     html = client.get("/admin/games").get_data(as_text=True)

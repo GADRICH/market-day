@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { newGame, startDay, runDay, finalGrade } from './engine/market.js';
+import { newGame, startDay, runDay } from './engine/market.js';
 import { PRODUCTS } from './engine/products.js';
 import Intro from './components/Intro.jsx';
 import Hud from './components/Hud.jsx';
@@ -8,6 +8,7 @@ import MarketScene from './components/MarketScene.jsx';
 import Evening from './components/Evening.jsx';
 import EndScreen from './components/EndScreen.jsx';
 import { scrollToTop } from './layout.js';
+import { sendResult } from './save.js';
 
 // Phases: intro → morning → market → evening → (morning … ) → end
 // The game is saved in the browser after every step, so a refresh never loses progress.
@@ -91,41 +92,23 @@ export default function App({ config }) {
       setSaveStatus('offline');
       return;
     }
-    const headers = { 'Content-Type': 'application/json', 'X-CSRFToken': config.csrf || '' };
-    try {
-      if (!g.savedAt) {
-        setSaveStatus('saving');
-        const { grade } = finalGrade(g);
-        const res = await fetch(config.saveUrl, {
-          method: 'POST',
-          headers,
-          credentials: 'same-origin',
-          body: JSON.stringify({
-            product: g.productId,
-            seed: g.seed,
-            start_cash: g.startCash,
-            final_cash: g.cash,
-            days_played: g.history.length,
-            went_bust: g.bust,
-            grade,
-            badges: g.badges,
-            days: g.history.map((d) => ({
-              day: d.day, price: d.price, bought: d.bought, sold: d.sold, spoiled: d.spoiled,
-              wholesale: d.wholesale, profit: d.profit, cash: d.cashEnd, events: d.events,
-              concepts: (d.insights || []).map((i) => i.concept),
-            })),
-          }),
-        });
-        if (!res.ok) throw new Error(`Save failed: ${res.status}`);
-        setGame((cur) => (cur && cur.seed === g.seed ? { ...cur, savedAt: Date.now() } : cur));
+    if (!g.savedAt) {
+      setSaveStatus('saving');
+      const status = await sendResult(g, config);
+      if (status !== 'saved') {
+        setSaveStatus(status);
+        return;
       }
-      setSaveStatus('saved');
-      if (config.leaderboardUrl) {
+      setGame((cur) => (cur && cur.seed === g.seed ? { ...cur, savedAt: Date.now() } : cur));
+    }
+    setSaveStatus('saved');
+    if (config.leaderboardUrl) {
+      try {
         const lb = await fetch(config.leaderboardUrl, { credentials: 'same-origin' });
         if (lb.ok) setLeaderboard((await lb.json()).entries || []);
+      } catch {
+        /* the game is saved; only the leaderboard is missing */
       }
-    } catch {
-      setSaveStatus('error');
     }
   }, [config]);
 
@@ -149,7 +132,7 @@ export default function App({ config }) {
       {phase === 'market' && pending && <MarketScene report={pending.report} product={product} onDone={closeMarket} />}
       {phase === 'evening' && report && <Evening report={report} game={game} product={product} onNext={nextDay} />}
       {phase === 'end' && (
-        <EndScreen game={game} product={product} saveStatus={saveStatus} leaderboard={leaderboard} onPlayAgain={playAgain} />
+        <EndScreen game={game} product={product} saveStatus={saveStatus} leaderboard={leaderboard} onPlayAgain={playAgain} onRetrySave={() => setSaveStatus(null)} />
       )}
       {phase !== 'end' && (
         <div style={{ textAlign: 'center', marginTop: 20 }}>

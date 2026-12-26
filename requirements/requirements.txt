@@ -77,6 +77,19 @@ redis==5.0.8
 # Python Redis client — used by both Celery (broker) and Flask session store
 
 # -----------------------------------------------------------------------------
+# Caching
+# -----------------------------------------------------------------------------
+Flask-Caching==2.3.0
+# Imported at startup in every environment: SimpleCache in dev and tests,
+# Redis in production when REDIS_URL is set
+
+# -----------------------------------------------------------------------------
+# Game results
+# -----------------------------------------------------------------------------
+quickjs-ng==0.18.0.2
+# Small JavaScript engine: replays finished games on the server to work out scores
+
+# -----------------------------------------------------------------------------
 # Configuration
 # -----------------------------------------------------------------------------
 python-dotenv==1.0.1
