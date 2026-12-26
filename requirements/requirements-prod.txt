@@ -40,13 +40,6 @@ python-json-logger==2.0.7
 # or any cloud logging service (Datadog, Loki, CloudWatch)
 
 # -----------------------------------------------------------------------------
-# Caching (production only — dev uses SimpleCache)
-# -----------------------------------------------------------------------------
-Flask-Caching==2.3.0
-# Caching extension — backs on to Redis in production for dashboard KPIs
-# and analytics queries that are expensive but not real-time
-
-# -----------------------------------------------------------------------------
 # Optional: metrics endpoint
 # -----------------------------------------------------------------------------
 prometheus-flask-exporter==0.23.1

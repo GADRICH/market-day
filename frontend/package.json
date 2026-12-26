@@ -6,7 +6,7 @@
   "description": "Market Day: an economics game for students. Built into app/static/game.",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && vite build --config vite.server.config.js",
     "test": "vitest run",
     "balance": "node scripts/balance.mjs"
   },

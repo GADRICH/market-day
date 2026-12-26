@@ -36,7 +36,9 @@ class BaseConfig:
 
     # ── WTForms ───────────────────────────────────────────────────────────────
     WTF_CSRF_ENABLED = True
-    WTF_CSRF_TIME_LIMIT = 3600
+    # Tokens last as long as the session. A one-hour limit made finished games
+    # fail to save when the game page had been open longer than that.
+    WTF_CSRF_TIME_LIMIT = None
 
     # ── Cache ─────────────────────────────────────────────────────────────────
     CACHE_TYPE = "SimpleCache"

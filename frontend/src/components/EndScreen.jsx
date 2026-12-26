@@ -9,7 +9,7 @@ import { scrollToTop } from '../layout.js';
 import { PriceSalesChart, CashChart } from './Charts.jsx';
 import { ConceptModal } from './Concept.jsx';
 
-export default function EndScreen({ game, product, saveStatus, leaderboard, onPlayAgain }) {
+export default function EndScreen({ game, product, saveStatus, leaderboard, onPlayAgain, onRetrySave }) {
   const [concept, setConcept] = useState(null);
   const { grade, label, ratio } = finalGrade(game);
   const profit = game.cash - game.startCash;
@@ -66,7 +66,19 @@ export default function EndScreen({ game, product, saveStatus, leaderboard, onPl
         <div className="md-card">
           <h3>🏆 Class leaderboard</h3>
           {saveStatus === 'saving' && <p className="md-muted">Saving your result…</p>}
-          {saveStatus === 'error' && <p className="md-bad">Couldn't save your result. Check your connection.</p>}
+          {saveStatus === 'error' && (
+            <div className="md-row">
+              <p className="md-bad">Couldn't save your result. Check your connection and try again.</p>
+              <button className="md-btn md-btn-sm" onClick={onRetrySave}>Try again</button>
+            </div>
+          )}
+          {saveStatus === 'refresh' && (
+            <div className="md-row">
+              <p className="md-bad">Your result isn't saved yet. Refresh the page to save it. You may need to sign in again.</p>
+              <button className="md-btn md-btn-sm" onClick={() => window.location.reload()}>Refresh and save</button>
+            </div>
+          )}
+          {saveStatus === 'rejected' && <p className="md-bad">This game couldn't be checked, so it wasn't saved. Play again to get on the board.</p>}
           {saveStatus === 'offline' && <p className="md-muted">Leaderboard is available when you play from your class account.</p>}
           {leaderboard && leaderboard.length > 0 && (
             <div className="md-scroll-x"><table className="md-table">

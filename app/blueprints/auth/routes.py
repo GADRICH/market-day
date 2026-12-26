@@ -28,6 +28,22 @@ from app.extensions import limiter
 _service = AuthService()
 
 
+def _is_local_path(target: str | None) -> bool:
+    """
+    True only for a path on this site, such as "/game/history".
+
+    Browsers read "//evil.example" and "/\\evil.example" as another website,
+    and drop tabs and newlines, so "/<tab>/evil.example" is one too.
+    """
+    return (
+        bool(target)
+        and target.startswith("/")
+        and not target.startswith("//")
+        and "\\" not in target
+        and target.isprintable()
+    )
+
+
 def _post_login_redirect():
     """Return the correct landing page based on the current user's role."""
     if current_user.is_admin:
@@ -57,8 +73,7 @@ def login():
                 user_agent=request.user_agent.string,
             )
             next_page = request.args.get("next")
-            # Only allow relative redirects (prevent open redirect)
-            if next_page and next_page.startswith("/"):
+            if _is_local_path(next_page):
                 return redirect(next_page)
             return _post_login_redirect()
 

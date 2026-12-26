@@ -12,7 +12,6 @@ from app.models.base import TimestampMixin
 
 
 PRODUCTS = ("puffpuff", "zobo", "chargers")
-GRADES = ("A", "B", "C", "D", "E", "F")
 
 
 class GameResult(TimestampMixin, db.Model):

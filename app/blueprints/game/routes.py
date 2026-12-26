@@ -17,11 +17,11 @@ from sqlalchemy import select, func
 
 from app.blueprints.game import game_bp
 from app.extensions import db
-from app.models.game import GameResult, PRODUCTS, GRADES
+from app.models.game import GameResult, PRODUCTS
 from app.models.user import User, UserRole
+from app.services.game_replay import replay_game
 
 MAX_DAYS = 30
-DAY_INT_FIELDS = ("day", "price", "bought", "sold", "spoiled", "wholesale", "profit", "cash")
 
 PRODUCT_LABELS = {"puffpuff": "🍩 Puff-puff", "zobo": "🥤 Zobo", "chargers": "🔌 Chargers"}
 
@@ -138,30 +138,38 @@ def class_view():
 def _int(value, lo: int, hi: int) -> int:
     try:
         v = int(round(float(value)))
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         raise ValueError("not a number")
     if v < lo or v > hi:
         raise ValueError("out of range")
     return v
 
 
-def _clean_days(raw) -> list[dict]:
-    if not isinstance(raw, list) or len(raw) > MAX_DAYS:
+def _clean_decisions(raw) -> list[dict]:
+    if not isinstance(raw, list) or not 1 <= len(raw) <= MAX_DAYS:
         raise ValueError("days must be a list")
     days = []
     for d in raw:
         if not isinstance(d, dict):
             raise ValueError("bad day")
-        clean = {k: _int(d.get(k, 0), -10**8, 10**8) for k in DAY_INT_FIELDS}
-        clean["events"] = [str(e)[:30] for e in (d.get("events") or [])][:5]
-        clean["concepts"] = [str(c)[:30] for c in (d.get("concepts") or []) if str(c) in CONCEPT_LABELS][:5]
-        days.append(clean)
+        upgrades = d.get("upgrades")
+        if not isinstance(upgrades, list) or len(upgrades) > 5 or not all(isinstance(u, str) for u in upgrades):
+            raise ValueError("bad upgrades")
+        days.append({
+            "price": _int(d.get("price"), 1, 10**6),
+            "bought": _int(d.get("bought"), 0, 10**6),
+            "upgrades": upgrades,
+        })
     return days
 
 
 @game_bp.route("/game/api/results", methods=["POST"])
 @login_required
 def save_result():
+    """
+    Save a finished game. The browser sends decisions; the score is worked out
+    here by replaying them, so any score in the request is ignored.
+    """
     data = request.get_json(silent=True)
     if not isinstance(data, dict):
         return jsonify({"error": "Expected a JSON object."}), 400
@@ -169,31 +177,29 @@ def save_result():
         product = str(data.get("product"))
         if product not in PRODUCTS:
             raise ValueError("unknown product")
-        grade = str(data.get("grade"))
-        if grade not in GRADES:
-            raise ValueError("bad grade")
-        start_cash = _int(data.get("start_cash"), 1, 10**7)
-        final_cash = _int(data.get("final_cash"), -10**7, 10**9)
-        days = _clean_days(data.get("days"))
-        days_played = _int(data.get("days_played"), 1, MAX_DAYS)
-        badges = [str(b)[:30] for b in (data.get("badges") or []) if isinstance(b, str)][:20]
-        seed = data.get("seed")
-        seed = _int(seed, 0, 2**53) if seed is not None else None
+        seed = _int(data.get("seed"), 0, 2**32 - 1)
+        played = replay_game(product, seed, _clean_decisions(data.get("days")))
     except ValueError as exc:
         return jsonify({"error": f"Invalid game result: {exc}"}), 400
+
+    # Each game has its own random seed, so the same seed again is a repeated
+    # save (or a second go at a market whose future is already known).
+    existing = db.session.execute(
+        select(GameResult.id).where(
+            GameResult.user_id == current_user.id,
+            GameResult.product == product,
+            GameResult.seed == seed,
+        ).limit(1)
+    ).scalar_one_or_none()
+    if existing is not None:
+        return jsonify({"id": existing}), 200
 
     result = GameResult(
         user_id=current_user.id,
         product=product,
         seed=seed,
-        start_cash=start_cash,
-        final_cash=final_cash,
-        profit=final_cash - start_cash,
-        days_played=days_played,
-        went_bust=bool(data.get("went_bust")),
-        grade=grade,
-        badges=badges,
-        days=days,
+        profit=played["final_cash"] - played["start_cash"],
+        **played,
     )
     db.session.add(result)
     db.session.commit()

@@ -69,6 +69,22 @@ class TestLoginRoute:
         # Should show validation errors — not crash
         assert b"required" in response.data.lower()
 
+    @pytest.mark.parametrize("target, expected", [
+        ("/game/history", "/game/history"),
+        ("//evil.example", "/dashboard"),
+        ("/\\evil.example", "/dashboard"),
+        ("/\t/evil.example", "/dashboard"),
+        ("https://evil.example", "/dashboard"),
+    ])
+    def test_login_only_redirects_within_the_site(self, client, sample_user, target, expected):
+        response = client.post(
+            "/auth/login",
+            query_string={"next": target},
+            data={"email": "testplayer@example.com", "password": "SecurePassword123!"},
+        )
+        assert response.status_code == 302
+        assert response.headers["Location"] == expected
+
 
 class TestRegisterRoute:
 
