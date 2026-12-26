@@ -219,7 +219,7 @@ def reset_password(user_id):
 @admin_bp.route("/games")
 @admin_required
 def games():
-    """Every finished Market Day game, newest first."""
+    """Every finished Strefia game, newest first."""
     results = GameResult.query.order_by(GameResult.created_at.desc()).limit(200).all()
     return render_template("pages/admin/games.html", results=results)
 

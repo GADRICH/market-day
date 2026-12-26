@@ -129,7 +129,7 @@ def _register_template_globals(app: Flask) -> None:
     def inject_globals():
         return {
             "now": datetime.now(timezone.utc),
-            "app_name": "Market Day",
+            "app_name": "Strefia",
             "asset_url": asset_url,
         }
 
@@ -193,4 +193,4 @@ def _configure_logging(app: Flask) -> None:
     except ImportError:
         # structlog is optional in development — falls back to standard logging
         pass
-    app.logger.info("Market Day starting up")
+    app.logger.info("Strefia starting up")

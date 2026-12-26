@@ -1,4 +1,4 @@
-"""Market Day: game page, saving results, leaderboard, history and teacher view."""
+"""Strefia: game page, saving results, leaderboard, history and teacher view."""
 
 import re
 import time

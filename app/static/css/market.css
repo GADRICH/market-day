@@ -1,7 +1,7 @@
 /*
  * app/static/css/market.css
  *
- * Market Day's look for every page around the game: the home page, sign-in,
+ * Strefia's look for every page around the game: the home page, sign-in,
  * the student and teacher pages (layouts/dashboard.html) and the back office
  * (layouts/admin.html). The game itself: frontend/src/styles.css.
  *
@@ -120,6 +120,8 @@
   font-family: var(--mk-body); font-size: 14px; font-weight: 700;
   color: var(--mk-ink); background: var(--mk-gold); padding: 3px 6px; border-radius: 4px;
 }
+.mk-name { display: grid; gap: 3px; }
+.mk-tagline { font-family: var(--mk-body); font-weight: 400; font-size: 13px; line-height: 1.1; color: var(--mk-on-dark-muted); }
 .mk-logo {
   width: 30px; height: 30px; flex-shrink: 0;
 }
@@ -536,6 +538,9 @@ body.mk { min-height: 100vh; }
    stays in the logo and in the screens themselves. */
 .mk.lp, .mk.au-page { --mk-display: 'Libre Franklin', 'Segoe UI', Arial, sans-serif; --mk-body: var(--mk-display); --mk-sand: #ffffff; background: #ffffff; }
 .lp .mk-wordmark, .au-page .mk-wordmark { font-family: 'Grandstander', 'Trebuchet MS', sans-serif; color: var(--mk-dark); font-size: 22px; }
+.lp .mk-wordmark b, .au-page .mk-wordmark b { color: inherit; }
+.lp .mk-tagline, .au-page .mk-tagline { color: #17362e; font-weight: 500; }
+.lp .mk-logo, .au-page .mk-logo { width: 36px; height: 36px; }
 .lp .mk-btn, .au-page .biz-btn { font-weight: 600; font-size: 16px; padding-top: 8px; padding-bottom: 8px; border-radius: 8px; }
 .lp .mk-btn-sm { font-size: 15px; padding: 6px 14px; min-height: 40px; }
 .lp .lp-btn-big { min-height: 52px; padding: 10px 22px; font-size: 17px; }
@@ -640,6 +645,7 @@ body.mk { min-height: 100vh; }
 
 /* Three goods, each on its own colour, edge to edge */
 .lp-goods { padding-top: 72px; }
+.lp-name { margin-top: 0; margin-bottom: 64px; font-size: clamp(21px, 2.2vw, 28px); line-height: 1.4; color: var(--mk-dark); font-weight: 500; text-wrap: balance; }
 .lp-goods-row { display: grid; margin-top: 28px; }
 .lp-good { padding: 28px 24px 36px; }
 .lp-good img { display: block; width: 100%; max-width: 460px; height: auto; margin: -6% auto 8px; }

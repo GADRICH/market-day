@@ -1,7 +1,7 @@
 """
 app/blueprints/dashboard/routes.py
 
-The logged-in home. Students land straight in the Market Day game;
+The logged-in home. Students land straight in the Strefia game;
 notifications (e.g. teacher/admin announcements) live here too.
 """
 

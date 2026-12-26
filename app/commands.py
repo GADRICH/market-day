@@ -7,7 +7,7 @@ Usage:
     flask user set-role student@example.com teacher
     flask user set-role me@example.com admin
 
-Market Day needs no seed data: the game runs in the browser and only
+Strefia needs no seed data: the game runs in the browser and only
 finished results are stored.
 """
 

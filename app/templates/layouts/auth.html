@@ -1,13 +1,14 @@
 {#
   templates/layouts/auth.html — sign in, create account, reset password.
 
-  Same look as the rest of Market Day (static/css/market.css): the form sits
+  Same look as the rest of Strefia (static/css/market.css): the form sits
   on plain white, next to a picture of the game's market (above it on phones).
   The picture is .au-art; its top half is sky, where the headline goes.
 
   Block for child templates: auth_content.
 #}
 {% extends "layouts/base.html" %}
+{% from "components/wordmark.html" import wordmark %}
 {% block body_class %}mk au-page{% endblock %}
 {% block head %}
   <link rel="stylesheet" href="{{ asset_url('css/market.css') }}" />
@@ -16,7 +17,7 @@
 <div class="au">
   <main class="au-main" id="main-content">
     <a href="{{ url_for('marketing.landing') }}" class="mk-wordmark">
-      <img src="{{ url_for('static', filename='img/favicon.svg') }}" class="mk-logo" alt="" />Market Day
+      {{ wordmark() }}
     </a>
     <div class="au-panel">
       {% block auth_content %}{% endblock %}

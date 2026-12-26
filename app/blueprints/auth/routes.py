@@ -113,7 +113,7 @@ def register():
                 ip_address=request.remote_addr,
             )
             flash(
-                f"Welcome to Market Day, {user.display_name}! Pick something to sell and open your stall.",
+                f"Welcome to Strefia, {user.display_name}! Pick something to sell and open your stall.",
                 "success",
             )
             return redirect(url_for("game.play"))
