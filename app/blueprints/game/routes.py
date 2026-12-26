@@ -1,7 +1,7 @@
 """
 app/blueprints/game/routes.py
 
-Market Day: the student game.
+Strefia: the student game.
 
 GET  /play                   — the game page (React app mounts here)
 POST /game/api/results       — save a finished game (called by the React app)

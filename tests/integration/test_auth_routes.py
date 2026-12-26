@@ -32,7 +32,7 @@ class TestLoginRoute:
             follow_redirects=True,
         )
         assert response.status_code == 200
-        # Students land straight in the Market Day game
+        # Students land straight in the Strefia game
         assert b'id="market-day-root"' in response.data
 
     def test_login_with_wrong_password(self, client, sample_user):

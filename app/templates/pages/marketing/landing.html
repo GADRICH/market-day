@@ -6,7 +6,8 @@
   static/img/home/ take its place. Styles: the "lp-" rules in static/css/market.css.
 #}
 {% extends "layouts/base.html" %}
-{% block title %}Market Day: learn economics by running a market stall{% endblock %}
+{% from "components/wordmark.html" import wordmark %}
+{% block title %}Strefia: learn economics by running a market stall{% endblock %}
 {% block body_class %}mk lp{% endblock %}
 {% block head %}
   <link rel="stylesheet" href="{{ asset_url('css/market.css') }}" />
@@ -30,7 +31,7 @@
 <header class="lp-nav">
   <div class="lp-wrap lp-nav-inner">
     <a href="{{ url_for('marketing.landing') }}" class="mk-wordmark">
-      <img src="{{ url_for('static', filename='img/favicon.svg') }}" class="mk-logo" alt="" />Market Day
+      {{ wordmark() }}
     </a>
     <nav class="lp-links" aria-label="Sections">
       <a href="#how">How it works</a>
@@ -95,6 +96,7 @@
   </section>
 
   <section class="lp-goods" aria-labelledby="prod-h">
+    <p class="lp-name lp-wrap">Strefia: from <em>street</em> and <em lang="ig">afia</em> (or <em lang="ig">ahia</em>), the Igbo word for market.</p>
     <h2 class="lp-h2 lp-wrap" id="prod-h">Choose what to sell</h2>
     <div class="lp-goods-row">
       {% for art_name, name, level, text in [
@@ -193,7 +195,7 @@
     <div class="lp-wrap lp-split">
       <h2 class="lp-h2" id="maker-h">Built by Richard Ozoeze</h2>
       <div class="lp-maker">
-        <p>I designed and built Market Day to make economics something you <em>do</em>, not just read about. Every shopper, rival and news event follows simple rules taken from real markets, so the lessons come from your own choices: price too high and shoppers walk away; buy too much and stock goes to waste.</p>
+        <p>I designed and built Strefia to make economics something you <em>do</em>, not just read about. Every shopper, rival and news event follows simple rules taken from real markets, so the lessons come from your own choices: price too high and shoppers walk away; buy too much and stock goes to waste.</p>
         <a href="https://github.com/GADRICH" rel="noopener" target="_blank">GADRICH on GitHub</a>
       </div>
     </div>
@@ -213,7 +215,7 @@
 
 <footer class="lp-footer">
   <div class="lp-wrap lp-footer-inner">
-    <span>© {{ now.year }} Market Day</span>
+    <span>© {{ now.year }} Strefia</span>
     <nav class="mk-gap-row" aria-label="Footer">
       <a href="#how">How it works</a>
       <a href="#teachers">For teachers</a>

@@ -1,5 +1,5 @@
 """
-GameResult — one finished game of Market Day.
+GameResult — one finished game of Strefia.
 
 The game itself runs in the browser (React, see frontend/). When a game ends,
 the browser sends a summary here so students can see a class leaderboard and

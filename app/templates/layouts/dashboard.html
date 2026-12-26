@@ -12,6 +12,7 @@
     content         — the page itself
 #}
 {% extends "layouts/base.html" %}
+{% from "components/wordmark.html" import wordmark %}
 {% from "components/icons.html" import icon %}
 {% set role_names = {'player': 'Student', 'teacher': 'Teacher', 'admin': 'Admin'} %}
 {% set role = current_user.role.value if current_user.is_authenticated else 'player' %}
@@ -27,7 +28,7 @@
   <aside class="mk-side" aria-label="Sidebar">
     <div class="mk-side-brand">
       <a href="{{ url_for('dashboard.index') }}" class="mk-wordmark">
-        <img src="{{ url_for('static', filename='img/favicon.svg') }}" class="mk-logo" alt="" />Market <b>Day</b>
+        {{ wordmark() }}
       </a>
     </div>
     <a href="{{ url_for('auth.profile') }}" class="mk-trader" title="Your profile">
@@ -38,7 +39,7 @@
       </span>
     </a>
     <nav class="mk-nav" aria-label="Main">
-      <a href="{{ url_for('game.play') }}" class="{{ 'on' if ep == 'game.play' }}" {{ 'aria-current="page"'|safe if ep == 'game.play' }}>{{ icon('stall') }}Play Market Day</a>
+      <a href="{{ url_for('game.play') }}" class="{{ 'on' if ep == 'game.play' }}" {{ 'aria-current="page"'|safe if ep == 'game.play' }}>{{ icon('stall') }}Play Strefia</a>
       <a href="{{ url_for('game.history') }}" class="{{ 'on' if ep == 'game.history' }}" {{ 'aria-current="page"'|safe if ep == 'game.history' }}>{{ icon('ledger') }}My games</a>
       {% if current_user.is_authenticated and current_user.is_teacher %}
       <span class="mk-nav-label">Teaching</span>
@@ -58,10 +59,10 @@
   {# ── Main column ───────────────────────────────────────────────────── #}
   <div class="mk-main">
     <header class="mk-top">
-      <a href="{{ url_for('dashboard.index') }}" class="mk-wordmark" aria-label="Market Day home">
-        <img src="{{ url_for('static', filename='img/favicon.svg') }}" class="mk-logo" alt="" />Market <b>Day</b>
+      <a href="{{ url_for('dashboard.index') }}" class="mk-wordmark" aria-label="Strefia home">
+        {{ wordmark(tagline=false) }}
       </a>
-      <h1 class="mk-top-title">{% block page_title %}Market Day{% endblock %}</h1>
+      <h1 class="mk-top-title">{% block page_title %}Strefia{% endblock %}</h1>
       {% block page_breadcrumb %}{% endblock %}
       <div class="mk-top-actions">
         {% block topbar_actions %}{% endblock %}
@@ -72,7 +73,7 @@
 
     {% if session.get('impersonator_admin_id') %}
     <div class="mk-viewing" role="status">
-      <span>You're viewing Market Day as {{ current_user.display_name or current_user.username }}.</span>
+      <span>You're viewing Strefia as {{ current_user.display_name or current_user.username }}.</span>
       <a href="{{ url_for('admin.stop_impersonating') }}">Back to my admin account</a>
     </div>
     {% endif %}

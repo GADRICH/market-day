@@ -7,6 +7,7 @@
   Blocks: title, admin_title (top bar heading), admin_content.
 #}
 {% extends "layouts/base.html" %}
+{% from "components/wordmark.html" import wordmark %}
 {% from "components/icons.html" import icon %}
 {% set ep = request.endpoint %}
 {% set admin_pages = [
@@ -24,7 +25,7 @@
   <aside class="mk-side" aria-label="Sidebar">
     <div class="mk-side-brand">
       <a href="{{ url_for('admin.index') }}" class="mk-wordmark">
-        <img src="{{ url_for('static', filename='img/favicon.svg') }}" class="mk-logo" alt="" />Market <b>Day</b>
+        {{ wordmark(tagline=false) }}
       </a>
     </div>
     <div class="mk-trader">
@@ -50,7 +51,7 @@
   <div class="mk-main">
     <header class="mk-top">
       <a href="{{ url_for('admin.index') }}" class="mk-wordmark" aria-label="Back office home">
-        <img src="{{ url_for('static', filename='img/favicon.svg') }}" class="mk-logo" alt="" />Market <b>Day</b> <small>Office</small>
+        {{ wordmark(tagline=false) }} <small>Office</small>
       </a>
       <h1 class="mk-top-title">{% block admin_title %}Back office{% endblock %}</h1>
       <div class="mk-top-actions">

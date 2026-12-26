@@ -1,5 +1,5 @@
 """
-Works out the result of a finished Market Day game on the server.
+Works out the result of a finished Strefia game on the server.
 
 The browser sends only the seed, the product and each day's decisions. This
 runs the same market engine the browser uses (frontend/src/engine, built to
