@@ -10,6 +10,25 @@ import { ConceptChip, ConceptModal } from './Concept.jsx';
 import { Icon } from '../art/icons.jsx';
 import { ProductArt } from '../art/market.jsx';
 
+function Board({ entries }) {
+  return (
+    <div className="md-scroll-x"><table className="md-table">
+      <thead><tr><th>#</th><th>Player</th><th>Sold</th><th className="r">Final cash</th><th className="r">Grade</th></tr></thead>
+      <tbody>
+        {entries.map((e, i) => (
+          <tr key={`${e.name}-${i}`} className={e.is_you ? 'you' : ''}>
+            <td>{i + 1}</td>
+            <td>{e.name}{e.is_you ? ' (you)' : ''}</td>
+            <td>{PRODUCTS[e.product] && <span title={PRODUCTS[e.product].name}><ProductArt product={e.product} size={58} rows={4} /><span className="md-sr">{PRODUCTS[e.product].name}</span></span>}</td>
+            <td className="r md-num">{naira(e.final_cash)}</td>
+            <td className="r">{e.grade}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table></div>
+  );
+}
+
 export default function EndScreen({ game, product, saveStatus, leaderboard, onPlayAgain, onRetrySave }) {
   const [concept, setConcept] = useState(null);
   const { grade, label, ratio } = finalGrade(game);
@@ -81,23 +100,14 @@ export default function EndScreen({ game, product, saveStatus, leaderboard, onPl
           )}
           {saveStatus === 'rejected' && <p className="md-bad">This game couldn't be checked, so it wasn't saved. Play again to get on the board.</p>}
           {saveStatus === 'offline' && <p className="md-muted">Leaderboard is available when you play from your class account.</p>}
-          {leaderboard && leaderboard.length > 0 && (
-            <div className="md-scroll-x"><table className="md-table">
-              <thead><tr><th>#</th><th>Player</th><th>Sold</th><th className="r">Final cash</th><th className="r">Grade</th></tr></thead>
-              <tbody>
-                {leaderboard.map((e, i) => (
-                  <tr key={`${e.name}-${i}`} className={e.is_you ? 'you' : ''}>
-                    <td>{i + 1}</td>
-                    <td>{e.name}{e.is_you ? ' (you)' : ''}</td>
-                    <td>{PRODUCTS[e.product] && <span title={PRODUCTS[e.product].name}><ProductArt product={e.product} size={58} rows={4} /><span className="md-sr">{PRODUCTS[e.product].name}</span></span>}</td>
-                    <td className="r md-num">{naira(e.final_cash)}</td>
-                    <td className="r">{e.grade}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table></div>
+          {leaderboard?.entries.length > 0 && <Board entries={leaderboard.entries} />}
+          {leaderboard?.entries.length === 0 && <p className="md-muted">You're the first on the board!</p>}
+          {leaderboard?.old_entries?.length > 0 && (
+            <details className="md-hint">
+              <summary>Scores from the older 12-day game</summary>
+              <Board entries={leaderboard.old_entries} />
+            </details>
           )}
-          {leaderboard && leaderboard.length === 0 && <p className="md-muted">You're the first on the board!</p>}
         </div>
       </div>
 

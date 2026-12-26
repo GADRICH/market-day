@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { newGame, startDay, runDay, finalGrade, maxAffordable } from './market.js';
-import { PRODUCTS, upgradeCost } from './products.js';
+import { PRODUCTS, GAME_DAYS, upgradeCost } from './products.js';
 import { buildSchedule } from './events.js';
 import { morningTip } from './insights.js';
 
@@ -80,15 +80,24 @@ describe('market engine', () => {
     expect(report.spoiled).toBe(Math.ceil(report.unsold / 3));
   });
 
-  it('every game contains the full story arc', () => {
-    const sched = buildSchedule(123, 12, 'puffpuff');
-    const all = sched.flatMap((d) => d.events);
-    expect(all).toContain('FUEL_SPIKE');
-    expect(all).toContain('SALARY_DAY');
-    expect(all).toContain('FESTIVAL');
+  it('every week has the full story, one thing at a time, after a calm first day', () => {
+    for (const product of Object.keys(PRODUCTS)) {
+      for (let seed = 1; seed <= 200; seed++) {
+        const days = buildSchedule(seed, product).slice(1);
+        expect(days).toHaveLength(GAME_DAYS);
+        expect(days[0]).toEqual({ weather: 'sunny', events: [] });
+        const news = days.slice(1).map((d) => d.events);
+        expect(news.every((e) => e.length === 1)).toBe(true);
+        const crowd = product === 'chargers' ? 'NEW_PHONE' : 'FESTIVAL';
+        const bad = news.flat().filter((e) => e === 'ROAD_WORKS' || e === 'RUMOUR');
+        expect(bad).toHaveLength(1);
+        expect(news.flat().filter((e) => !bad.includes(e)).sort()).toEqual([crowd, 'FUEL_SPIKE', 'FUEL_SPIKE', 'SALARY_DAY', 'SUPPLIER_DISCOUNT'].sort());
+        expect(days.some((d) => d.weather !== 'sunny')).toBe(true);
+      }
+    }
   });
 
-  it('pricing below cost all game goes bust', () => {
+  it('pricing well below cost while overstocking goes bust', () => {
     let s = newGame('puffpuff', 9);
     while (!s.over) {
       s = startDay(s);
@@ -100,7 +109,7 @@ describe('market engine', () => {
 
   it('a sensible strategy finishes with more money than it started', () => {
     let wins = 0;
-    for (let seed = 1; seed <= 20; seed++) {
+    for (let seed = 1; seed <= 200; seed++) {
       let s = newGame('puffpuff', seed * 31);
       while (!s.over) {
         s = startDay(s);
@@ -112,7 +121,7 @@ describe('market engine', () => {
       }
       if (s.cash > s.startCash) wins++;
     }
-    expect(wins).toBeGreaterThanOrEqual(15);
+    expect(wins).toBeGreaterThanOrEqual(140); // about 3 in 4, as in the 12-day game
   });
 
   it('new sellers join a profitable market and losing sellers leave', () => {
@@ -133,7 +142,7 @@ describe('market engine', () => {
 
   it('gives a morning tip every day', () => {
     let s = newGame('zobo', 1);
-    for (let d = 0; d < 12; d++) {
+    for (let d = 0; d < GAME_DAYS; d++) {
       s = startDay(s);
       expect(morningTip(s, PRODUCTS.zobo)).toMatch(/\w/);
       s = runDay(s, { price: 230, buy: 40 }).state;

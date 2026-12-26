@@ -260,7 +260,7 @@ export class Stage {
   add(key, look, from) {
     const p = new Person(look, key);
     p.position.copy(from);
-    p.speed = (look.size ? 0.88 : 1) * (1.25 + Math.random() * 0.3) * (look.style === 'wrapper' ? 0.92 : 1.05);
+    p.speed = (look.size ? 0.88 : 1) * (1.45 + Math.random() * 0.3) * (look.style === 'wrapper' ? 0.92 : 1.05);
     p.path = [];
     this.scene.add(p);
     this.people.push(p);

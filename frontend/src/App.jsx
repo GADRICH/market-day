@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { newGame, startDay, runDay } from './engine/market.js';
-import { PRODUCTS } from './engine/products.js';
+import { PRODUCTS, GAME_VERSION } from './engine/products.js';
 import Intro from './components/Intro.jsx';
 import Hud from './components/Hud.jsx';
 import Morning from './components/Morning.jsx';
@@ -23,7 +23,7 @@ function loadGame(uid) {
     const raw = localStorage.getItem(storageKey(uid));
     if (!raw) return null;
     const g = JSON.parse(raw);
-    if (g.version !== 1) return null;
+    if (g.version !== GAME_VERSION) return null;
     if (!g.over && !g.today) return startDay(g);
     return g;
   } catch {
@@ -31,7 +31,18 @@ function loadGame(uid) {
   }
 }
 
+// True if this browser holds an unsaved game from before the rules changed.
+function hasOldGame(uid) {
+  try {
+    const g = JSON.parse(localStorage.getItem(storageKey(uid)));
+    return !!g && g.version !== GAME_VERSION && !g.savedAt;
+  } catch {
+    return false;
+  }
+}
+
 export default function App({ config }) {
+  const [oldGame] = useState(() => hasOldGame(config.userId)); // read before the game below is stored over it
   const [game, setGame] = useState(() => loadGame(config.userId));
   const [phase, setPhase] = useState(() => (game ? (game.over ? 'end' : 'morning') : 'intro'));
   const [pending, setPending] = useState(null); // result of runDay while the market animates
@@ -119,7 +130,7 @@ export default function App({ config }) {
     if (config.leaderboardUrl) {
       try {
         const lb = await fetch(config.leaderboardUrl, { credentials: 'same-origin' });
-        if (lb.ok) setLeaderboard((await lb.json()).entries || []);
+        if (lb.ok) setLeaderboard(await lb.json());
       } catch {
         /* the game is saved; only the leaderboard is missing */
       }
@@ -133,7 +144,7 @@ export default function App({ config }) {
   if (phase === 'intro' || !game) {
     return (
       <AvatarContext.Provider value={avatar}>
-        <div className="md-root"><Intro userName={config.userName} avatar={avatar} onAvatar={chooseAvatar} onStart={start} /></div>
+        <div className="md-root"><Intro oldGame={oldGame} userName={config.userName} avatar={avatar} onAvatar={chooseAvatar} onStart={start} /></div>
       </AvatarContext.Provider>
     );
   }

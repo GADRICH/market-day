@@ -14,7 +14,7 @@
 //   • Stock is limited, so early shoppers can empty a stall and later ones miss out.
 
 import { rngFor, normal, pick } from './rng.js';
-import { PRODUCTS, START_CASH, GAME_DAYS, UPGRADES, roundPrice, upgradeCost as costOf } from './products.js';
+import { PRODUCTS, START_CASH, GAME_DAYS, GAME_VERSION, UPGRADES, roundPrice, upgradeCost as costOf } from './products.js';
 import { buildSchedule, conditionsFor, upcomingNews, EVENTS } from './events.js';
 import { STARTING_RIVALS, NEWCOMERS, newRival, planRival } from './rivals.js';
 import { explainDay } from './insights.js';
@@ -32,7 +32,7 @@ export function newGame(productId, seed = Math.floor(Math.random() * 1e9)) {
   const product = PRODUCTS[productId];
   if (!product) throw new Error(`Unknown product: ${productId}`);
   return {
-    version: 1,
+    version: GAME_VERSION,
     seed,
     productId,
     day: 1,
@@ -45,7 +45,7 @@ export function newGame(productId, seed = Math.floor(Math.random() * 1e9)) {
     rivals: STARTING_RIVALS.map((r) => newRival(r, product)),
     lastPrices: [],
     pendingEntrant: null,
-    schedule: buildSchedule(seed, GAME_DAYS, productId),
+    schedule: buildSchedule(seed, productId),
     history: [],
     badges: [],
     over: false,
@@ -280,7 +280,8 @@ export function runDay(state, decision) {
     }
   }
 
-  // Entry: if sellers are making good money, a newcomer arrives tomorrow.
+  // Entry: after a good day for sellers, a newcomer arrives tomorrow. Nobody
+  // joins on the last day, when there is no time left to compete.
   const tradedToday = new Set(rivalStalls.map((s) => s.id));
   const todayProfits = [profit, ...rivals.filter((r) => tradedToday.has(r.id)).map((r) => r.todayProfit)];
   const avgSellerProfit = todayProfits.reduce((a, b) => a + b, 0) / todayProfits.length;
@@ -288,11 +289,9 @@ export function runDay(state, decision) {
   const usedIds = new Set(state.rivals.map((r) => r.id));
   const nextNewcomer = NEWCOMERS.find((n) => !usedIds.has(n.id));
   let pendingEntrant = null;
-  const goodTimes =
-    avgSellerProfit > product.stallFee * 0.8 &&
-    (prevReport ? prevReport.avgSellerProfit > product.stallFee * 0.8 : false);
+  const goodTimes = avgSellerProfit > product.stallFee;
   const nearMonopoly = activeCount <= 1 && profit > product.stallFee;
-  if (nextNewcomer && state.day <= state.days - 3 && activeCount < 4 && (goodTimes || nearMonopoly)) {
+  if (nextNewcomer && state.day <= state.days - 2 && activeCount < 4 && (goodTimes || nearMonopoly)) {
     pendingEntrant = nextNewcomer.id;
   }
 
@@ -369,9 +368,9 @@ export function runDay(state, decision) {
 export function finalGrade(state) {
   if (state.bust) return { grade: 'F', label: 'Went bust', ratio: state.cash / state.startCash };
   const ratio = state.cash / state.startCash;
-  if (ratio >= 2.2) return { grade: 'A', label: 'Market legend', ratio };
-  if (ratio >= 1.75) return { grade: 'B', label: 'Sharp trader', ratio };
-  if (ratio >= 1.35) return { grade: 'C', label: 'Solid business', ratio };
+  if (ratio >= 1.8) return { grade: 'A', label: 'Market legend', ratio };
+  if (ratio >= 1.5) return { grade: 'B', label: 'Sharp trader', ratio };
+  if (ratio >= 1.25) return { grade: 'C', label: 'Solid business', ratio };
   if (ratio >= 1.0) return { grade: 'D', label: 'Just survived', ratio };
   return { grade: 'E', label: 'Lost money', ratio };
 }

@@ -3,7 +3,7 @@
 // Each game gets the same story arc so every student meets every big idea:
 //   a weather swing, a supply shock, salary day, and a festival crowd.
 
-import { rngFor, randInt, pick } from './rng.js';
+import { rngFor, pick } from './rng.js';
 
 export const EVENTS = {
   FUEL_SPIKE: {
@@ -11,7 +11,7 @@ export const EVENTS = {
     title: 'Fuel price jumps',
     headline: 'Petrol price up! Transport costs rise for every trader.',
     effect: 'Stock costs about 30% more for everyone.',
-    duration: 3,
+    duration: 2,
     wholesaleMult: 1.3,
     kind: 'supply',
     concept: 'costpush',
@@ -54,7 +54,7 @@ export const EVENTS = {
     title: 'Road works',
     headline: 'The main road to the market is blocked by construction.',
     effect: 'About 25% fewer shoppers.',
-    duration: 2,
+    duration: 1,
     shopperMult: 0.75,
     kind: 'demand',
     concept: 'demand_shift',
@@ -64,7 +64,7 @@ export const EVENTS = {
     title: 'Bad rumour online',
     headline: 'A WhatsApp rumour says street snacks are making people sick.',
     effect: 'Fewer shoppers, and they will pay less.',
-    duration: 2,
+    duration: 1,
     shopperMult: 0.8,
     wtpMult: 0.88,
     kind: 'demand',
@@ -76,7 +76,7 @@ export const EVENTS = {
     title: 'New phone launch',
     headline: 'A popular new phone just launched. Everyone needs a charger!',
     effect: 'About 40% more shoppers.',
-    duration: 2,
+    duration: 1,
     shopperMult: 1.4,
     kind: 'demand',
     concept: 'demand_shift',
@@ -90,32 +90,38 @@ export const WEATHER = {
   rainy: { id: 'rainy', label: 'Rainy' },
 };
 
-// Build the whole season's news at the start, from the seed.
-export function buildSchedule(seed, days, productId) {
+// What happens on days 2 to 7. Every week has the same news in a slightly
+// different order, so playing again (or copying a neighbour) isn't a repeat.
+//   bad: road works or a rumour   free: nothing planned, so the supplier has a sale
+// Day 1 is always calm, and the fuel price rise lasts two days.
+const WEEKS = [
+  ['bad', 'free', 'fuel', 'fuel', 'salary', 'crowd'],
+  ['free', 'bad', 'fuel', 'fuel', 'salary', 'crowd'],
+  ['bad', 'fuel', 'fuel', 'free', 'salary', 'crowd'],
+  ['bad', 'fuel', 'fuel', 'salary', 'free', 'crowd'],
+  ['bad', 'fuel', 'fuel', 'salary', 'crowd', 'free'],
+];
+
+// Build the whole week's news at the start, from the seed.
+export function buildSchedule(seed, productId) {
   const rng = rngFor(seed, 0, 99);
-  const schedule = Array.from({ length: days + 1 }, () => ({ weather: 'sunny', events: [] }));
-
-  for (let d = 2; d <= days; d++) {
-    const r = rng();
-    schedule[d].weather = r < 0.2 ? 'rainy' : r < 0.45 ? 'hot' : 'sunny';
-  }
-  schedule[1].weather = 'sunny'; // a calm first day
-
-  const place = (eventId, day) => {
-    const ev = EVENTS[eventId];
-    for (let d = day; d < day + ev.duration && d <= days; d++) schedule[d].events.push(eventId);
+  const chargers = productId === 'chargers';
+  const news = {
+    bad: pick(rng, ['ROAD_WORKS', chargers ? 'ROAD_WORKS' : 'RUMOUR']),
+    free: 'SUPPLIER_DISCOUNT',
+    fuel: 'FUEL_SPIKE',
+    salary: 'SALARY_DAY',
+    crowd: chargers ? 'NEW_PHONE' : 'FESTIVAL',
   };
+  const later = pick(rng, WEEKS).map((slot) => {
+    const r = rng();
+    return { weather: r < 0.2 ? 'rainy' : r < 0.45 ? 'hot' : 'sunny', events: [news[slot]] };
+  });
+  // The weather always changes at least once.
+  if (later.every((d) => d.weather === 'sunny')) pick(rng, later).weather = pick(rng, ['hot', 'rainy']);
 
-  // The story arc
-  const negative = pick(rng, ['ROAD_WORKS', productId === 'chargers' ? 'ROAD_WORKS' : 'RUMOUR']);
-  place(negative, randInt(rng, 3, 4));
-  place('FUEL_SPIKE', randInt(rng, 5, 6));
-  place('SALARY_DAY', 8);
-  place(productId === 'chargers' ? 'NEW_PHONE' : 'FESTIVAL', randInt(rng, 10, 11));
-  const discountDay = pick(rng, [2, 9, 12].filter((d) => d <= days));
-  if (!schedule[discountDay].events.length) place('SUPPLIER_DISCOUNT', discountDay);
-
-  return schedule;
+  // Index 0 is unused, so that schedule[day] is that day.
+  return [{ weather: 'sunny', events: [] }, { weather: 'sunny', events: [] }, ...later];
 }
 
 // Multipliers for one day.

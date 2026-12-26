@@ -3,7 +3,9 @@
 // chargers keep but have few, picky customers.
 
 export const START_CASH = 20000;
-export const GAME_DAYS = 12;
+export const GAME_DAYS = 7;
+// Goes up when the rules change so much that a game saved in the browser can't carry on.
+export const GAME_VERSION = 2; // 1 was the 12-day game
 
 export const PRODUCTS = {
   puffpuff: {
@@ -68,20 +70,20 @@ export const UPGRADES = [
   {
     id: 'signboard',
     name: 'Bright signboard',
-    cost: 3000,
+    cost: 1800,
     effect: 'More shoppers notice your stall.',
   },
   {
     id: 'quality',
     name: 'Better recipe',
-    cost: 4000,
+    cost: 2400,
     effect: 'Shoppers will pay about 8% more for your product.',
     chargersName: 'Branded packaging',
   },
   {
     id: 'cooler',
     name: 'Cool storage box',
-    cost: 2500,
+    cost: 1500,
     effect: 'Only a third of unsold stock spoils overnight; the rest keeps.',
     perishableOnly: true,
   },

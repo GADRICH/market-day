@@ -88,8 +88,8 @@ export function morningTip(state, product) {
   if (t.day === 1) {
     return `Stock costs ₦${t.wholesale.toLocaleString()} per ${product.unit} today. Look at your rivals' prices, pick yours, and buy enough to sell. Remember the ₦${product.stallFee.toLocaleString()} stall fee!`;
   }
-  if (t.wholesale >= t.prevWholesale * 1.1) return 'Stock costs more today. Your rivals will raise their prices; you probably should too.';
-  if (t.wholesale <= t.prevWholesale * 0.9) return 'Stock is cheap today. A good day to keep prices competitive and win shoppers.';
+  if (kinds.wholesaleMult >= 1.1) return 'Stock costs more today. Your rivals will raise their prices; you probably should too.';
+  if (kinds.wholesaleMult <= 0.9) return 'Stock is cheap today. A good day to keep prices competitive and win shoppers.';
   if (kinds.shopperMult >= 1.3) return 'A big crowd is expected. Make sure you have enough stock!';
   if (kinds.shopperMult <= 0.8) return 'Fewer shoppers expected today. Buy less stock so you are not left with waste.';
   if (kinds.wtpMult > 1.1) return 'Shoppers have more money today. They will accept a higher price.';

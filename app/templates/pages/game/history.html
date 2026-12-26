@@ -14,7 +14,7 @@
 
 {% if results %}
 <dl class="mk-ledger">
-  <div><dt>Best cash</dt><dd class="num">{{ best.final_cash | naira }}</dd><span class="note">{{ product_labels.get(best.product, best.product) }}, {{ best.created_at.strftime('%d %b') }}</span></div>
+  <div><dt>Best cash{% if best.game_days != game_days %} ({{ best.game_days }}-day game){% endif %}</dt><dd class="num">{{ best.final_cash | naira }}</dd><span class="note">{{ product_labels.get(best.product, best.product) }}, {{ best.created_at.strftime('%d %b') }}</span></div>
   <div><dt>Best grade</dt><dd><span class="mk-grade g-{{ best_grade }}" style="font-size: 22px">{{ best_grade }}</span></dd></div>
   {% set bust = results | selectattr('went_bust') | list | length %}
   <div><dt>Games finished</dt><dd class="num">{{ results | length }}</dd><span class="note">{% if bust %}{{ bust }} ended in going bust{% else %}None went bust{% endif %}</span></div>
@@ -51,7 +51,7 @@
       </div>
       <dl class="mk-receipt-lines">
         <div class="mk-receipt-line"><dt>Started with</dt><dd>{{ r.start_cash | naira }}</dd></div>
-        <div class="mk-receipt-line"><dt>Days traded</dt><dd>{{ r.days_played }}{% if r.went_bust %} <span class="mk-chip bad" style="margin-left: 4px">went bust</span>{% endif %}</dd></div>
+        <div class="mk-receipt-line"><dt>Days traded</dt><dd>{{ r.days_played }} of {{ r.game_days }}{% if r.went_bust %} <span class="mk-chip bad" style="margin-left: 4px">went bust</span>{% endif %}</dd></div>
         <div class="mk-receipt-line"><dt>Profit</dt><dd class="{{ 'mk-up' if r.profit >= 0 else 'mk-down' }}">{{ '+' if r.profit >= 0 else '−' }}{{ (r.profit | abs) | naira }}</dd></div>
         <div class="mk-receipt-line mk-receipt-total"><dt>Cash at the end</dt><dd>{{ r.final_cash | naira }}</dd></div>
       </dl>
@@ -65,7 +65,7 @@
   <div class="mk-empty">
     <div class="mk-empty-art" aria-hidden="true">{% include "art/stall.svg" %}</div>
     <h2>Your receipts will show up here</h2>
-    <p>Run a stall for 12 market days. When the last day closes, your result is saved here and you can try to beat it.</p>
+    <p>Run a stall for {{ game_days }} market days. When the last day closes, your result is saved here and you can try to beat it.</p>
     <a href="{{ url_for('game.play') }}" class="mk-btn mk-btn-go">Open my stall</a>
   </div>
 </div>

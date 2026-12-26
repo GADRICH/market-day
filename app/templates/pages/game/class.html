@@ -5,7 +5,7 @@
 {% block page_title %}My class{% endblock %}
 {% block content %}
 {% set n = rows | length %}
-{% set waiting = rows | rejectattr('best') | list %}
+{% set waiting = rows | rejectattr('games') | list %}
 {% set ranked = rows | selectattr('best') | list %}
 <header class="mk-head">
   <div class="mk-head-text">
@@ -28,7 +28,7 @@
     <div class="mk-panel-head">
       <div>
         <h3 class="mk-h2" id="board-h">Class board</h3>
-        <p class="mk-sub">Best final cash from a ₦20,000 start.</p>
+        <p class="mk-sub">Best final cash from a ₦20,000 start, in a {{ game_days }}-day game.</p>
       </div>
     </div>
     {% if ranked %}
@@ -65,8 +65,25 @@
     <div class="mk-empty">
       <div class="mk-empty-art" aria-hidden="true">{% include "art/board.svg" %}</div>
       <h2>{{ 'No finished games yet' if rows else 'No students yet' }}</h2>
-      <p>{{ "When a student finishes all 12 market days, they'll be ranked here." if rows else "When your students create accounts and finish a game, they'll appear on this board." }}</p>
+      <p>{{ "When a student finishes all " ~ game_days ~ " market days, they'll be ranked here." if rows else "When your students create accounts and finish a game, they'll appear on this board." }}</p>
     </div>
+    {% endif %}
+    {% if old_rows %}
+    <details class="mk-details">
+      <summary><strong>Best scores from the older 12-day game</strong></summary>
+      <ol class="mk-rows" role="list">
+        {% for row in old_rows %}
+        <li class="mk-row">
+          <span class="mk-who"><span class="mk-faint" style="font-family: var(--mk-display); font-weight: 800; width: 1.6em; text-align: right">{{ loop.index }}</span></span>
+          <span class="mk-row-main"><span class="mk-row-title">{{ row.student.display_name or row.student.username }}</span></span>
+          <span class="mk-row-side">
+            <strong class="num" style="font-size: 16px">{{ row.old_best.final_cash | naira }}</strong>
+            <span class="mk-grade g-{{ row.old_best.grade }}" aria-label="Best grade {{ row.old_best.grade }}">{{ row.old_best.grade }}</span>
+          </span>
+        </li>
+        {% endfor %}
+      </ol>
+    </details>
     {% endif %}
   </section>
 
@@ -125,7 +142,7 @@
       <span class="mk-avatar sm">{{ (row.student.display_name or row.student.username)[0] | upper }}</span>
       <span style="min-width: 0">
         <strong style="display: block">{{ row.student.display_name or row.student.username }}</strong>
-        <span class="mk-row-meta"><span>{{ product_labels.get(g.product, g.product) }}</span><span>{{ g.final_cash | naira }}</span><span>{{ g.created_at.strftime('%d %b') }}</span></span>
+        <span class="mk-row-meta"><span>{{ product_labels.get(g.product, g.product) }}</span><span>{{ g.final_cash | naira }}</span>{% if g.game_days != game_days %}<span>{{ g.game_days }}-day game</span>{% endif %}<span>{{ g.created_at.strftime('%d %b') }}</span></span>
       </span>
       <span class="mk-grade g-{{ g.grade }}" style="margin-left: auto" aria-label="Grade {{ g.grade }}">{{ g.grade }}</span>
     </summary>

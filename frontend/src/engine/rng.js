@@ -29,7 +29,3 @@ export function normal(rng, mean, sd) {
 export function pick(rng, list) {
   return list[Math.floor(rng() * list.length)];
 }
-
-export function randInt(rng, min, max) {
-  return min + Math.floor(rng() * (max - min + 1));
-}

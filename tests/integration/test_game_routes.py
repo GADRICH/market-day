@@ -5,7 +5,7 @@ import time
 from types import SimpleNamespace
 
 import pytest
-from app.models.game import GameResult
+from app.models.game import GameResult, GAME_DAYS
 from app.models.user import User, UserRole
 from app.models.reporting import Notification, NotificationType
 
@@ -13,13 +13,13 @@ from app.models.reporting import Notification, NotificationType
 def _game(seed=1, **overrides):
     """
     A finished game as the browser sends it: decisions only. Selling puff-puff at
-    ₦110 and buying 60 packs a day ends with ₦30,130 on seed 1, ₦34,230 on seed 2
-    and ₦19,250 on seed 5.
+    ₦110 and buying 60 packs a day ends with ₦25,330 on seed 1, ₦26,520 on seed 2
+    and ₦27,360 on seed 5.
     """
     data = {
         "product": "puffpuff",
         "seed": seed,
-        "days": [{"price": 110, "bought": 60, "upgrades": []} for _ in range(12)],
+        "days": [{"price": 110, "bought": 60, "upgrades": []} for _ in range(GAME_DAYS)],
     }
     data.update(overrides)
     return data
@@ -56,11 +56,11 @@ def test_save_result_stores_the_game(authenticated_client, sample_user, db_sessi
     assert resp.status_code == 201
     saved = db_session.get(GameResult, resp.get_json()["id"])
     assert saved.user_id == sample_user.id
-    assert saved.final_cash == 30130
-    assert saved.profit == 10130
+    assert saved.final_cash == 25330
+    assert saved.profit == 5330
     assert saved.grade == "C"
     assert saved.went_bust is False
-    assert [d["day"] for d in saved.days] == list(range(1, 13))
+    assert [d["day"] for d in saved.days] == list(range(1, GAME_DAYS + 1))
     assert "survivor" in saved.badges
     assert "surplus" in saved.concepts
 
@@ -70,7 +70,7 @@ def test_made_up_scores_are_ignored(authenticated_client, db_session):
         "/game/api/results", json=_game(final_cash=999_999_999, grade="A", badges=["doubled"])
     )
     saved = db_session.get(GameResult, resp.get_json()["id"])
-    assert (saved.final_cash, saved.grade) == (30130, "C")
+    assert (saved.final_cash, saved.grade) == (25330, "C")
     assert "doubled" not in saved.badges
 
 
@@ -85,12 +85,12 @@ _DAY = {"price": 110, "bought": 60, "upgrades": []}
     {"days": "not a list"},
     {"days": []},
     {"days": [{"price": "abc", "bought": 1, "upgrades": []}]},
-    {"days": [{"price": 110, "bought": 60}] * 12},           # upgrades missing
-    {"days": [_DAY] * 11},                                   # unfinished
-    {"days": [_DAY] * 13},                                   # too long
-    {"days": [{**_DAY, "bought": 100_000}] + [_DAY] * 11},   # could not afford it
-    {"days": [{**_DAY, "price": 111}] + [_DAY] * 11},        # not a price the game allows
-    {"days": [{**_DAY, "upgrades": ["money_printer"]}] + [_DAY] * 11},
+    {"days": [{"price": 110, "bought": 60}] * GAME_DAYS},           # upgrades missing
+    {"days": [_DAY] * (GAME_DAYS - 1)},                                   # unfinished
+    {"days": [_DAY] * (GAME_DAYS + 1)},                                   # too long
+    {"days": [{**_DAY, "bought": 100_000}] + [_DAY] * (GAME_DAYS - 1)},   # could not afford it
+    {"days": [{**_DAY, "price": 111}] + [_DAY] * (GAME_DAYS - 1)},        # not a price the game allows
+    {"days": [{**_DAY, "upgrades": ["money_printer"]}] + [_DAY] * (GAME_DAYS - 1)},
 ])
 def test_save_result_rejects_games_that_never_happened(authenticated_client, db_session, bad):
     resp = authenticated_client.post("/game/api/results", json=_game(**bad))
@@ -135,16 +135,54 @@ def test_leaderboard_shows_best_game_per_student(client, db_session, sample_user
 
     data = client.get("/game/api/leaderboard").get_json()
     entries = data["entries"]
-    assert [e["final_cash"] for e in entries] == [34230, 30130]
+    assert [e["final_cash"] for e in entries] == [27360, 25330]
     assert entries[0]["name"] == "Ngozi"
     assert entries[1]["is_you"] is True
     assert data["your_games"] == 1
 
 
+def _old_game(db_session, user, final_cash):
+    """A game saved before December 2026, when games lasted 12 days."""
+    db_session.add(GameResult(
+        user_id=user.id, product="puffpuff", seed=99, start_cash=20000, final_cash=final_cash,
+        profit=final_cash - 20000, game_days=12, days_played=12, went_bust=False, grade="A", badges=[], days=[],
+    ))
+    db_session.commit()
+
+
+def test_games_of_the_old_length_are_ranked_separately(client, db_session, sample_user, sample_teacher):
+    other = _make_user(db_session, "ngozi")
+    _old_game(db_session, other, 88_880)
+    _login(client, sample_user)
+    client.post("/game/api/results", json=_game())
+    assert db_session.query(GameResult).filter_by(user_id=sample_user.id).one().game_days == GAME_DAYS
+
+    data = client.get("/game/api/leaderboard").get_json()
+    assert [e["name"] for e in data["entries"]] == ["Test Player"]
+    assert [(e["name"], e["final_cash"]) for e in data["old_entries"]] == [("Ngozi", 88_880)]
+
+    _login(client, sample_teacher)
+    html = client.get("/game/class").get_data(as_text=True)
+    board, old_board = html.split("Best scores from the older 12-day game")
+    assert "₦88,880" not in board
+    assert "₦88,880" in old_board
+    assert "Haven't started" not in html  # an old game still counts as having played
+
+
+def test_history_ranks_best_cash_by_todays_games(client, db_session, sample_user):
+    _old_game(db_session, sample_user, 88_880)
+    _login(client, sample_user)
+    assert "Best cash (12-day game)" in client.get("/game/history").get_data(as_text=True)
+    client.post("/game/api/results", json=_game())
+    html = client.get("/game/history").get_data(as_text=True)
+    assert "Best cash</dt>" in html
+    assert "12 of 12" in html
+
+
 def test_history_lists_my_games(authenticated_client):
     authenticated_client.post("/game/api/results", json=_game())
     html = authenticated_client.get("/game/history").get_data(as_text=True)
-    assert "₦30,130" in html
+    assert "₦25,330" in html
     assert "Surplus" in html
 
 
@@ -156,7 +194,7 @@ def test_class_view_is_for_teachers_only(client, db_session, sample_user, sample
     _login(client, sample_teacher)
     html = client.get("/game/class").get_data(as_text=True)
     assert "Test Player" in html
-    assert "₦30,130" in html
+    assert "₦25,330" in html
     # Teachers land on their class view
     assert client.get("/dashboard").headers["Location"].endswith("/game/class")
 
