@@ -1,45 +1,33 @@
 {#
   templates/layouts/auth.html — sign in, create account, reset password.
 
-  Same look as the rest of Market Day (static/css/market.css): on laptops an
-  green panel on the left shows the market street; the form sits on a
-  white panel. Phones get the green top bar and the form only.
+  Same look as the rest of Market Day (static/css/market.css): the form sits
+  on plain white, and laptops also get a green panel with a real screen from
+  the game. To use a photo or a generated picture there instead, swap the
+  image inside .au-art; it is cropped to fit.
 
   Block for child templates: auth_content.
 #}
 {% extends "layouts/base.html" %}
-{% block body_class %}mk{% endblock %}
+{% block body_class %}mk au-page{% endblock %}
 {% block head %}
   <link rel="stylesheet" href="{{ url_for('static', filename='css/market.css') }}" />
 {% endblock %}
 {% block body %}
 <div class="au">
-  <aside class="au-side">
-    <div class="au-side-inner">
-      <a href="{{ url_for('marketing.landing') }}" class="mk-wordmark" style="font-size: 22px">
-        <img src="{{ url_for('static', filename='img/favicon.svg') }}" class="mk-logo" alt="" />Market <b>Day</b>
-      </a>
-      <div>
-        <p class="au-headline">Open your stall.<br />Beat the market.</p>
-        <p class="au-lede">Buy stock, set your price and compete for shoppers in a busy Nigerian market. Learn how real markets work by running one.</p>
-      </div>
-      <p class="au-foot">© {{ now.year }} Market Day. A market game for learners.</p>
-    </div>
-    <div class="au-art">{% include "art/morning.svg" %}</div>
-  </aside>
-
   <main class="au-main" id="main-content">
-    <header class="mk-top au-top">
-      <a href="{{ url_for('marketing.landing') }}" class="mk-wordmark">
-        <img src="{{ url_for('static', filename='img/favicon.svg') }}" class="mk-logo" alt="" />Market <b>Day</b>
-      </a>
-    </header>
-    <div class="au-formwrap">
-      <div class="mk-panel au-panel">
-        {% block auth_content %}{% endblock %}
-      </div>
+    <a href="{{ url_for('marketing.landing') }}" class="mk-wordmark">
+      <img src="{{ url_for('static', filename='img/favicon.svg') }}" class="mk-logo" alt="" />Market Day
+    </a>
+    <div class="au-panel">
+      {% block auth_content %}{% endblock %}
     </div>
   </main>
+  <aside class="au-side">
+    <p class="au-headline">Set a price. See who buys. Find out why.</p>
+    <p class="au-lede">Twelve days running a stall in a Nigerian market, with the economics explained every evening.</p>
+    <div class="au-art"><img src="{{ url_for('static', filename='img/screens/laptop-market.webp') }}" width="2120" height="1346" alt="" /></div>
+  </aside>
 </div>
 <script>
   // Eye button on every password box: shows or hides what was typed.

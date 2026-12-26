@@ -2,7 +2,7 @@ import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { naira } from '../format.js';
 import { useMedia, TABLET } from '../layout.js';
 import { isMuted, setMuted, playCoin, playClink, playHmm, startCrowd } from '../sound.js';
-import { ArtDefs, Rain, Stall, Street, rowsFor } from '../art/market.jsx';
+import { Rain, Stall, Street, STALL, rowsFor } from '../art/market.jsx';
 import { Walker, LOOKS } from '../art/people.jsx';
 import { Icon } from '../art/icons.jsx';
 
@@ -37,29 +37,31 @@ function remark(s, price) {
 const lerp = (a, b, t) => a + (b - a) * t;
 const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
 
-// Where every stall stands. One row on wide screens, two rows on phones.
+// Where every stall stands, with its shoppers in front of it. One row on wide
+// screens, two rows on phones. `feet` is where the back row meets the ground.
 export function layoutStalls(ids, narrow) {
   if (!narrow) {
     const gap = 1280 / ids.length;
-    const s = Math.min(0.78, gap / 412);
+    const s = Math.min(0.86, gap / (STALL.width + 29));
+    const y = 252;
     return {
-      width: 1280, height: 640, ground: 160, walker: 0.8, text: 23,
-      spots: ids.map((id, i) => ({ id, x: gap * (i + 0.5), y: 296, s, stand: 584, spread: Math.min(gap * 0.3, 130), row: 1, nameSize: 26 })),
+      width: 1280, height: 640, feet: y + STALL.below * s, walker: 1, text: 23,
+      spots: ids.map((id, i) => ({ id, x: gap * (i + 0.5), y, s, stand: 612, spread: Math.min(gap * 0.32, 130), row: 1, nameSize: 26 })),
     };
   }
   const cols = Math.ceil(ids.length / 2);
   const gap = 780 / cols;
-  const s = Math.min(0.92, gap / 412);
-  const first = 335 * s + 16;
-  const people = 84 * s + 232; // room under a row of stalls for its shoppers
-  const second = first + people + 276 * s;
+  const s = Math.min(0.92, gap / (STALL.width + 29));
+  const first = STALL.above * s + 24;
+  const stand = STALL.below * s + 100; // from a table top down to its shoppers' feet
+  const second = first + stand + 60 + STALL.above * s * 0.3;
   return {
-    width: 780, height: second + people + 10, ground: 335 * s * 0.52, walker: 0.84, text: 34,
+    width: 780, height: second + stand + 24, feet: first + STALL.below * s, walker: 0.86, text: 34,
     spots: ids.map((id, i) => {
       const row = i < cols ? 0 : 1;
       const inRow = row === 0 ? cols : ids.length - cols;
       const y = row === 0 ? first : second;
-      return { id, x: (780 / inRow) * ((row === 0 ? i : i - cols) + 0.5), y, s, stand: y + people - 12, spread: gap * 0.24, row, nameSize: cols > 2 ? 38 : 32 };
+      return { id, x: (780 / inRow) * ((row === 0 ? i : i - cols) + 0.5), y, s, stand: y + stand, spread: gap * 0.26, row, nameSize: cols > 2 ? 38 : 32 };
     }),
   };
 }
@@ -119,7 +121,7 @@ export default function MarketScene({ report, product, weather, onDone }) {
   );
   const crowd = useMemo(() => {
     const visits = {};
-    return sampleCrowd(everyone, narrow ? 64 : 88).map((s) => {
+    return sampleCrowd(everyone, narrow ? 40 : 60).map((s) => {
       const n = (visits[s.stall] = (visits[s.stall] ?? -1) + 1);
       return { ...s, place: ((n * 2) % 5) / 2 - 1, drift: ((s.i * 53) % 130) - 65, look: (s.i * 5) % LOOKS, words: remark(s, report.price) };
     });
@@ -210,7 +212,7 @@ export default function MarketScene({ report, product, weather, onDone }) {
         x = lerp(from[0], at, k); y = lerp(from[1], stand, k);
       } else if (life < LEAVE) {
         x = at; y = stand; walking = false;
-        if (s.words) bubbles[s.stall] = { x, y: y - 192 * layout.walker, text: s.words };
+        if (s.words) bubbles[s.stall] = { x, y: y - 254 * layout.walker, text: s.words };
       } else {
         const k = ease((life - LEAVE) / (1 - LEAVE));
         x = lerp(at, to[0], k); y = lerp(stand, to[1], k);
@@ -219,7 +221,7 @@ export default function MarketScene({ report, product, weather, onDone }) {
     const bought = s.outcome === 'bought';
     return (
       <g key={s.i} data-y={y} transform={`translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${layout.walker})`}>
-        <Walker look={s.look} walking={walking} front={life >= LEAVE - 0.05} bag={bought && life > ARRIVE + 0.1} happy={bought} />
+        <Walker look={s.look} walking={walking} front={life >= LEAVE - 0.05} bag={bought && life > ARRIVE + 0.1} />
       </g>
     );
   });
@@ -238,8 +240,7 @@ export default function MarketScene({ report, product, weather, onDone }) {
   return (
     <div>
       <svg className="md-scene" viewBox={`0 0 ${layout.width} ${layout.height}`} role="img" aria-label="The open market. Shoppers walk to a stall, then buy or walk away.">
-        <ArtDefs />
-        <Street ground={layout.ground} height={layout.height} weather={weather} vans={narrow ? [300] : [330, 940]} />
+        <Street width={layout.width} height={layout.height} feet={layout.feet} look={narrow ? 760 : 574} weather={weather} />
         {layout.spots.filter((s) => s.row === 0).map(drawStall)}
         {narrow && people.filter((p) => p.props['data-y'] < frontRowTop)}
         {layout.spots.filter((s) => s.row === 1).map(drawStall)}

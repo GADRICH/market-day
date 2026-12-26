@@ -1,13 +1,12 @@
 import { naira } from '../format.js';
-import { ArtDefs, Rain, Stall, Street, rowsFor } from './market.jsx';
-import { Walker } from './people.jsx';
+import { Rain, Stall, Street, rowsFor } from './market.jsx';
 
 // Your stall in front, everyone else's around it: [x, y, scale]
-const LEFT = { 1: [[205, 330, 0.66]], 2: [[232, 318, 0.56], [92, 392, 0.56]] };
+const LEFT = { 1: [[208, 244, 0.62]], 2: [[104, 250, 0.54], [298, 244, 0.54]] };
 const RIGHT = {
-  1: [[1050, 340, 0.66]],
-  2: [[950, 316, 0.62], [1136, 376, 0.62]],
-  3: [[915, 300, 0.5], [1196, 318, 0.52], [1050, 388, 0.56]],
+  1: [[1070, 244, 0.62]],
+  2: [[960, 244, 0.6], [1170, 250, 0.6]],
+  3: [[922, 240, 0.41], [1066, 246, 0.41], [1208, 252, 0.41]],
 };
 
 export function placeRivals(count) {
@@ -24,16 +23,14 @@ export default function MorningScene({ product, price, stock, rivals, weather })
       className="md-scene md-scene-morning" viewBox="0 0 1280 470" preserveAspectRatio="xMidYMid slice" role="img"
       aria-label={`Your stall, selling at ${naira(price)}. ${rivals.map((r) => `${r.name} sells at ${naira(r.price)}`).join('. ')}.`}
     >
-      <ArtDefs />
-      <Street ground={210} height={470} weather={weather} vans={[20]} />
+      <Street width={1280} height={470} feet={330} look={620} weather={weather} />
       {sellers.map(({ id, name, price: p, spot: [x, y, s] }) => (
         <g key={id} transform={`translate(${x} ${y}) scale(${s})`}>
-          <Stall who={id} name={name.replace(' Deluxe', '')} price={naira(p)} product={product.id} rows={3} nameSize={30} />
+          <Stall who={id} name={name.replace(' Deluxe', '')} price={naira(p)} product={product.id} rows={3} nameSize={32} />
         </g>
       ))}
-      <g transform="translate(392 360) scale(.62)"><Walker look={1} /></g>
-      <g transform="translate(620 352) scale(.98)">
-        <Stall who="you" name="Your stall" price={naira(price)} product={product.id} rows={rowsFor(stock, product.shoppers * 0.4)} w={185} />
+      <g transform="translate(626 246) scale(1.26)">
+        <Stall who="you" name="Your stall" price={naira(price)} product={product.id} rows={rowsFor(stock, product.shoppers * 0.4)} nameSize={24} />
       </g>
       {weather === 'rainy' && <Rain width={1280} height={470} />}
     </svg>

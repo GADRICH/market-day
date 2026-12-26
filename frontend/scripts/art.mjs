@@ -17,6 +17,7 @@ await build({
 });
 try {
   const { render } = await import(pathToFileURL(bundle).href);
+  await rm(out, { recursive: true, force: true });
   await mkdir(out, { recursive: true });
   for (const [name, svg] of Object.entries(render())) await writeFile(path.join(out, `${name}.svg`), `${svg}\n`);
 } finally {
