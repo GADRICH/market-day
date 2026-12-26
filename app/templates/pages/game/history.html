@@ -14,8 +14,8 @@
 
 {% if results %}
 <dl class="mk-ledger">
-  <div><dt>Best cash{% if week_two %}, Week 1{% endif %}{% if best.game_days != game_days %} ({{ best.game_days }}-day game){% endif %}</dt><dd class="num">{{ best.final_cash | naira }}</dd><span class="note">{{ product_labels.get(best.product, best.product) }}, {{ best.created_at.strftime('%d %b') }}</span></div>
-  {% if week_two %}<div><dt>Best cash, Week 2</dt><dd class="num">{{ week_two.final_cash | naira }}</dd><span class="note">{{ product_labels.get(week_two.product, week_two.product) }}, {{ week_two.created_at.strftime('%d %b') }}</span></div>{% endif %}
+  <div><dt>Best cash{% if other_bests %}, Week {{ best.week }}{% endif %}{% if best.game_days != game_days %} ({{ best.game_days }}-day game){% endif %}</dt><dd class="num">{{ best.final_cash | naira }}</dd><span class="note">{{ product_labels.get(best.product, best.product) }}, {{ best.created_at.strftime('%d %b') }}</span></div>
+  {% for b in other_bests %}<div><dt>Best cash, Week {{ b.week }}</dt><dd class="num">{{ b.final_cash | naira }}</dd><span class="note">{{ product_labels.get(b.product, b.product) }}, {{ b.created_at.strftime('%d %b') }}</span></div>{% endfor %}
   <div><dt>Best grade</dt><dd><span class="mk-grade g-{{ best_grade }}" style="font-size: 22px">{{ best_grade }}</span></dd></div>
   {% set bust = results | selectattr('went_bust') | list | length %}
   <div><dt>Games finished</dt><dd class="num">{{ results | length }}</dd><span class="note">{% if bust %}{{ bust }} ended in going bust{% else %}None went bust{% endif %}</span></div>
@@ -26,7 +26,7 @@
   <div class="mk-panel-head">
     <div>
       <h3 class="mk-h2" id="ideas-h">Ideas you've met</h3>
-      <p class="mk-sub">Each one is marked the first time it happens at your stall.{% if met | length < concept_labels | length %} Week 2 has ideas of its own. A different product or a bolder price can find more too.{% endif %}</p>
+      <p class="mk-sub">Each one is marked the first time it happens at your stall.{% if met | length < concept_labels | length %} Each week has ideas of its own. A different product or a bolder price can find more too.{% endif %}</p>
     </div>
   </div>
   <div class="mk-panel-body">

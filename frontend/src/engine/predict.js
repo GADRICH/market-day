@@ -3,6 +3,7 @@
 // again with the other price or stock, so they come from this student's market.
 
 import { runDay, maxAffordable, isIllegal } from './market.js';
+import { cashToSpend } from './business.js';
 import { PRODUCTS, roundPrice } from './products.js';
 import { naira } from './insights.js';
 
@@ -50,10 +51,59 @@ export function questionFor(state, decision) {
       break;
     case 'FESTIVAL':
     case 'NEW_PHONE': {
-      const more = Math.min(Math.ceil(buy * 1.4), maxAffordable(state, decision.upgrades));
+      const more = Math.min(Math.ceil(buy * 1.4), maxAffordable(state, decision.upgrades, decision.deal));
       if (more >= buy * 1.1 && more > buy) return bring(more, 'demand_shift');
       break;
     }
+    case 'HELPERS': {
+      const { capacities, wage } = state.today.business;
+      const hired = decision.helpers || 0;
+      const other = hired < capacities.length - 1 ? hired + 1 : hired - 1;
+      return {
+        kind: 'helpers', concept: 'diminishing_returns', alt: { helpers: other },
+        prompt: `${hired ? `You have ${helpersText(hired)}` : 'You are working alone'}, and each helper costs ${naira(wage)} a day. ${other > hired ? 'If you hired one more' : 'If you had one fewer'}, what would happen to today's profit?`,
+        options: PROFIT_OPTIONS,
+      };
+    }
+    case 'LOAN': {
+      const { amount, owed } = state.today.business.offer;
+      return {
+        kind: 'loan', concept: 'credit',
+        prompt: `If you borrow ${naira(amount)}, you must pay back ${naira(owed)}. How much extra profit must that money earn before the loan is worth it?`,
+        options: [{ id: 'interest', text: `More than ${naira(owed - amount)}` }, { id: 'amount', text: `More than ${naira(amount)}` }, { id: 'all', text: `More than ${naira(owed)}` }],
+      };
+    }
+    case 'BULK_PRICE': {
+      const { min } = state.today.business.bulk;
+      const other = buy >= min ? Math.round(min * 0.6) : min;
+      if (other > maxAffordable(state, decision.upgrades, decision.deal)) break;
+      return {
+        kind: 'bulk', concept: 'scale', alt: { buy: other },
+        prompt: `Each one costs less if you buy ${min} or more. You are buying ${count(buy, product)}. If you bought ${other} instead, what would happen to today's profit?`,
+        options: PROFIT_OPTIONS,
+      };
+    }
+    case 'BIG_ORDER': {
+      const { units, price: paid } = state.today.business.offer;
+      return {
+        kind: 'order', concept: 'opportunity_cost', alt: { deal: !decision.deal },
+        prompt: `The wedding wants ${count(units, product)} at ${naira(paid)} each. You said ${decision.deal ? 'yes' : 'no'}. If you had said ${decision.deal ? 'no' : 'yes'}, what would happen to today's profit?`,
+        options: PROFIT_OPTIONS,
+      };
+    }
+    case 'THIEVES':
+      return {
+        kind: 'risk', concept: 'insurance',
+        prompt: `Think of 100 traders with no insurance. On a day like this, about how many will lose half their sales to thieves?`,
+        options: [{ id: '5', text: 'About 5' }, { id: '25', text: 'About 25' }, { id: '50', text: 'About 50' }],
+      };
+    case 'ADVERT':
+      if (!decision.deal && cashToSpend(state, true) < 0) break;
+      return {
+        kind: 'advert', concept: 'advertising', alt: { deal: !decision.deal },
+        prompt: `The advert costs ${naira(state.today.business.offer.cost)}. You said ${decision.deal ? 'yes' : 'no'}. If you had said ${decision.deal ? 'no' : 'yes'}, what would happen to today's profit?`,
+        options: PROFIT_OPTIONS,
+      };
     case 'SUBSTITUTE':
     case 'FEW_CHOICES':
       return {
@@ -125,6 +175,7 @@ function leaderQuestion(state) {
 }
 
 const tidyPrice = (price, product) => Math.min(product.maxPrice, roundPrice(Number(price) || product.priceStep, product));
+const helpersText = (n) => (n === 0 ? 'no helpers' : `${n} ${n === 1 ? 'helper' : 'helpers'}`);
 const count = (n, product) => `${n} ${n === 1 ? product.unit : product.units}`;
 
 // Runs the day and marks the student's answer. `choice` is an option id, or
@@ -152,7 +203,7 @@ function truth(q, state, decision, report) {
   if (q.kind === 'profit') {
     return {
       answers: [report.profit > 0 ? 'yes' : 'no'],
-      why: `Your sales brought in ${naira(report.revenue)}. Stock and waste cost ${naira(report.cogs + report.spoiledLoss)} and the stall cost ${naira(report.stallFee)}, ${report.taxPaid ? `tax was ${naira(report.taxPaid)}, ` : ''}so you ${report.profit > 0 ? 'made' : 'lost'} ${naira(Math.abs(report.profit))}.`,
+      why: `Your sales brought in ${naira(report.revenue)}. Stock and waste cost ${naira(report.cogs + report.spoiledLoss)} and the stall cost ${naira(report.stallFee)}, ${report.business?.wages ? `helpers cost ${naira(report.business.wages)}, ` : ''}${report.taxPaid ? `tax was ${naira(report.taxPaid)}, ` : ''}so you ${report.profit > 0 ? 'made' : 'lost'} ${naira(Math.abs(report.profit))}.`,
     };
   }
   if (q.kind === 'sellout') {
@@ -213,13 +264,32 @@ function truth(q, state, decision, report) {
     };
   }
 
+  if (q.kind === 'loan') {
+    const { amount, owed } = state.today.business.offer;
+    return {
+      answers: ['interest'],
+      why: `You give the ${naira(amount)} back, so it is not a cost. The interest is: ${naira(owed)} − ${naira(amount)} = ${naira(owed - amount)}. The loan is worth it if the money earns you more than that.`,
+    };
+  }
+  if (q.kind === 'risk') {
+    const { cost, share } = state.today.business.offer;
+    const risked = report.revenue * share;
+    return {
+      answers: ['25'],
+      why: `Thieves come on about one day in four, so about 25 of 100. Today you risked losing ${naira(risked)}. A quarter of that is ${naira(risked / 4)}, the average loss. Insurance cost ${naira(cost)}, and it means a bad day cannot ruin you.`,
+    };
+  }
+
   // What if: the same shoppers, one thing changed.
   const other = runDay(state, { ...decision, ...q.alt }).report;
   const gap = other.profit - report.profit;
   const answer = Math.abs(gap) < product.stallFee * 0.1 ? 'same' : gap > 0 ? 'more' : 'less';
-  const change = q.alt.price ? `At ${naira(other.price)}` : `Buying ${other.bought},`;
+  const change = q.alt.price ? `At ${naira(other.price)}` : q.alt.buy !== undefined ? `Buying ${other.bought},`
+    : q.alt.helpers !== undefined ? `With ${helpersText(other.business.helpers)},`
+      : `If you had said ${q.alt.deal ? 'yes' : 'no'},`;
   const difference = gap === 0 ? 'the same profit' : `${naira(Math.abs(gap))} ${gap > 0 ? 'more' : 'less'} profit`;
-  const sales = other.sold === report.sold ? `still have sold ${other.sold}` : `have sold ${other.sold} instead of ${report.sold}`;
+  const where = q.kind === 'order' ? ' in the market' : '';
+  const sales = other.sold === report.sold ? `still have sold ${other.sold}${where}` : `have sold ${other.sold}${where} instead of ${report.sold}`;
   return {
     answers: [answer],
     why: `${change} you would ${sales}, and made ${difference}. ${reason(q.kind, answer, report, other, product)}`.trim(),
@@ -235,6 +305,33 @@ function wantToBuy(state, decision, times) {
 }
 
 function reason(kind, answer, now, other, product) {
+  if (kind === 'helpers') {
+    const more = other.business.helpers > now.business.helpers ? other : now; // the day with the extra helper
+    const fewer = more === other ? now : other;
+    const gained = more.sold - fewer.sold;
+    if (!gained) return `The extra helper had nothing to do, so the ${naira(now.business.wage)} wage was wasted.`;
+    return `The extra helper meant ${gained} more ${gained === 1 ? 'sale' : 'sales'}, for a wage of ${naira(now.business.wage)}.`;
+  }
+  if (kind === 'bulk') {
+    const big = other.unitCost < now.unitCost ? other : now;
+    const small = big === other ? now : other;
+    const left = big.unsold ? ` But ${big.unsold} ${big === now ? 'were' : 'would have been'} left over.` : '';
+    return big === small || big.unitCost === small.unitCost ? '' : `In bulk each one cost ${naira(big.unitCost)}, not ${naira(small.unitCost)}.${left}`;
+  }
+  if (kind === 'order') {
+    const yes = other.business.deal ? other : now;
+    const no = yes === other ? now : other;
+    const lost = no.sold - yes.sold;
+    return lost > 0
+      ? `The order would earn ${naira(yes.business.orderRevenue)}, but it takes ${lost} ${lost === 1 ? 'sale' : 'sales'} away from the market. That is its opportunity cost.`
+      : 'The order takes no sales away from the market, so it has almost no opportunity cost.';
+  }
+  if (kind === 'advert') {
+    const yes = other.business.deal ? other : now;
+    const no = yes === other ? now : other;
+    const gained = yes.sold - no.sold;
+    return gained > 0 ? `The advert brings ${gained} more ${gained === 1 ? 'sale' : 'sales'}.` : 'The advert brings no more sales, because you could not serve or supply any more people.';
+  }
   if (now.sold === 0 && other.sold === 0) return kind === 'price_up' || kind === 'price_down' ? 'Both prices were too high for these shoppers.' : 'Nobody was buying at your price.';
   if (kind === 'price_up') {
     if (other.sold === now.sold && answer === 'more') return 'Enough shoppers could pay more, so a higher price cost you no sales.';

@@ -33,6 +33,13 @@ const ART = {
   TAX: <><path d="M12 4H52V60L45 54L38 60L32 54L26 60L19 54L12 60Z" fill={W} />{line('M20 16H44M20 26H36', '#8a9690', 4)}<circle cx="38" cy="41" r="11" fill={R} />{naira(38, 41, 1, W)}</>,
   SUBSIDY: <><path d="M8 34L32 24L56 34V54L32 62L8 54Z" fill={Y} /><path d="M32 43L56 34V54L32 62Z" fill={Y2} /><circle cx="32" cy="16" r="13" fill={G} />{naira(32, 16, 1, W)}</>,
   black_market: <><path d="M10 26H54V60H10Z" fill={BR} /><path d="M4 12H60V28H4Z" fill={INK} /><path d="M20 34H44V48H20Z" fill={Y} />{line('M14 6L50 58', R, 6)}</>,
+  // Week 3
+  HELPERS: <><circle cx="22" cy="17" r="10" fill={BR} /><path d="M6 58V44Q6 31 22 31Q38 31 38 44V58Z" fill={B} /><circle cx="46" cy="24" r="8" fill={BR2} /><path d="M36 58V46Q38 36 47 36Q59 36 59 48V58Z" fill={Y} /></>,
+  LOAN: <><path d="M4 24L32 6L60 24Z" fill={B} /><path d="M8 27H56V32H8Z" fill={W} /><path d="M12 32H20V50H12ZM28 32H36V50H28ZM44 32H52V50H44Z" fill={W} /><path d="M6 50H58V58H6Z" fill={B2} /></>,
+  BULK_PRICE: <><path d="M4 34H31V60H4Z" fill={BR} /><path d="M33 34H60V60H33Z" fill={BR2} /><path d="M18 6H46V32H18Z" fill={BR} />{line('M32 6V16M17 34V44M47 34V44', Y, 5)}</>,
+  BIG_ORDER: <><circle cx="23" cy="38" r="15" fill="none" stroke={Y} strokeWidth="6" /><circle cx="42" cy="38" r="15" fill="none" stroke={Y2} strokeWidth="6" /><path d="M16 8H30L34 14L23 24L12 14Z" fill="#bfe3e6" /></>,
+  THIEVES: <><circle cx="32" cy="32" r="25" fill={BR} /><path d="M7 30Q8 6 32 6Q56 6 57 30Z" fill={INK} /><path d="M8 27H56V41Q44 45 32 38Q20 45 8 41Z" fill={INK} /><circle cx="22" cy="34" r="4" fill={W} /><circle cx="42" cy="34" r="4" fill={W} /></>,
+  ADVERT: <><path d="M8 24H54V58H8Z" fill={R} />{line('M16 24L48 6', '#8a9690', 4)}<circle cx="22" cy="41" r="10" fill={INK} /><circle cx="22" cy="41" r="4" fill={W} /><path d="M37 32H50V38H37Z" fill={Y} />{line('M38 47H49', W, 4)}</>,
   entry: <><path d="M4 26Q32 -8 60 26Z" fill={G} /><path d="M32 9Q50 10 60 26H46Q44 14 32 9Z" fill={G2} /><path d="M32 9Q20 14 20 26H44Q44 14 32 9Z" fill={W} />{line('M32 26V44', '#6d7a74', 4)}<path d="M8 42H56V49H8Z" fill={BR} /><path d="M11 49H53V59H11Z" fill={Y} /></>,
   exit: <>{line('M32 6L14 24M32 6L50 24', '#6d7a74', 3)}<path d="M6 24H58V50H6Z" fill={R} transform="rotate(-4 32 37)" />{line('M23 29L41 45M41 29L23 45', W, 6)}</>,
   calm: <><path d="M4 24Q32 -8 60 24Z" fill={R} /><path d="M32 8Q20 12 20 24H44Q44 12 32 8Z" fill={Y} />{line('M32 24V44', '#6d7a74', 4)}<path d="M8 42H56V49H8Z" fill={BR} /><path d="M11 49H53V59H11Z" fill={B} /></>,

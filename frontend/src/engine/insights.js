@@ -8,7 +8,10 @@ export const naira = (n) => `₦${Math.round(n).toLocaleString()}`;
 export function explainDay(r, prev, product) {
   const out = [];
   const add = (priority, tone, concept, title, text) => out.push({ priority, tone, concept, title, text });
-  const unitCost = r.wholesale;
+  const unitCost = r.unitCost;
+  const b = r.business;
+  const people = (n) => `${n} ${n === 1 ? 'shopper' : 'shoppers'}`;
+  const units = (n) => `${n} ${n === 1 ? product.unit : product.units}`;
   const s = r.stats;
   const { cap, floor, tax } = r.rules;
 
@@ -34,6 +37,50 @@ export function explainDay(r, prev, product) {
   if (r.events.includes('SUBSIDY')) {
     add(1.4, 'good', 'subsidy', 'The subsidy made stock cheaper',
       `Each ${product.unit} cost you ${naira(unitCost)}. The average price in the market was ${naira(r.marketAvgPrice)}, so part of the help reached shoppers.`);
+  }
+
+  if (b) {
+    if (b.robbed) {
+      if (b.stolen) {
+        add(-1, 'bad', 'insurance', `Thieves took ${naira(b.stolen)}`,
+          `You had no insurance, so half of today's market sales are gone. Insurance would have cost ${naira(b.offer.cost)}.`);
+      } else {
+        add(0.3, 'good', 'insurance', 'Thieves came, but you were insured',
+          `They took ${naira(r.revenue * b.offer.share)}, and the insurance paid it all back. You paid ${naira(b.offerCost)} for that.`);
+      }
+    } else if (b.offer?.id === 'THIEVES') {
+      add(1.2, 'tip', 'insurance', 'No thieves came today', b.deal
+        ? `You paid ${naira(b.offerCost)} and needed nothing back. That is how insurance works on most days: you pay a little so that a bad day cannot ruin you.`
+        : 'You took the risk and it worked out this time. A risk that turned out well was still a risk.');
+    }
+    if (s.missedQueue >= Math.max(2, s.noticedYou * 0.05)) {
+      const more = b.capacities[b.helpers + 1] - b.canServe;
+      add(0.8, 'tip', 'diminishing_returns', `${people(s.missedQueue)} got tired of waiting`,
+        `${b.helpers ? `You and ${b.helpers} ${b.helpers === 1 ? 'helper' : 'helpers'}` : 'Alone, you'} can serve ${b.canServe} in a day. ${more
+          ? `One more helper would serve ${more} more, for ${naira(b.wage)} a day.`
+          : 'Your stall is full of helpers now, so a higher price is a better answer than more hands.'}`);
+    } else if (b.helpers && r.sold <= b.capacities[b.helpers - 1]) {
+      add(1.3, 'tip', 'diminishing_returns', 'You had more helpers than you needed',
+        `You sold ${units(r.sold)}. With one helper fewer you could still have served ${b.capacities[b.helpers - 1]}, and saved ${naira(b.wage)}.`);
+    }
+    if (b.ordered) {
+      add(1.1, 'tip', 'opportunity_cost', `The wedding took ${units(b.ordered)}`,
+        `They paid ${naira(b.offer.price)} each, and your market price was ${naira(r.price)}. ${s.missedSoldOut
+          ? `Then you ran out, and ${people(s.missedSoldOut)} went without. Those lost sales are the opportunity cost.`
+          : 'You still had enough for the market, so the order cost you few other sales.'}`);
+    }
+    if (r.bought && r.unitCost < r.wholesale) {
+      add(1.4, 'good', 'scale', `Buying in bulk saved you ${naira((r.wholesale - r.unitCost) * r.bought)}`,
+        `You bought ${r.bought} at ${naira(r.unitCost)} instead of ${naira(r.wholesale)} each. Bigger buyers often pay less for each one.`);
+    }
+    if (b.offer?.id === 'ADVERT' && b.deal) {
+      add(1.2, 'tip', 'advertising', `${people(s.noticedYou)} noticed your stall`,
+        `The advert cost ${naira(b.offerCost)}. ${s.missedQueue || s.missedSoldOut ? 'But some of them left without buying, because you could not serve them all.' : 'It was worth it only if the extra sales earned you more than that.'}`);
+    }
+    if (b.repaid) {
+      add(0.4, 'tip', 'credit', `You paid the bank back ${naira(b.repaid)}`,
+        `Of that, ${naira(b.interest)} was interest, the price of using the bank's money. The rest was never yours, so it is not a loss.`);
+    }
   }
 
   if (r.price < unitCost + tax && r.sold > 0 && tax) {
@@ -88,9 +135,10 @@ export function explainDay(r, prev, product) {
   }
 
   const margin = r.price - unitCost - tax;
-  if (r.profit < 0 && margin > 0 && !r.fine && r.sold > 0) {
+  const fees = r.stallFee + (b ? b.wages + b.offerCost : 0);
+  if (r.profit < 0 && margin > 0 && !r.fine && !b?.stolen && r.sold > 0) {
     add(3, 'bad', 'fixed_costs', 'Not enough sales to cover your stall fee',
-      `You earned ${naira(margin)} per ${product.unit}, but needed to sell about ${Math.ceil(r.stallFee / margin)} just to pay the ${naira(r.stallFee)} fee. You sold ${r.sold}.`);
+      `You earned ${naira(margin)} per ${product.unit}, but needed to sell about ${Math.ceil(fees / margin)} just to pay ${fees > r.stallFee ? `the ${naira(fees)} of fees and wages` : `the ${naira(r.stallFee)} fee`}. You sold ${r.sold}.`);
   }
 
   if (r.newUpgrades.length) {
@@ -100,7 +148,7 @@ export function explainDay(r, prev, product) {
 
   if (r.profit > 0) {
     add(r.profit > r.stallFee * 1.5 ? 1.5 : 6, 'good', 'profit', `Profit of ${naira(r.profit)}`,
-      `You sold ${r.sold} ${r.sold === 1 ? product.unit : product.units} at ${naira(r.price)}. After paying for that stock${r.spoiled ? ', the waste' : ''}${r.taxPaid ? ', the tax' : ''} and the stall fee, this is what you kept.`);
+      `You sold ${r.sold} ${r.sold === 1 ? product.unit : product.units} at ${naira(r.price)}. After paying for that stock${r.spoiled ? ', the waste' : ''}${r.taxPaid ? ', the tax' : ''}${b?.wages ? ', wages' : ''} and the stall fee, this is what you kept.`);
   }
 
   out.sort((a, b) => a.priority - b.priority);
@@ -120,6 +168,17 @@ export function morningTip(state, product) {
   if (tax) return `You owe ₦${tax.toLocaleString()} tax on each sale. Add it to your price and you may lose buyers. Keep your price and you earn less.`;
   if (t.conditions.events.includes('SUBSTITUTE')) return 'Shoppers can easily buy elsewhere today. Even a small price rise may lose a lot of them.';
   if (t.conditions.events.includes('FEW_CHOICES')) return 'Shoppers have few choices today. A higher price will lose fewer of them than usual.';
+
+  const { business } = t;
+  switch (business && t.news[0]?.id) {
+    case 'HELPERS': return `Alone you can serve ${business.capacities[0]}. One helper makes that ${business.capacities[1]}, for ₦${business.wage.toLocaleString()} a day. Hire only if you expect to sell that many.`;
+    case 'LOAN': return 'Borrow only if you have a use for the money. Would more cash help you buy more stock, and could you sell it?';
+    case 'BULK_PRICE': return `Buy ${business.bulk.min} or more and each one costs less. But that only helps if you have enough hands to sell them.`;
+    case 'BIG_ORDER': return 'If you say yes, bring extra stock for the order. If you cannot, think about what those goods would earn in the market.';
+    case 'THIEVES': return 'Thieves come on about one day in four. Can you afford to lose half of today\'s sales?';
+    case 'ADVERT': return 'An advert brings more shoppers. Make sure you have the stock and the hands to serve them.';
+    default:
+  }
 
   if (t.day === 1) {
     return `Stock costs ₦${t.wholesale.toLocaleString()} per ${product.unit} today. Look at your rivals' prices, pick yours, and buy enough to sell. Remember the ₦${product.stallFee.toLocaleString()} stall fee!`;

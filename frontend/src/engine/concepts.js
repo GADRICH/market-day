@@ -96,4 +96,34 @@ export const CONCEPTS = {
     short: 'The government pays part of the cost.',
     text: 'A subsidy makes it cheaper to supply something. Sellers can bring more and charge less, so more people can buy. The money comes from the government, which means from taxes.',
   },
+  diminishing_returns: {
+    term: 'Diminishing returns',
+    short: 'Each extra helper adds less than the last.',
+    text: 'The first helper makes a big difference. The next one helps too, but they share the same small stall, so each one adds less. Hire while a helper brings in more than their wage.',
+  },
+  credit: {
+    term: 'Borrowing and interest',
+    short: 'Interest is the price of using borrowed money.',
+    text: 'A loan lets a business grow before it has saved enough. You pay back what you borrowed plus interest. It is worth it only if the money earns you more than the interest.',
+  },
+  scale: {
+    term: 'Economies of scale',
+    short: 'Bigger businesses often pay less for each unit.',
+    text: 'When you buy or make more at once, each one can cost you less. That gives bigger sellers an advantage. But stock you cannot sell is wasted, however cheap it was.',
+  },
+  opportunity_cost: {
+    term: 'Opportunity cost',
+    short: 'What you give up when you choose.',
+    text: 'You can only use something once. If you sell your goods to one buyer, you give up what someone else would have paid. The best choice you gave up is the opportunity cost.',
+  },
+  insurance: {
+    term: 'Risk and insurance',
+    short: 'A small sure cost instead of a big possible loss.',
+    text: 'Nobody knows which day will go wrong. With insurance, many people each pay a little, and the few who lose something are paid back. On most days you pay and get nothing back except safety.',
+  },
+  advertising: {
+    term: 'Advertising',
+    short: 'Paying to be noticed.',
+    text: 'Sellers do not only compete on price. An advert brings more people to your stall. It pays for itself only if the extra profit is more than the advert cost, and if you can serve the extra people.',
+  },
 };

@@ -124,14 +124,16 @@ const SEGMENTS = [
   { key: 'missedSoldOut', label: 'You were sold out', color: 'var(--series-4)' },
 ];
 
+const QUEUE = { key: 'missedQueue', label: 'Your queue was too long', color: 'var(--series-5)' }; // Week 3
 export function ShopperBar({ stats }) {
+  const segments = stats.missedQueue === undefined ? SEGMENTS : [...SEGMENTS, QUEUE];
   const [hover, setHover] = useState(null);
-  const total = SEGMENTS.reduce((a, s) => a + stats[s.key], 0);
+  const total = segments.reduce((a, s) => a + stats[s.key], 0);
   if (!total) return <p className="md-muted">No shoppers noticed your stall today.</p>;
   return (
     <div>
-      <div className="md-stackbar" role="img" aria-label={SEGMENTS.map((s) => `${s.label}: ${stats[s.key]}`).join(', ')}>
-        {SEGMENTS.filter((s) => stats[s.key] > 0).map((s) => {
+      <div className="md-stackbar" role="img" aria-label={segments.map((s) => `${s.label}: ${stats[s.key]}`).join(', ')}>
+        {segments.filter((s) => stats[s.key] > 0).map((s) => {
           const pct = (stats[s.key] / total) * 100;
           return (
             <div key={s.key} style={{ width: `${pct}%`, background: s.color }} title={`${s.label}: ${stats[s.key]}`}
@@ -140,7 +142,7 @@ export function ShopperBar({ stats }) {
         })}
       </div>
       <div className="md-legend">
-        {SEGMENTS.map((s) => (
+        {segments.map((s) => (
           <span key={s.key} style={{ fontWeight: hover === s ? 800 : 400 }}>
             <span className="sw" style={{ background: s.color }} />
             {s.label} <strong className="md-num" style={{ color: 'var(--text-primary)' }}>{stats[s.key]}</strong>

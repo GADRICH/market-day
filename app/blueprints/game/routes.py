@@ -45,6 +45,12 @@ CONCEPT_LABELS = {
     "black_market": "Black market",
     "tax": "Sales tax",
     "subsidy": "Subsidy",
+    "diminishing_returns": "Diminishing returns",
+    "credit": "Borrowing and interest",
+    "scale": "Economies of scale",
+    "opportunity_cost": "Opportunity cost",
+    "insurance": "Risk and insurance",
+    "advertising": "Advertising",
 }
 
 
@@ -103,12 +109,12 @@ def history():
                 met.append(c)
     # One record for each week, then the older games if there is nothing else.
     bests = {w: b for w in WEEKS if (b := _best(results, week=w))}
-    best = bests.get(1) or bests.get(2) or _best(results, old=True)
+    best = next(iter(bests.values()), None) or _best(results, old=True)
     return render_template(
         "pages/game/history.html",
         results=results,
         best=best,
-        week_two=bests.get(2) if best is not bests.get(2) else None,
+        other_bests=[b for b in bests.values() if b is not best],
         best_grade=min((r.grade for r in results if r.game_days == best.game_days and r.week == best.week), default=None),
         met=met,
     )
@@ -143,7 +149,7 @@ def class_view():
             "student": s,
             "games": games,
             "best": _best(games),
-            "week_two": _best(games, week=2),
+            "later": {w: b for w in WEEKS if w > 1 and (b := _best(games, week=w))},
             "old_best": _best(games, old=True),
             "latest": games[0] if games else None,
             "concepts": concepts,
@@ -159,7 +165,10 @@ def class_view():
     return render_template(
         "pages/game/class.html",
         rows=rows,
-        week_two_rows=sorted((r for r in rows if r["week_two"]), key=lambda r: -r["week_two"].final_cash),
+        later_weeks={
+            w: sorted((r for r in rows if w in r["later"]), key=lambda r: -r["later"][w].final_cash)
+            for w in WEEKS if any(w in r["later"] for r in rows)
+        },
         old_rows=sorted((r for r in rows if r["old_best"]), key=lambda r: -r["old_best"].final_cash),
         played_count=len(played),
         game_count=sum(len(r["games"]) for r in rows),
@@ -210,6 +219,9 @@ def _clean_decisions(raw) -> list[dict]:
             "bought": _int(d.get("bought"), 0, 10**6),
             "upgrades": upgrades,
             "guess": _guess(d.get("guess")),
+            # Week 3 choices; other weeks don't send them
+            "helpers": _int(d.get("helpers", 0), 0, 10),
+            "deal": d.get("deal") is True,
         })
     return days
 
