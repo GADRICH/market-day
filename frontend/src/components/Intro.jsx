@@ -3,7 +3,7 @@ import { PRODUCTS, START_CASH, GAME_DAYS } from '../engine/products.js';
 import { naira } from '../format.js';
 import AvatarPicker from './AvatarPicker.jsx';
 import MorningScene from '../art/MorningScene.jsx';
-import { ProductArt } from '../art/icons.jsx';
+import { ProductArt } from '../art/market.jsx';
 import { STARTING_RIVALS } from '../engine/rivals.js';
 
 export default function Intro({ userName, avatar, onAvatar, onStart }) {

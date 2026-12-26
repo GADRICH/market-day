@@ -9,6 +9,7 @@ import Evening from './components/Evening.jsx';
 import EndScreen from './components/EndScreen.jsx';
 import { scrollToTop } from './layout.js';
 import { sendResult } from './save.js';
+import { preloadMarket } from './art/photos.js';
 import { AvatarContext, loadAvatar, saveAvatar } from './avatar.js';
 import AvatarPicker from './components/AvatarPicker.jsx';
 
@@ -55,6 +56,10 @@ export default function App({ config }) {
   };
 
   const product = game ? PRODUCTS[game.productId] : null;
+
+  // Fetch the shoppers and stock photos while the student is still planning.
+  const productId = game?.productId;
+  useEffect(() => { if (productId) preloadMarket(productId); }, [productId]);
 
   const start = (productId) => {
     setGame(startDay(newGame(productId)));
