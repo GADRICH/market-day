@@ -1,7 +1,7 @@
 // The street, buildings and stalls.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { drawPattern } from './people.js';
 
 let seed = 7;
@@ -367,24 +367,59 @@ const UMB = {
 };
 const CLOTH = { you: 'adire', tunde: 'diamonds', chidi: 'zigzag', bola: 'petals', emeka: 'suns', aisha: 'leaves' };
 
+// One puff-puff: a ball of dough dropped into hot oil by hand. It is lumpy, with a
+// small tail where it left the hand, dark where it fried longest, and a paler
+// band round the middle where it floated.
+function puffPuff(detail) {
+  const g = mergeVertices(new THREE.IcosahedronGeometry(0.069, detail).deleteAttribute('uv').deleteAttribute('normal')),
+    p = g.attributes.position,
+    v = new THREE.Vector3(),
+    c = new THREE.Color(),
+    [pale, gold, brown] = ['#e6ab62', '#b66a2a', '#733713'].map((k) => new THREE.Color(k)),
+    shade = [];
+  // smooth noise: waves in slanted directions, bent by one another so no grid shows
+  const lumps = (f, o) => {
+    const { x, y, z } = v,
+      a = Math.sin(f * (0.8 * x + 0.5 * y - 0.33 * z) + o + 1.7 * Math.sin(f * (0.31 * z - 0.72 * y + 0.2 * x) + o * 2.3)),
+      b = Math.sin(f * (0.62 * z - 0.55 * x + 0.56 * y) + o * 1.9 + 1.7 * Math.sin(f * (0.66 * x + 0.4 * z - 0.2 * y) + o * 3.1));
+    return a * b * 0.6;
+  };
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i).normalize();
+    const big = lumps(2.2, 0.8) * 0.1 + lumps(4.4, 2.2) * 0.045,
+      small = detail > 8 ? lumps(13, 1.1) * 0.012 + lumps(29, 4.2) * 0.006 : 0,
+      crease = Math.exp(-(((v.y + 0.12 * Math.sin(v.x * 5 + v.z * 3)) / 0.07) ** 2)),
+      tail = Math.max(0, v.x * 0.8 + v.y * 0.6 - 0.86) * 1.6;
+    const band = Math.exp(-(((v.y + 0.1 * Math.sin(v.x * 4 + 1) + 0.05 * Math.sin(v.z * 9)) / 0.2) ** 2));
+    const fried = THREE.MathUtils.clamp(0.4 + lumps(2.6, 5) * 0.8 + lumps(7, 2) * 0.3 + (detail > 8 ? lumps(34, 3) * 0.28 : 0) + tail * 0.9, 0, 1);
+    c.copy(gold).lerp(brown, fried * 0.85).lerp(pale, band * 0.75);
+    shade.push(c.r, c.g, c.b);
+    v.multiplyScalar(0.069 * (1 + big + small - crease * 0.045 + tail));
+    p.setXYZ(i, v.x, v.y * 0.93, v.z);
+  }
+  g.setAttribute('color', new THREE.Float32BufferAttribute(shade, 3));
+  g.computeVertexNormals();
+  return g;
+}
+
 // What is for sale, as a pile that gets smaller: the first items are at the bottom.
 const PILES = {
-  puffpuff() {
+  puffpuff(fine) {
     const at = [];
     for (let layer = 0; layer < 5; layer++) {
-      const R = 0.37 - layer * 0.085;
-      for (let r = R; r > -0.01; r -= 0.105) {
-        const n = Math.max(1, Math.round((r * 6.283) / 0.112));
+      const R = 0.35 - layer * 0.084;
+      for (let r = R; r > -0.01; r -= 0.118) {
+        const n = Math.max(1, Math.round((r * 6.283) / 0.127));
         for (let k = 0; k < n; k++)
           at.push([
-            Math.cos((k / n) * 6.283 + layer) * r + rnd(-0.01, 0.01),
-            0.088 + layer * 0.074 + (layer ? 0 : Math.max(0, r - 0.22) * 0.36),
-            Math.sin((k / n) * 6.283 + layer) * r,
+            Math.cos((k / n) * 6.283 + layer) * r + rnd(-0.012, 0.012),
+            0.105 + layer * 0.07 + (layer ? 0 : Math.max(0, r - 0.2) * 0.42),
+            Math.sin((k / n) * 6.283 + layer) * r + rnd(-0.012, 0.012),
             0,
           ]);
       }
     }
-    return { at, shape: new THREE.IcosahedronGeometry(0.062, 3), tints: ['#b8662a', '#c97a35', '#a85a22', '#d08a45'], vary: 0.09 };
+    return { at, shape: puffPuff(fine ? 24 : 3), tints: ['#ffffff', '#f3dcc2', '#dfc09c', '#fff0d8', '#cfa680'], vary: 0.12, tumble: true, vertexColors: true, roughness: 0.62 };
   },
   zobo() {
     const at = [];
@@ -432,13 +467,15 @@ const PILES = {
     return { at, shape: mergeGeometries(b.list), tints: ['#ffffff', '#434a55', '#ffffff'], vertexColors: true, roughness: 0.35 };
   },
 };
-function makePile(product) {
-  const { at, shape, tints = ['#ffffff'], vary = 0, vertexColors = false, roughness = 0.6 } = (PILES[product] || PILES.puffpuff)();
+function makePile(product, fine) {
+  const { at, shape, tints = ['#ffffff'], vary = 0, tumble = false, vertexColors = false, roughness = 0.6 } = (PILES[product] || PILES.puffpuff)(fine);
   const mesh = new THREE.InstancedMesh(shape, new THREE.MeshStandardMaterial({ roughness, vertexColors }), at.length),
     m = new THREE.Matrix4(),
     c = new THREE.Color();
   at.forEach(([x, y, z, turn], i) => {
-    m.makeRotationY(turn)
+    if (tumble) m.makeRotationFromEuler(new THREE.Euler(rnd(0, 6.283), rnd(0, 6.283), rnd(0, 6.283)));
+    else m.makeRotationY(turn);
+    m
       .scale(new THREE.Vector3(1 + rnd(-vary, vary), 1 + rnd(-vary, vary * 0.3), 1 + rnd(-vary, vary)))
       .setPosition(x, y, z);
     mesh.setMatrixAt(i, m);
@@ -450,7 +487,8 @@ function makePile(product) {
   return mesh;
 }
 
-export function makeStall(id) {
+// `fine`: smoother goods, for pictures taken close up.
+export function makeStall(id, fine = false) {
   const g = new THREE.Group(),
     b = new Batch();
   for (const x of [-1, 1]) for (const z of [-0.36, 0.36]) b.add(box(0.07, 0.8, 0.07), '#7b5536', M(x, 0.4, z));
@@ -583,7 +621,7 @@ export function makeStall(id) {
       goods.remove(pile);
       pile.dispose();
     }
-    pile = makePile(id);
+    pile = makePile(id, fine);
     goods.add(pile);
     setStock(fill);
   };

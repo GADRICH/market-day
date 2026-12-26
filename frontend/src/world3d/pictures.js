@@ -56,7 +56,7 @@ for (const id of ['female', 'male', 'tunde', 'chidi', 'bola', 'emeka', 'aisha'])
 }
 // Only the named part of a stall, seen from the front.
 function part(id, keep, product = 'puffpuff', stock = 1) {
-  const s = makeStall(id);
+  const s = makeStall(id, true);
   s.setProduct(product);
   s.setStock(stock);
   s.setPrice('');

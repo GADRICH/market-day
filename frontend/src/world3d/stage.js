@@ -215,7 +215,7 @@ export class Stage {
       s.group.rotation.y = p.turn;
       s.group.updateMatrixWorld();
     });
-    const c = cameraFor(this.stalls.length, w / h, this.view, this.stalls[0].group.position);
+    const c = cameraFor(this.stalls.length, w / h, this.view, this.stalls[0].group.position, w < 640);
     this.camera.aspect = w / h;
     this.camera.fov = c.fov;
     this.camera.updateProjectionMatrix();
@@ -488,7 +488,7 @@ export class Stage {
     const p = at.project(this.camera),
       half = el.offsetWidth / 2 + 4;
     const x = Math.max(half, Math.min(this.w - half, (p.x * 0.5 + 0.5) * this.w)),
-      y = Math.max(34, (0.5 - p.y * 0.5) * this.h);
+      y = Math.max(el.offsetHeight + 4, (0.5 - p.y * 0.5) * this.h);
     el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)`;
     return p.x > -1.02 && p.x < 1.02;
   }

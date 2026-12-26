@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { layoutStalls, sampleCrowd } from './MarketScene.jsx';
+import { layoutStalls, sampleCrowd, stockAndCash } from './MarketScene.jsx';
+import { newGame, startDay, runDay } from '../engine/market.js';
 
 const crowd = (counts) => {
   const list = [];
@@ -45,5 +46,14 @@ describe('layoutStalls', () => {
       expect(s.x).toBeLessThan(width);
       expect(s.stand).toBeLessThan(height);
     }
+  });
+});
+
+describe('stockAndCash', () => {
+  it('starts after buying stock and ends at the evening report, before the stall fee', () => {
+    const game = startDay(newGame('puffpuff', 7));
+    const { report } = runDay(game, { price: 100, buy: 60, upgrades: [] });
+    expect(stockAndCash(report, 0)).toEqual({ stock: report.stockStart, cash: game.cash - 60 * report.wholesale });
+    expect(stockAndCash(report, report.sold)).toEqual({ stock: report.unsold, cash: report.cashEnd + report.stallFee });
   });
 });

@@ -4,7 +4,7 @@ import { PRODUCTS } from './engine/products.js';
 import Intro from './components/Intro.jsx';
 import Hud from './components/Hud.jsx';
 import Morning from './components/Morning.jsx';
-import MarketScene from './components/MarketScene.jsx';
+import MarketScene, { stockAndCash } from './components/MarketScene.jsx';
 import Evening from './components/Evening.jsx';
 import EndScreen from './components/EndScreen.jsx';
 import { scrollToTop } from './layout.js';
@@ -35,6 +35,7 @@ export default function App({ config }) {
   const [game, setGame] = useState(() => loadGame(config.userId));
   const [phase, setPhase] = useState(() => (game ? (game.over ? 'end' : 'morning') : 'intro'));
   const [pending, setPending] = useState(null); // result of runDay while the market animates
+  const [live, setLive] = useState(null); // stock and cash while the market is open
   const [report, setReport] = useState(null);
   const [avatar, setAvatar] = useState(() => loadAvatar(config.userId));
   const [picking, setPicking] = useState(false); // changing character in the middle of a game
@@ -70,6 +71,7 @@ export default function App({ config }) {
   const openMarket = (decision) => {
     const result = runDay(game, decision);
     setPending(result);
+    setLive(stockAndCash(result.report, 0));
     setPhase('market');
     scrollToTop();
   };
@@ -140,13 +142,14 @@ export default function App({ config }) {
     <AvatarContext.Provider value={avatar}>
     <div className="md-root">
       <Hud
-        game={phase === 'market' ? { ...game, stock: game.stock } : game}
+        game={game}
+        live={phase === 'market' ? live : null}
         product={product}
         dayShown={phase === 'end' ? game.days + 1 : phase === 'evening' ? report.day : game.day}
         weather={phase === 'morning' ? game.today?.weather : phase === 'market' ? game.today?.weather : report?.weather}
       />
       {phase === 'morning' && <Morning key={game.day} game={game} product={product} onOpenMarket={openMarket} />}
-      {phase === 'market' && pending && <MarketScene report={pending.report} product={product} weather={game.today?.weather} onDone={closeMarket} />}
+      {phase === 'market' && pending && <MarketScene report={pending.report} product={product} weather={game.today?.weather} onSold={setLive} onDone={closeMarket} />}
       {phase === 'evening' && report && <Evening report={report} game={game} product={product} onNext={nextDay} />}
       {phase === 'end' && (
         <EndScreen game={game} product={product} saveStatus={saveStatus} leaderboard={leaderboard} onPlayAgain={playAgain} onRetrySave={() => setSaveStatus(null)} />

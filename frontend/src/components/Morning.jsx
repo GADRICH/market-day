@@ -20,6 +20,16 @@ function defaultBuy(game, product) {
   return Math.max(0, guess - game.stock);
 }
 
+function quickStepper({ value, minus, plus, naira: money, label, ...input }) {
+  return (
+    <div className="md-stepper">
+      <button className="md-round" onClick={minus[1]} aria-label={minus[0]}>−</button>
+      <label>{money && <span className="md-naira" aria-hidden="true">₦</span>}<input type="number" inputMode="numeric" value={value} aria-label={label} style={{ width: `${Math.max(2, String(value).length) + 0.4}ch` }} {...input} /></label>
+      <button className="md-round" onClick={plus[1]} aria-label={plus[0]}>+</button>
+    </div>
+  );
+}
+
 export default function Morning({ game, product, onOpenMarket }) {
   const today = game.today;
   const [price, setPrice] = useState(() => defaultPrice(game, product));
@@ -150,6 +160,29 @@ export default function Morning({ game, product, onOpenMarket }) {
     </section>
   );
 
+  // Phones: price and stock together, small enough to see both under the stall.
+  const quickSet = (
+    <section className="md-quick" aria-label="Your price and stock">
+      <div>
+        <h2>Price</h2>
+        {quickStepper({ value: price, minus: ['Lower price', () => setPriceSafe(price - product.priceStep)], plus: ['Raise price', () => setPriceSafe(price + product.priceStep)], naira: true, label: 'Selling price in naira', onChange: (e) => setPrice(Number(e.target.value)), onBlur: (e) => setPriceSafe(e.target.value) })}
+        <p>
+          {margin > 0
+            ? <>Costs you {naira(today.wholesale)}. You keep <strong>{naira(margin)}</strong> a sale.</>
+            : <strong className="md-bad">Costs you {naira(today.wholesale)}. Every sale {margin < 0 ? `loses ${naira(-margin)}` : 'makes nothing'}.</strong>}
+        </p>
+      </div>
+      <div>
+        <h2>{product.units[0].toUpperCase() + product.units.slice(1)}</h2>
+        {quickStepper({ value: buyClamped, minus: ['Buy fewer', () => setBuySafe(buyClamped - stockStep)], plus: ['Buy more', () => setBuySafe(buyClamped + stockStep)], label: `Number of ${product.units} to buy`, onChange: (e) => setBuySafe(e.target.value) })}
+        <p>
+          {game.stock > 0 && <>{toSell} to sell with yesterday's {game.stock}. </>}
+          Costs {naira(stockSpend)}. Cash left <strong className={cashLeft < product.stallFee ? 'md-bad' : ''}>{naira(cashLeft)}</strong>.
+        </p>
+      </div>
+    </section>
+  );
+
   const upgradesField = (
     <section>
       <h2 className="md-h2">Improve your stall <span className="md-muted">if you want to</span></h2>
@@ -224,16 +257,15 @@ export default function Morning({ game, product, onOpenMarket }) {
 
   // ── Phone / tablet: one short step at a time ──
   const steps = [
-    { label: 'News', next: 'Next: set your price' },
-    { label: 'Price', next: 'Next: buy stock' },
-    { label: 'Stock', next: 'Next: check' },
+    { label: 'News', next: 'Next: price and stock' },
+    { label: 'Price and stock', next: 'Next: check' },
     { label: 'Check', next: 'Open the market' },
   ];
   const last = step === steps.length - 1;
 
   return (
     <div>
-      {step < 3 && scene}
+      {step < 2 && scene}
       <div className="md-tabs" role="tablist" aria-label="Plan your day">
         {steps.map((s, i) => (
           <button key={s.label} role="tab" aria-selected={step === i} className={step === i ? 'on' : i < step ? 'done' : ''} onClick={() => go(i)}>{s.label}</button>
@@ -243,21 +275,27 @@ export default function Morning({ game, product, onOpenMarket }) {
         {step === 0 && <div className="md-stack">{news}{coach}{sellersList}</div>}
         {step === 1 && (
           <>
-            {priceField}
+            {quickSet}
+            <p className="md-hint md-quick-hint">
+              Tonight's stall fee is {naira(product.stallFee)}.
+              {breakEven !== null && <> Sell at least <strong>{plural(breakEven, product.unit, product.units)}</strong> to cover it.</>}
+              {lastSold !== null && <> Yesterday you sold {lastSold}.</>}
+            </p>
+            <div className="md-row md-quick-pills">
+              {avgRival && <button className="md-pill" onClick={() => setPriceSafe(avgRival)}>Match the average, {naira(avgRival)}</button>}
+              {lastSold !== null && <button className="md-pill" onClick={() => setBuySafe(lastSold - game.stock)}>Buy yesterday's sales</button>}
+              <button className="md-pill" onClick={() => setBuySafe(maxBuy)}>Buy all I can, {maxBuy}</button>
+            </div>
             <ul className="md-strip" aria-label="Other sellers' prices">
               {rivals.map((r) => <li key={r.id}><Face who={r.id} size={36} /><span>{r.name.replace(' Deluxe', '')}<strong>{naira(today.plans[r.id].price)}</strong></span></li>)}
             </ul>
             {costLine}
           </>
         )}
-        {step === 2 && <>{stockField}{costLine}</>}
-        {step === 3 && <div className="md-stack">{upgradesField}{summary}</div>}
+        {step === 2 && <div className="md-stack">{upgradesField}{summary}</div>}
       </div>
 
       <div className="md-actionbar">
-        <p className="md-actionbar-note">
-          Price <strong>{naira(price)}</strong>, buying <strong>{buyClamped}</strong>, cash left <strong className={cashLeft < product.stallFee ? 'md-bad' : ''}>{naira(cashLeft)}</strong>
-        </p>
         {step > 0 && <button className="md-btn md-btn-big" onClick={() => go(step - 1)}>Back</button>}
         <button className="md-btn md-btn-primary md-btn-big" onClick={() => (last ? open() : go(step + 1))}>{steps[step].next}</button>
       </div>
