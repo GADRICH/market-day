@@ -19,11 +19,13 @@ export function stallPlaces(count, tall) {
 
 // aspect: width / height of the picture. view: 'market', or 'morning', which is
 // about your own stall.
-export function cameraFor(count, aspect, view, own) {
+// `small`: a phone, where the morning picture is a low strip.
+export function cameraFor(count, aspect, view, own, small = false) {
   if (view === 'morning') {
     // Your stall and whatever fits beside it.
-    const all = aspect > 2.3;
+    const all = aspect > 2.3 && !small;
     const far = all ? Math.max(11, (count * 3.35 * 1.78) / aspect) : Math.max(8.2, 12.4 / aspect);
+    if (small && aspect > 1.7) return { fov: 30, position: [own.x + 1.2, 2.3, 7.4], look: [own.x + 1.2, 1.5, 0], swing: 0.3 };
     const x = all ? 0 : own.x + 0.75;
     return { fov: 30, position: [x, 1.4 + far * 0.17, far], look: [x, 1.42, 0], swing: 0.3 };
   }

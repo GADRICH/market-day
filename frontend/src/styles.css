@@ -145,9 +145,6 @@
 .md-actionbar[hidden] { display: none; }
 .md-body > .md-actionbar { margin: 0 -16px -20px; }
 .md-actionbar > .md-btn-primary { flex: 1; }
-.md-actionbar-note { flex-basis: 100%; text-align: center; color: var(--text-secondary); line-height: 1.25; }
-.md-actionbar-note strong { color: #fff; }
-.md-actionbar-note strong.md-bad { color: var(--bad); }
 
 /* Choosing a character */
 .md-avatars { display: flex; flex-wrap: wrap; gap: 14px; }
@@ -156,6 +153,7 @@
 .md-root .md-avatar { color: var(--ink); }
 .md-avatar:hover { background: #e6f4ee; }
 .md-root .md-avatar.selected { background: var(--yellow); }
+@media (max-width: 345px) { .md-hud-weather, .md-speed > span { display: none; } }
 @media (max-width: 480px) { .md-avatar { flex: 1 1 140px; flex-direction: column; gap: 6px; padding: 12px; } }
 
 /* Choosing what to sell */
@@ -339,7 +337,7 @@
   .md-product-art img { width: 160px; margin: 0 auto; }
   .md-sellers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .md-controls { padding: 18px 28px 4px; }
-  .md-ticker { justify-content: start; column-gap: 40px; }
+  .md-ticker { grid-template-columns: repeat(4, auto); justify-content: start; column-gap: 40px; }
   .md-ticker dd { font-size: 28px; }
   .md-note { padding: 6px 28px 0; }
   .md-actionbar { padding: 14px 28px 20px; }
@@ -354,6 +352,11 @@
   .md-toast { left: auto; right: 24px; top: auto; bottom: 24px; max-width: 440px; }
 }
 
+@media (min-width: 640px) and (max-width: 979px) {
+  .md-3d-market { height: clamp(330px, calc(100svh - 340px), 640px); }
+  .md-speed.done { display: none; }
+  .md-controls ~ .md-actionbar { box-shadow: none; }
+}
 @media (min-width: 820px) {
   .md-grid-charts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
@@ -376,10 +379,36 @@
   .md-toast, .md-modal, .md-walk { animation: none; }
 }
 
-/* Phones: keep the speed buttons in reach while the market is open */
+/* Price and stock side by side in height, on phones and tablets */
+.md-quick { display: grid; gap: 14px; max-width: 520px; margin: 0 auto; }
+.md-quick > div { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 12px; }
+.md-quick h2 { font-family: var(--display); font-weight: 800; font-size: 21px; line-height: 1.1; margin: 0; }
+.md-quick p { grid-column: 1 / -1; color: var(--text-secondary); font-size: 15px; line-height: 1.3; }
+.md-quick p strong:not(.md-bad) { color: #fff; }
+.md-quick .md-stepper { gap: 6px; }
+.md-quick .md-stepper label { min-width: 104px; font-size: 36px; }
+.md-quick .md-round { width: 50px; height: 50px; font-size: 28px !important; }
+.md-quick-hint { max-width: 520px; margin: 18px auto 12px !important; }
+.md-quick-pills { max-width: 520px; margin: 0 auto; }
+
+/* Phones. The page's own bars take 116px, so each screen is measured to fit what
+ * is left: the choices, or the sales, are always in view with the market. */
 @media (max-width: 639px) {
+  .md-hud { min-height: 48px; padding: 4px 16px; gap: 4px 10px; }
+  .md-hud-cash { font-size: 21px; }
+  .md-tabs { grid-template-columns: repeat(3, auto); }
+  .md-tabs button { min-height: 44px; }
+  .md-body { padding: 14px 16px 20px; }
+  .md-actionbar { padding: 8px 16px calc(8px + env(safe-area-inset-bottom)); }
+  .md-actionbar .md-btn-big { min-height: 52px; font-size: 20px !important; }
+  .md-3d-morning, .md-scene-morning { height: clamp(112px, calc(100svh - 492px), 250px); }
+  .md-3d-market, .md-scene-market { height: clamp(210px, calc(100svh - 298px), 640px); }
+  .md-scene-market { background: #dfa25f; }
+  .md-speed.done { display: none; }
+  .md-controls ~ .md-actionbar { box-shadow: none; }
   .md-controls { display: contents; }
-  .md-ticker { padding: 16px 16px 4px; }
+  .md-ticker { padding: 9px 16px 3px; gap: 6px 16px; }
+  .md-ticker dt { font-size: 14px; line-height: 1.2; }
   .md-speed { position: sticky; bottom: 0; z-index: 14; flex-wrap: nowrap; justify-content: space-between; padding: 8px 16px; background: var(--green); }
   .md-speed .md-pill { padding: 6px 10px; }
   .md-toast { flex-wrap: wrap; }

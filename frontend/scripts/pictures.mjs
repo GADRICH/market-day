@@ -1,5 +1,6 @@
 // Draws public/pictures/*.webp from the 3D models. Run `npm run pictures` after
 // changing how a character, stall or product looks, then `npm run build`.
+// `npm run pictures -- puffpuff zobo` draws only the pictures with those words in their names.
 // Needs Playwright with Chromium, which is not one of the game's own packages:
 //   npm install --no-save playwright && npx playwright install chromium
 import { createRequire } from 'node:module';
@@ -9,6 +10,7 @@ import path from 'node:path';
 import { createServer } from 'vite';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
+const only = process.argv.slice(2);
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const out = path.join(root, 'public/pictures');
 
@@ -21,6 +23,7 @@ try {
   await page.waitForFunction(() => window.pictures);
   await mkdir(out, { recursive: true });
   for (const name of await page.evaluate(() => Object.keys(window.pictures))) {
+    if (only.length && !only.some((word) => name.includes(word))) continue;
     const url = await page.evaluate((n) => window.pictures[n](), name);
     await writeFile(path.join(out, `${name}.webp`), Buffer.from(url.split(',')[1], 'base64'));
   }

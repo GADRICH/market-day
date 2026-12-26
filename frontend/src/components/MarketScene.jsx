@@ -87,6 +87,12 @@ export function sampleCrowd(timeline, most) {
     .sort((a, b) => a.i - b.i);
 }
 
+// What you have after selling `sold` packs: the stall fee is paid in the evening.
+export function stockAndCash(report, sold) {
+  const spent = report.purchases + (report.upgradeCost || 0);
+  return { stock: report.stockStart - sold, cash: report.cashStart - spent + sold * report.price };
+}
+
 const Bubble = memo(function Bubble({ x, y, text, width, size }) {
   const w = text.length * size * 0.56 + size * 1.3;
   const c = Math.max(w / 2 + 6, Math.min(width - w / 2 - 6, x));
@@ -103,7 +109,7 @@ const Bubble = memo(function Bubble({ x, y, text, width, size }) {
 
 let lastSpeed = 1; // stays as the player set it from one day to the next
 
-export default function MarketScene({ report, product, weather, onDone }) {
+export default function MarketScene({ report, product, weather, onSold, onDone }) {
   const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const narrow = !useMedia(TABLET);
   const [speed, setSpeedNow] = useState(reduced ? 4 : lastSpeed);
@@ -147,6 +153,7 @@ export default function MarketScene({ report, product, weather, onDone }) {
     if (s.outcome === 'bought') soldSoFar[s.stall] = (soldSoFar[s.stall] || 0) + s.stands;
   }
   const youSold = soldSoFar.you || 0;
+  useEffect(() => { onSold(stockAndCash(report, youSold)); }, [onSold, report, youSold]);
   const finished = arrived >= report.timeline.length;
 
   // Sound: chatter as loud as the day is busy, and a sound as each shopper decides.
@@ -180,11 +187,12 @@ export default function MarketScene({ report, product, weather, onDone }) {
 
       <div className="md-controls">
         <dl className="md-ticker">
-          <div><dt>You sold</dt><dd>{youSold} {youSold === 1 ? product.unit : product.units}</dd></div>
+          <div><dt>Sold</dt><dd>{youSold} {youSold === 1 ? product.unit : product.units}</dd></div>
+          <div><dt>Left</dt><dd className={youSold >= report.stockStart ? 'md-bad' : ''}>{report.stockStart - youSold}</dd></div>
           <div><dt>Money in</dt><dd>{naira(youSold * report.price)}</dd></div>
-          <div><dt>Shoppers so far</dt><dd>{arrived} of {report.shoppers}</dd></div>
+          <div className="md-wide-only"><dt>Shoppers so far</dt><dd>{arrived} of {report.shoppers}</dd></div>
         </dl>
-        <div className="md-speed">
+        <div className={`md-speed ${finished ? 'done' : ''}`}>
           <span>Speed</span>
           {[1, 2, 4].map((v) => (
             <button key={v} className={`md-pill ${speed === v ? 'on' : ''}`} onClick={() => setSpeed(v)} aria-pressed={speed === v}>{v}×</button>
@@ -196,7 +204,7 @@ export default function MarketScene({ report, product, weather, onDone }) {
       {each > 1 && <p className="md-note">Each person you see stands for about {each} shoppers.</p>}
 
       <div className="md-actionbar" hidden={!finished}>
-        <button className="md-btn md-btn-primary md-btn-big" onClick={onDone}>The market has closed. See how you did</button>
+        <button className="md-btn md-btn-primary md-btn-big" onClick={onDone}>See how you did</button>
       </div>
     </div>
   );
@@ -271,7 +279,7 @@ function Drawing({ layout, narrow, sellers, soldSoFar, fullest, crowd, speed, on
   };
 
   return (
-    <svg className="md-scene" viewBox={`0 0 ${layout.width} ${layout.height}`} role="img" aria-label="The open market. Shoppers walk to a stall, then buy or walk away.">
+    <svg className="md-scene md-scene-market" viewBox={`0 0 ${layout.width} ${layout.height}`} role="img" aria-label="The open market. Shoppers walk to a stall, then buy or walk away.">
       <Street width={layout.width} height={layout.height} feet={layout.feet} look={narrow ? 760 : 574} weather={weather} />
       {layout.spots.filter((s) => s.row === 0).map(drawStall)}
       {narrow && people.filter((p) => p.props['data-y'] < frontRowTop)}
