@@ -10,6 +10,7 @@
   id="market-day-root"
   data-user-id="{{ current_user.id }}"
   data-user-name="{{ current_user.display_name or current_user.username }}"
+  data-open-week="{{ open_week }}"
   data-csrf="{{ csrf_token() }}"
   data-save-url="{{ url_for('game.save_result') }}"
   data-leaderboard-url="{{ url_for('game.leaderboard') }}"

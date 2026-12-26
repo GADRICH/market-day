@@ -30,7 +30,7 @@ const MAKERS = {
     };
   },
   surplus({ days, units }) {
-    const d = most(days, (x) => (x.unsold >= x.stockStart * 0.15 ? x.unsold : 0));
+    const d = most(days, (x) => (x.unsold >= x.stockStart * 0.15 && !x.rules?.floor ? x.unsold : 0));
     return d && {
       prompt: `On day ${d.day} you had ${d.stockStart} ${units} and sold ${d.sold}. Which change would most likely have left you with fewer unsold?`,
       options: ['Charging a lower price', 'Charging a higher price', 'Buying more stock'],
@@ -38,7 +38,7 @@ const MAKERS = {
     };
   },
   margin({ days, unit }) {
-    const d = days.find((x) => x.price > x.wholesale && x.sold > 0);
+    const d = days.find((x) => x.price > x.wholesale && x.sold > 0 && !x.taxPaid);
     return d && {
       prompt: `On day ${d.day} each ${unit} cost ${naira(d.wholesale)} and you sold it for ${naira(d.price)}. What was your profit on each one, before the stall fee?`,
       options: [naira(d.price - d.wholesale), naira(d.price), naira(d.price + d.wholesale)],
@@ -46,7 +46,7 @@ const MAKERS = {
     };
   },
   fixed_costs({ days, units }) {
-    const d = last(days, (x) => x.price > x.wholesale);
+    const d = last(days, (x) => x.price > x.wholesale && !x.rules?.tax);
     if (!d) return null;
     const margin = d.price - d.wholesale;
     const need = Math.ceil(d.stallFee / margin);
@@ -57,7 +57,7 @@ const MAKERS = {
     };
   },
   profit({ days }) {
-    const d = most(days, (x) => x.revenue);
+    const d = most(days, (x) => (x.taxPaid || x.fine ? 0 : x.revenue));
     if (!d) return null;
     const stock = d.cogs + d.spoiledLoss;
     const money = (n) => (n < 0 ? `A loss of ${naira(-n)}` : naira(n));
@@ -130,6 +130,65 @@ const MAKERS = {
   },
 };
 
+// Only asked in Week 2, so that Week 1 games keep the questions they always had.
+const on = (days, id) => days.find((d) => d.events.includes(id));
+const POLICY_MAKERS = {
+  elasticity({ days }) {
+    const elastic = on(days, 'SUBSTITUTE');
+    const d = elastic || on(days, 'FEW_CHOICES');
+    if (!d) return null;
+    return elastic ? {
+      prompt: `On day ${d.day} shoppers could easily buy something similar nearby. If a 10% price rise makes sales fall by 25%, what do we call that demand?`,
+      options: ['Elastic', 'Inelastic', 'Fixed'],
+      why: 'Sales fall by a bigger share than the price rises, so demand is elastic. Having other choices makes demand more elastic.',
+    } : {
+      prompt: `On day ${d.day} shoppers had nowhere else to go. If a 10% price rise makes sales fall by only 3%, what do we call that demand?`,
+      options: ['Inelastic', 'Elastic', 'Fixed'],
+      why: 'Sales fall by a smaller share than the price rises, so demand is inelastic. Having few other choices makes demand less elastic.',
+    };
+  },
+  price_ceiling({ days }) {
+    const d = on(days, 'PRICE_CAP');
+    return d && {
+      prompt: `On day ${d.day} the government set a highest price of ${naira(d.rules.cap)}. What happens when a highest price is below the normal market price?`,
+      options: ['A shortage', 'A surplus', 'Nothing changes'],
+      why: 'More people want to buy at the low price, but sellers bring less. A highest price set by law is called a price ceiling.',
+    };
+  },
+  price_floor({ days }) {
+    const d = on(days, 'PRICE_FLOOR');
+    return d && {
+      prompt: `On day ${d.day} nobody could charge less than ${naira(d.rules.floor)}. What happens when a lowest price is above the normal market price?`,
+      options: ['A surplus', 'A shortage', 'More people buy'],
+      why: 'Fewer people buy at the high price, but sellers bring more. A lowest price set by law is called a price floor. A minimum wage is another example.',
+    };
+  },
+  black_market({ days }) {
+    const d = days.find((x) => (x.ideas || []).includes('black_market'));
+    return d && {
+      prompt: `On day ${d.day} a seller broke the price limit. Why do black markets often appear when the government holds a price down?`,
+      options: ['Some buyers will pay more than the limit', 'Sellers have too much stock', 'Everyone can buy at the legal price'],
+      why: 'The limit causes a shortage. Buyers who miss out will pay more, and some sellers take the risk to earn it.',
+    };
+  },
+  tax({ days, units }) {
+    const d = days.find((x) => x.taxPaid);
+    return d && {
+      prompt: `On day ${d.day} you paid ${naira(d.rules.tax)} tax on each of your ${d.sold} ${units}. When sellers must pay a tax on each sale, who usually ends up paying for it?`,
+      options: ['Buyers and sellers share it', 'Only the sellers', 'Only the government'],
+      why: 'Sellers raise prices to pass some of it on, but they lose buyers if they pass on too much. So both sides pay a part.',
+    };
+  },
+  subsidy({ days }) {
+    const d = on(days, 'SUBSIDY');
+    return d && {
+      prompt: `On day ${d.day} the government paid part of the cost of your stock. What does a subsidy usually do to a market?`,
+      options: ['Price falls and more is sold', 'Price rises and less is sold', 'Price rises and more is sold'],
+      why: 'Lower costs let sellers bring more and charge less. Taxes pay for it.',
+    };
+  },
+};
+
 function most(days, score) {
   const best = days.reduce((a, d) => (!a || score(d) > score(a) ? d : a), null);
   return best && score(best) > 0 ? best : null;
@@ -152,8 +211,9 @@ export function quizFor(game) {
   const facts = { game, product, days: game.history, unit: product.unit, units: product.units };
   const missed = new Set(game.history.filter((d) => d.guess && !d.guess.right).map((d) => d.guess.concept));
 
-  const all = shuffle(rng, Object.keys(MAKERS))
-    .map((concept) => ({ concept, ...(MAKERS[concept](facts) || null) }))
+  const makers = game.week === 2 ? { ...MAKERS, ...POLICY_MAKERS } : MAKERS;
+  const all = shuffle(rng, Object.keys(makers))
+    .map((concept) => ({ concept, ...(makers[concept](facts) || null) }))
     .filter((q) => q.prompt)
     .map((q) => {
       const options = shuffle(rng, q.options);
@@ -163,7 +223,9 @@ export function quizFor(game) {
   const sum = all.find((q) => SUMS.includes(q.concept));
   const rest = all.filter((q) => q !== sum);
   const again = rest.filter((q) => missed.has(q.concept)).slice(0, 2);
-  const chosen = [...again, ...rest.filter((q) => !again.includes(q))].slice(0, sum ? LENGTH - 1 : LENGTH);
+  const others = rest.filter((q) => !again.includes(q));
+  const isNew = (q) => game.week === 2 && q.concept in POLICY_MAKERS; // this week's ideas come before last week's
+  const chosen = [...again, ...others.filter(isNew), ...others.filter((q) => !isNew(q))].slice(0, sum ? LENGTH - 1 : LENGTH);
   if (sum) chosen.splice(Math.min(2, chosen.length), 0, sum);
   return chosen;
 }

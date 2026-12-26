@@ -10,6 +10,7 @@ if (el) {
       config={{
         userId: el.dataset.userId,
         userName: el.dataset.userName,
+        openWeek: Number(el.dataset.openWeek) || 1,
         csrf: el.dataset.csrf,
         saveUrl: el.dataset.saveUrl,
         leaderboardUrl: el.dataset.leaderboardUrl,

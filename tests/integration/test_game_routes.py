@@ -247,3 +247,37 @@ def test_admin_games_page(client, db_session, sample_user):
     assert client.get("/admin/").status_code == 200
     html = client.get("/admin/games").get_data(as_text=True)
     assert "Test Player" in html
+
+
+def test_week_two_opens_after_finishing_week_one(client, db_session, sample_user, sample_teacher):
+    _login(client, sample_user)
+    assert 'data-open-week="1"' in client.get("/play").get_data(as_text=True)
+    _old_game(db_session, sample_user, 90000)  # a 12-day game doesn't open it
+    assert 'data-open-week="1"' in client.get("/play").get_data(as_text=True)
+    client.post("/game/api/results", json=_game())
+    assert 'data-open-week="2"' in client.get("/play").get_data(as_text=True)
+    _login(client, sample_teacher)
+    assert 'data-open-week="2"' in client.get("/play").get_data(as_text=True)
+
+
+def test_week_two_games_are_ranked_separately(client, db_session, sample_user, sample_teacher):
+    _login(client, sample_user)
+    client.post("/game/api/results", json=_game())
+    resp = client.post("/game/api/results", json=_game(week=2))  # the same seed is a different game
+    assert resp.status_code == 201
+    second = db_session.get(GameResult, resp.get_json()["id"])
+    assert second.week == 2
+    assert {"elasticity", "price_ceiling", "tax"} <= set(second.concepts)
+
+    first_board = client.get("/game/api/leaderboard").get_json()["entries"]
+    second_board = client.get("/game/api/leaderboard?week=2").get_json()["entries"]
+    assert [e["final_cash"] for e in first_board] == [25330]
+    assert [e["final_cash"] for e in second_board] == [second.final_cash]
+
+    assert "Best cash, Week 2" in client.get("/game/history").get_data(as_text=True)
+    _login(client, sample_teacher)
+    assert "Week 2: Prices and the government" in client.get("/game/class").get_data(as_text=True)
+
+
+def test_there_is_no_week_three_yet(authenticated_client):
+    assert authenticated_client.post("/game/api/results", json=_game(week=3)).status_code == 400

@@ -17,7 +17,7 @@ from sqlalchemy import select, func
 
 from app.blueprints.game import game_bp
 from app.extensions import db
-from app.models.game import GameResult, GAME_DAYS, PRODUCTS
+from app.models.game import GameResult, GAME_DAYS, PRODUCTS, WEEKS
 from app.models.user import User, UserRole
 from app.services.game_replay import replay_game
 
@@ -39,6 +39,12 @@ CONCEPT_LABELS = {
     "fixed_costs": "Fixed costs",
     "investment": "Investment",
     "profit": "Profit",
+    "elasticity": "Elasticity of demand",
+    "price_ceiling": "Price ceiling",
+    "price_floor": "Price floor",
+    "black_market": "Black market",
+    "tax": "Sales tax",
+    "subsidy": "Subsidy",
 }
 
 
@@ -50,21 +56,35 @@ def concept_names(ids) -> str:
 
 @game_bp.app_context_processor
 def _labels():
-    return {"product_labels": PRODUCT_LABELS, "concept_labels": CONCEPT_LABELS, "game_days": GAME_DAYS}
+    return {"product_labels": PRODUCT_LABELS, "concept_labels": CONCEPT_LABELS, "game_days": GAME_DAYS, "weeks": WEEKS}
 
 
-def _best(games: list[GameResult], old: bool = False) -> GameResult | None:
-    """The richest finish among today's games, or among the older, longer ones."""
-    ranked = [g for g in games if (g.game_days != GAME_DAYS) == old]
+def _best(games: list[GameResult], old: bool = False, week: int = 1) -> GameResult | None:
+    """The richest finish in one week of today's game, or among the older, longer games."""
+    ranked = [g for g in games if (g.game_days != GAME_DAYS) == old and g.week == week]
     return max(ranked, key=lambda g: g.final_cash, default=None)
 
 
 # ── Pages ─────────────────────────────────────────────────────────────────────
 
+def _open_week(user: User) -> int:
+    """The last week this person may play. Finishing one without going bust opens the next."""
+    if user.is_teacher:
+        return max(WEEKS)
+    finished = db.session.execute(
+        select(func.max(GameResult.week)).where(
+            GameResult.user_id == user.id,
+            GameResult.game_days == GAME_DAYS,
+            GameResult.went_bust.is_(False),
+        )
+    ).scalar()
+    return min((finished or 0) + 1, max(WEEKS))
+
+
 @game_bp.route("/play")
 @login_required
 def play():
-    return render_template("pages/game/play.html")
+    return render_template("pages/game/play.html", open_week=_open_week(current_user))
 
 
 @game_bp.route("/game/history")
@@ -81,12 +101,15 @@ def history():
         for c in r.concepts:
             if c not in met:
                 met.append(c)
-    best = _best(results) or _best(results, old=True)
+    # One record for each week, then the older games if there is nothing else.
+    bests = {w: b for w in WEEKS if (b := _best(results, week=w))}
+    best = bests.get(1) or bests.get(2) or _best(results, old=True)
     return render_template(
         "pages/game/history.html",
         results=results,
         best=best,
-        best_grade=min((r.grade for r in results if r.game_days == best.game_days), default=None),
+        week_two=bests.get(2) if best is not bests.get(2) else None,
+        best_grade=min((r.grade for r in results if r.game_days == best.game_days and r.week == best.week), default=None),
         met=met,
     )
 
@@ -120,6 +143,7 @@ def class_view():
             "student": s,
             "games": games,
             "best": _best(games),
+            "week_two": _best(games, week=2),
             "old_best": _best(games, old=True),
             "latest": games[0] if games else None,
             "concepts": concepts,
@@ -135,6 +159,7 @@ def class_view():
     return render_template(
         "pages/game/class.html",
         rows=rows,
+        week_two_rows=sorted((r for r in rows if r["week_two"]), key=lambda r: -r["week_two"].final_cash),
         old_rows=sorted((r for r in rows if r["old_best"]), key=lambda r: -r["old_best"].final_cash),
         played_count=len(played),
         game_count=sum(len(r["games"]) for r in rows),
@@ -221,7 +246,8 @@ def save_result():
         if product not in PRODUCTS:
             raise ValueError("unknown product")
         seed = _int(data.get("seed"), 0, 2**32 - 1)
-        played = replay_game(product, seed, _clean_decisions(data.get("days")), _clean_quiz(data.get("quiz")))
+        week = _int(data.get("week", 1), 1, max(WEEKS))
+        played = replay_game(product, seed, _clean_decisions(data.get("days")), _clean_quiz(data.get("quiz")), week)
     except ValueError as exc:
         return jsonify({"error": f"Invalid game result: {exc}"}), 400
 
@@ -232,6 +258,7 @@ def save_result():
             GameResult.user_id == current_user.id,
             GameResult.product == product,
             GameResult.seed == seed,
+            GameResult.week == week,
         ).limit(1)
     ).scalar_one_or_none()
     if existing is not None:
@@ -256,23 +283,24 @@ def save_result():
 @game_bp.route("/game/api/leaderboard")
 @login_required
 def leaderboard():
-    """The class board, and a separate one for the older 12-day games."""
+    """The class board for one week (?week=2), and a separate one for the older 12-day games."""
+    week = request.args.get("week", 1, type=int)
     games_played = db.session.execute(
         select(func.count(GameResult.id)).where(GameResult.user_id == current_user.id)
     ).scalar_one()
     return jsonify({
-        "entries": _top_ten(GameResult.game_days == GAME_DAYS),
+        "entries": _top_ten(GameResult.game_days == GAME_DAYS, GameResult.week == week),
         "old_entries": _top_ten(GameResult.game_days != GAME_DAYS),
         "your_games": games_played,
     })
 
 
-def _top_ten(which_games) -> list[dict]:
+def _top_ten(*which_games) -> list[dict]:
     """Top 10 students by their best final cash (one entry per student)."""
     rows = db.session.execute(
         select(GameResult, User)
         .join(User, User.id == GameResult.user_id)
-        .where(which_games)
+        .where(*which_games)
         .order_by(GameResult.final_cash.desc(), GameResult.created_at.asc())
         .limit(500)
     ).all()

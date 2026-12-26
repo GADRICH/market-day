@@ -11,14 +11,15 @@ import { quizFor } from './quiz.js';
 export function decisionsOf(game) {
   return {
     product: game.productId,
+    week: game.week || 1, // games begun before Week 2 existed don't say
     seed: game.seed,
     days: game.history.map((d) => ({ price: d.price, bought: d.bought, upgrades: d.newUpgrades || [], guess: d.guess?.choice ?? null })),
     quiz: game.quiz || null,
   };
 }
 
-export function replayGame({ product, seed, days, quiz = null }) {
-  let game = newGame(product, seed);
+export function replayGame({ product, seed, days, week = 1, quiz = null }) {
+  let game = newGame(product, seed, week);
   for (const d of days) {
     if (game.over) throw new Error('too many days');
     game = playDay(startDay(game), { price: d.price, buy: d.bought, upgrades: d.upgrades }, d.guess).state;
@@ -31,6 +32,7 @@ export function replayGame({ product, seed, days, quiz = null }) {
   if (!game.over) throw new Error('game is not finished');
 
   return {
+    week,
     start_cash: game.startCash,
     final_cash: game.cash,
     game_days: game.days, // how long the game was; days_played is less if you went bust
