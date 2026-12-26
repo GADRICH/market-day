@@ -383,7 +383,7 @@
 .md-choices { display: grid; gap: 10px; margin-top: 14px; }
 .md-choice { min-height: 54px; padding: 10px 16px; border: 0; border-radius: 12px; background: var(--mint); font-weight: 700; font-size: 18px; line-height: 1.25; text-align: left; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .md-root .md-choice { color: var(--ink); }
-.md-choice:hover:not(:disabled) { background: var(--yellow); }
+@media (hover: hover) { .md-choice:hover:not(:disabled) { background: var(--yellow); } } /* not on touch, where it sticks and looks picked */
 .md-choice:disabled { cursor: default; }
 .md-choice span { font-size: 15px; white-space: nowrap; }
 .md-choice.right { background: var(--green); }
