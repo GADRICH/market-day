@@ -53,6 +53,10 @@ export function explainDay(r, prev, product) {
         ? `You paid ${naira(b.offerCost)} and needed nothing back. That is how insurance works on most days: you pay a little so that a bad day cannot ruin you.`
         : 'You took the risk and it worked out this time. A risk that turned out well was still a risk.');
     }
+    if (b.savingsBack) {
+      add(0.4, 'good', 'interest_rates', `Your savings earned ${naira(b.earned)}`,
+        `The bank gave back ${naira(b.savingsBack)}. Interest is what the bank pays you for using your money.`);
+    }
     if (s.missedQueue >= Math.max(2, s.noticedYou * 0.05)) {
       const more = b.capacities[b.helpers + 1] - b.canServe;
       add(0.8, 'tip', 'diminishing_returns', `${people(s.missedQueue)} got tired of waiting`,
@@ -82,6 +86,8 @@ export function explainDay(r, prev, product) {
         `Of that, ${naira(b.interest)} was interest, the price of using the bank's money. The rest was never yours, so it is not a loss.`);
     }
   }
+
+  if (r.priceLevel) economyToday(r, prev, add);
 
   if (r.price < unitCost + tax && r.sold > 0 && tax) {
     add(0, 'bad', 'margin', 'You sold below cost',
@@ -156,6 +162,25 @@ export function explainDay(r, prev, product) {
   return out.filter((i) => (seen.has(i.concept) ? false : seen.add(i.concept))).slice(0, 3);
 }
 
+// Week 4: what today's news about the economy did to this market.
+function economyToday(r, prev, add) {
+  const crowd = prev ? `${r.shoppers} shoppers came, and ${prev.shoppers} the day before.` : `${r.shoppers} shoppers came.`;
+  const rise = Math.round((r.priceLevel - 1) * 100);
+  const tell = (concept, title, text, tone = 'tip') => add(0.6, tone, concept, title, text);
+  switch (r.events[0]) {
+    case 'GROWTH': return tell('growth', 'A growing economy is good for sellers', `${crowd} When a country produces more, more people have wages to spend.`, 'good');
+    case 'INFLATION': return tell('inflation', rise > 0 ? `Prices here are ${rise}% higher than on day 1` : 'Costs are rising faster than prices', rise > 0
+      ? `Your ${naira(r.cashEnd)} now buys about what ${naira(r.cashEnd / r.priceLevel)} bought on day 1. That is how inflation shrinks the value of money.`
+      : `Stock cost ${naira(r.wholesale)}. Sellers have not passed it all on yet, so they are earning less on each sale.`);
+    case 'WEAK_NAIRA': return tell('exchange_rate', 'A weaker naira made your stock dearer', `Stock cost ${naira(r.wholesale)}, and ${naira(r.prevWholesale)} before. Part of what you sell comes from abroad, so it is paid for in dollars.`);
+    case 'RATE_RISE': return tell('interest_rates', 'Higher interest rates cooled the market', `${crowd} When saving pays more, some people save instead of spending. That is how a central bank slows inflation.`);
+    case 'LAYOFFS': return tell('unemployment', 'Job losses reached your stall', `${crowd} ${r.stats.tooExpensive} of those who saw your stall found ${naira(r.price)} too expensive. Without wages, people spend less.`);
+    case 'PUBLIC_WORKS': return tell('fiscal_policy', 'Government spending reached your stall', `${crowd} The road workers spend their wages here, so money spent on a road helps traders too.`, 'good');
+    case 'IMPORTS': return tell('trade', 'Trade made your stock cheaper', `Stock cost ${naira(r.wholesale)}, and ${naira(r.prevWholesale)} before. The other sellers pay less too, so shoppers may soon see lower prices.`, 'good');
+    default:
+  }
+}
+
 // One tip for the morning, based on today's news and yesterday's result.
 export function morningTip(state, product) {
   const t = state.today;
@@ -176,6 +201,13 @@ export function morningTip(state, product) {
     case 'BULK_PRICE': return `Buy ${business.bulk.min} or more and each one costs less. But that only helps if you have enough hands to sell them.`;
     case 'BIG_ORDER': return 'If you say yes, bring extra stock for the order. If you cannot, think about what those goods would earn in the market.';
     case 'THIEVES': return 'Thieves come on about one day in four. Can you afford to lose half of today\'s sales?';
+    case 'GROWTH': return 'More people are earning. Think about bringing more stock, or charging a little more.';
+    case 'INFLATION': return 'Your costs are up, but shoppers have more money too. If you keep your old price, you earn less on each sale.';
+    case 'WEAK_NAIRA': return 'Your stock costs more, but shoppers did not get richer. You may have to choose between fewer sales and a smaller profit on each one.';
+    case 'RATE_RISE': return 'Saved money is safe and earns interest, but you cannot use it for stock. Keep enough cash to trade with.';
+    case 'LAYOFFS': return 'Shoppers have less money. A lower price or less stock may help you through.';
+    case 'PUBLIC_WORKS': return 'Workers have wages again. Expect more shoppers than yesterday, and be ready with stock.';
+    case 'IMPORTS': return 'Stock is cheaper for everyone, so the other sellers may cut their prices. Will you?';
     case 'ADVERT': return 'An advert brings more shoppers. Make sure you have the stock and the hands to serve them.';
     default:
   }

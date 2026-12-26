@@ -37,6 +37,7 @@ export default function EndScreen({ game, product, saveStatus, leaderboard, open
   const learned = [...new Set(game.history.flatMap(ideasOf))];
   const marks = game.quiz && markQuiz(game, game.quiz);
   const guesses = game.history.filter((d) => d.guess);
+  const level = game.history[game.history.length - 1]?.priceLevel; // Week 4
   const best = [...game.history].sort((a, b) => b.profit - a.profit)[0];
 
   useEffect(() => scrollToTop(), []);
@@ -68,6 +69,11 @@ export default function EndScreen({ game, product, saveStatus, leaderboard, open
             You started with {naira(game.startCash)} and finished with <strong style={{ color: 'var(--text-primary)' }}>{naira(game.cash)}</strong>
             {' '}(<span className={profit >= 0 ? 'md-good' : 'md-bad'}>{signedNaira(profit)}, {Math.round((ratio - 1) * 100)}%</span>).
           </div>
+          {level > 1.02 && (
+            <div className="md-muted" style={{ fontSize: 16, marginTop: 4 }}>
+              Prices in the market rose {Math.round((level - 1) * 100)}% over the week, so your cash buys about what <strong style={{ color: 'var(--text-primary)' }}>{naira(game.cash / level)}</strong> bought on day 1.
+            </div>
+          )}
           {(marks || guesses.length > 0) && (
             <div className="md-muted" style={{ fontSize: 16, marginTop: 4 }}>
               {marks && <>You got <strong style={{ color: 'var(--text-primary)' }}>{marks.filter((m) => m.right).length} of {marks.length}</strong> questions right. </>}

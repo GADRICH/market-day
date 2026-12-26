@@ -12,7 +12,7 @@ const SUMS = ['margin', 'fixed_costs', 'profit'];
 
 // Week 3 days with other costs or income don't fit the simple sums.
 const isBulk = (d) => d.unitCost !== undefined && d.unitCost < d.wholesale;
-const hasExtras = (b) => !!b && !!(b.wages || b.offerCost || b.ordered || b.stolen || b.repaid);
+const hasExtras = (b) => !!b && !!(b.wages || b.offerCost || b.ordered || b.stolen || b.repaid || b.savingsBack);
 
 // Each maker returns { prompt, options, why } with the right option first, or
 // nothing if that idea never came up. Options are shuffled later.
@@ -249,7 +249,76 @@ const BUSINESS_MAKERS = {
     };
   },
 };
-const NEW_MAKERS = { 2: POLICY_MAKERS, 3: BUSINESS_MAKERS };
+
+// Only asked in Week 4.
+const ECONOMY_MAKERS = {
+  growth({ days }) {
+    const d = on(days, 'GROWTH');
+    return d && {
+      prompt: `On day ${d.day} the economy was growing. Growth is measured with GDP. What does GDP add up?`,
+      options: ['The value of everything the country produces', 'All the money in the banks', 'Everything the government spends'],
+      why: 'GDP stands for gross domestic product. It is the value of all the goods and services a country produces, usually in one year.',
+    };
+  },
+  inflation({ days }) {
+    const first = days[0];
+    const d = on(days, 'INFLATION') && [...days].reverse().find((x) => x.marketAvgPrice >= first.marketAvgPrice * 1.06);
+    if (!d) {
+      return on(days, 'INFLATION') && {
+        prompt: 'Prices rise by 10% in a year, but your savings stay the same. What has happened to your savings?',
+        options: ['They buy less than before', 'They buy more than before', 'They buy the same as before'],
+        why: 'The number of naira is the same, but each naira buys less. That is what inflation does to money.',
+      };
+    }
+    const rate = Math.round((100 * (d.marketAvgPrice - first.marketAvgPrice)) / first.marketAvgPrice);
+    return {
+      prompt: `The average price in your market was ${naira(first.marketAvgPrice)} on day 1 and ${naira(d.marketAvgPrice)} on day ${d.day}. By about how much did prices rise?`,
+      options: [`${rate}%`, `${100 + rate}%`, `${rate * 3}%`],
+      why: `The rise is ${naira(d.marketAvgPrice - first.marketAvgPrice)}. As a share of ${naira(first.marketAvgPrice)}, that is about ${rate}%. This is how inflation is worked out.`,
+    };
+  },
+  exchange_rate({ days }) {
+    const d = on(days, 'WEAK_NAIRA');
+    return d && {
+      prompt: `On day ${d.day} the naira lost value against the dollar. What usually happens next?`,
+      options: ['Goods from abroad cost more in naira', 'Goods from abroad cost less in naira', 'Goods from abroad cost the same in naira'],
+      why: 'Each dollar now costs more naira, so anything priced in dollars costs more here.',
+    };
+  },
+  interest_rates({ days }) {
+    const d = on(days, 'RATE_RISE');
+    return d && {
+      prompt: `On day ${d.day} the central bank raised interest rates. Why does a central bank do this?`,
+      options: ['To slow down inflation', 'To make people spend more', 'To raise money for the government'],
+      why: 'Higher rates make people save more and borrow less. With less spending, prices rise more slowly.',
+    };
+  },
+  unemployment({ days }) {
+    const d = on(days, 'LAYOFFS');
+    return d && {
+      prompt: `On day ${d.day} a factory closed and workers lost their jobs. Why can this hurt traders who never worked with the factory?`,
+      options: ['People without wages spend less', 'Traders must pay the workers', 'Stock becomes more expensive'],
+      why: 'One person’s spending is another person’s income. When many people lose wages, demand falls for everyone who sells to them.',
+    };
+  },
+  fiscal_policy({ days }) {
+    const d = on(days, 'PUBLIC_WORKS');
+    return d && {
+      prompt: `On day ${d.day} the government paid workers to build a road. How can this help an economy with many people out of work?`,
+      options: ['Workers spend their wages, so demand rises', 'It makes imported goods cheaper', 'It makes people save more'],
+      why: 'The workers’ wages become spending in shops and markets. That helps other people keep or find jobs too.',
+    };
+  },
+  trade({ days }) {
+    const d = on(days, 'IMPORTS');
+    return d && {
+      prompt: `On day ${d.day} cheaper supplies came in from another country. Who is most likely to lose from this trade?`,
+      options: ['Local makers of the same supplies', 'Sellers who buy the supplies', 'Shoppers who want lower prices'],
+      why: 'Buyers gain from lower prices, but local makers now face a cheaper rival. Most trade helps a country overall, but not every person in it.',
+    };
+  },
+};
+const NEW_MAKERS = { 2: POLICY_MAKERS, 3: BUSINESS_MAKERS, 4: ECONOMY_MAKERS };
 
 function most(days, score) {
   const best = days.reduce((a, d) => (!a || score(d) > score(a) ? d : a), null);

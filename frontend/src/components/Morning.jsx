@@ -36,6 +36,7 @@ function offerText(offer, product) {
   switch (offer.id) {
     case 'LOAN': return { text: <>You would get <strong>{naira(offer.amount)}</strong> now and pay back <strong>{naira(offer.owed)}</strong> on day {offer.dueDay}.</>, yes: 'Borrow it', no: 'No loan' };
     case 'BIG_ORDER': return { text: <>They will pay <strong>{naira(offer.price)}</strong> each for <strong>{plural(offer.units, product.unit, product.units)}</strong>. You can buy extra stock for them.</>, yes: 'Take the order', no: 'Say no' };
+    case 'RATE_RISE': return { text: <>Put <strong>{naira(offer.save)}</strong> in the bank today and get <strong>{naira(offer.pays)}</strong> back on day {offer.dueDay}.</>, yes: 'Save it', no: 'Keep my cash' };
     case 'THIEVES': return { text: <>It happens about one day in four, and they take half your sales. Insurance costs <strong>{naira(offer.cost)}</strong>.</>, yes: 'Insure', no: 'Take the risk' };
     default: return { text: <>It costs <strong>{naira(offer.cost)}</strong>, and more shoppers will notice you today.</>, yes: 'Pay for it', no: 'No advert' };
   }
@@ -65,7 +66,8 @@ export default function Morning({ game, product, onOpenMarket }) {
 
   const upgrades = upgradesFor(product);
   const upgradeSpend = chosen.reduce((s, id) => s + upgrades.find((u) => u.id === id).cost, 0);
-  const { business } = today; // Week 3 only
+  const { business } = today; // Weeks 3 and 4
+  const hiring = !!business?.capacities; // Week 3
   const maxBuy = maxAffordable(game, chosen, deal);
   const buyClamped = Math.min(buy, maxBuy);
   const unitCost = unitCostOf(today, buyClamped);
@@ -77,7 +79,7 @@ export default function Morning({ game, product, onOpenMarket }) {
   const wages = business ? helpers * business.wage : 0;
   const nightFees = product.stallFee + wages; // paid whatever you sell
   const breakEven = margin > 0 ? Math.ceil((nightFees + (deal ? business.offer.cost : 0)) / margin) : null;
-  const canServe = business ? business.capacities[helpers] : null;
+  const canServe = hiring ? business.capacities[helpers] : null;
   const ordered = deal && business.offer.id === 'BIG_ORDER' ? business.offer.units : 0;
   const toSell = game.stock + buyClamped;
 
@@ -108,7 +110,8 @@ export default function Morning({ game, product, onOpenMarket }) {
   );
 
   const offerCost = business?.offer?.cost || 0;
-  const cannotPay = !deal && game.cash - upgradeSpend < offerCost;
+  const needed = offerCost + (business?.offer?.save || 0);
+  const cannotPay = !deal && game.cash - upgradeSpend < needed;
   const sayNo = () => {
     setDeal(false);
     if (upgradeSpend > game.cash) setChosen([]); // they were going to be paid for with the loan
@@ -117,10 +120,10 @@ export default function Morning({ game, product, onOpenMarket }) {
     <div className="md-offer" role="group" aria-label="Your answer">
       <button aria-pressed={deal} disabled={cannotPay} onClick={() => setDeal(true)}>{offerText(business.offer, product).yes}</button>
       <button aria-pressed={!deal} onClick={sayNo}>{offerText(business.offer, product).no}</button>
-      {cannotPay && <span>You don't have {naira(offerCost)} to spare.</span>}
+      {cannotPay && <span>You don't have {naira(needed)} to spare.</span>}
     </div>
   );
-  const helperNote = business && (
+  const helperNote = hiring && (
     <>
       You can serve <strong>{canServe}</strong> shoppers.{' '}
       {helpers > 0 ? <>Wages tonight: {naira(wages)}.</> : <>A helper costs {naira(business.wage)} a day.</>}
@@ -163,6 +166,7 @@ export default function Morning({ game, product, onOpenMarket }) {
       <p className="md-crowd">
         Crowd today: <strong>{today.crowd.label.toLowerCase()}</strong>.
         {business?.owed > 0 && <> You owe the bank <strong>{naira(business.owed)}</strong> on day {game.loan.dueDay}.</>}
+        {game.savings && <> The bank will pay you <strong>{naira(game.savings.pays)}</strong> on day {game.savings.dueDay}.</>}
         {today.upcoming.map((u) => <span key={u.id}> Coming {u.inDays === 1 ? 'tomorrow' : `in ${u.inDays} days`}: <strong>{u.title.toLowerCase()}</strong>.</span>)}
       </p>
     </section>
@@ -260,7 +264,7 @@ export default function Morning({ game, product, onOpenMarket }) {
           Costs {naira(stockSpend)}. Cash left <strong className={cashLeft < nightFees ? 'md-bad' : ''}>{naira(cashLeft)}</strong>.
         </p>
       </div>
-      {business && (
+      {hiring && (
         <div>
           <h2>Helpers</h2>
           {quickStepper({ value: helpers, minus: ['Fewer helpers', () => setHelpersSafe(helpers - 1)], plus: ['More helpers', () => setHelpersSafe(helpers + 1)], label: 'Number of helpers today', onChange: (e) => setHelpersSafe(Math.floor(Number(e.target.value) || 0)) })}
@@ -271,7 +275,7 @@ export default function Morning({ game, product, onOpenMarket }) {
   );
 
   // Laptops: helpers sit above the price and stock.
-  const helpersField = business && (
+  const helpersField = hiring && (
     <section>
       <h2 className="md-h2">Helpers today</h2>
       <div className="md-offer" role="group" aria-label="Helpers today">
@@ -320,6 +324,7 @@ export default function Morning({ game, product, onOpenMarket }) {
         <div><dt>Cash now</dt><dd>{naira(game.cash)}</dd></div>
         <div><dt>{buyClamped} {buyClamped === 1 ? product.unit : product.units} at {naira(unitCost)}</dt><dd>−{naira(stockSpend)}</dd></div>
         {upgradeSpend > 0 && <div><dt>Improvements</dt><dd>−{naira(upgradeSpend)}</dd></div>}
+        {deal && business.offer.save && <div><dt>Into savings</dt><dd>−{naira(business.offer.save)}</dd></div>}
         {deal && business.offer.amount && <div><dt>Bank loan</dt><dd>{naira(business.offer.amount)}</dd></div>}
         {deal && offerCost > 0 && <div><dt>{business.offer.id === 'THIEVES' ? 'Insurance' : 'Advert'}</dt><dd>−{naira(offerCost)}</dd></div>}
         <div className="total"><dt>Left when the market opens</dt><dd>{naira(cashLeft)}</dd></div>
@@ -371,7 +376,7 @@ export default function Morning({ game, product, onOpenMarket }) {
 
   return (
     <div>
-      {(step === 0 || (step === 1 && !business)) && scene /* Week 3 needs the room for helpers */}
+      {(step === 0 || (step === 1 && !hiring)) && scene /* Week 3 needs the room for helpers */}
       <div className="md-tabs" role="tablist" aria-label="Plan your day">
         {steps.map((s, i) => (
           <button key={s.label} role="tab" aria-selected={step === i} className={step === i ? 'on' : i < step ? 'done' : ''} onClick={() => go(i)}>{s.label}</button>

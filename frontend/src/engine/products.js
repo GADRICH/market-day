@@ -12,6 +12,7 @@ export const WEEKS = {
   1: { title: 'The market', startCash: START_CASH, blurb: 'Prices, stock, profit and other sellers.' },
   2: { title: 'Prices and the government', startCash: START_CASH, blurb: 'Price limits, taxes, subsidies and a black market.' },
   3: { title: 'Growing a business', startCash: START_CASH / 2, blurb: 'Helpers, a bank loan, bulk buying, insurance and adverts.' },
+  4: { title: 'The wider economy', startCash: START_CASH, blurb: 'Growth, inflation, interest rates, jobs and trade.' },
 };
 
 export const PRODUCTS = {

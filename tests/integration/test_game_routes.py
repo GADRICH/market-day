@@ -259,7 +259,7 @@ def test_week_two_opens_after_finishing_week_one(client, db_session, sample_user
     client.post("/game/api/results", json=_game(week=2))
     assert 'data-open-week="3"' in client.get("/play").get_data(as_text=True)
     _login(client, sample_teacher)
-    assert 'data-open-week="3"' in client.get("/play").get_data(as_text=True)
+    assert 'data-open-week="4"' in client.get("/play").get_data(as_text=True)
 
 
 def test_week_two_games_are_ranked_separately(client, db_session, sample_user, sample_teacher):
@@ -299,5 +299,16 @@ def test_week_three_replays_helpers_and_offers(client, db_session, sample_user, 
     assert "Week 3: Growing a business" in client.get("/game/class").get_data(as_text=True)
 
 
-def test_there_is_no_week_four_yet(authenticated_client):
-    assert authenticated_client.post("/game/api/results", json=_game(week=4)).status_code == 400
+def test_week_four_shows_the_wider_economy(client, db_session, sample_user, sample_teacher):
+    _login(client, sample_user)
+    resp = client.post("/game/api/results", json=_game(week=4))
+    assert resp.status_code == 201
+    saved = db_session.get(GameResult, resp.get_json()["id"])
+    assert {"growth", "inflation", "exchange_rate", "interest_rates", "unemployment", "fiscal_policy", "trade"} <= set(saved.concepts)
+    assert 'data-open-week="4"' in client.get("/play").get_data(as_text=True)  # the last week there is
+    _login(client, sample_teacher)
+    assert "Week 4: The wider economy" in client.get("/game/class").get_data(as_text=True)
+
+
+def test_there_is_no_week_five(authenticated_client):
+    assert authenticated_client.post("/game/api/results", json=_game(week=5)).status_code == 400

@@ -136,7 +136,7 @@ export function startDay(state) {
       prevWholesale: state.history.length ? state.history[state.history.length - 1].wholesale : product.wholesale,
       plans,
       news,
-      ...(state.week === 3 && { business: businessToday(state, product, wholesale) }),
+      ...(state.week >= 3 && { business: businessToday(state, product, wholesale) }),
       marketNews,
       upcoming: upcomingNews(state.schedule, state.day, state.days),
       crowd: crowdLabel(conditions.shopperMult),
@@ -186,7 +186,7 @@ export function runDay(state, decision) {
 
   // Week 3: helpers, and the yes-or-no offer of the day.
   const { business } = today;
-  const helpers = business ? Math.max(0, Math.min(MAX_HELPERS, Math.floor(decision.helpers) || 0)) : 0;
+  const helpers = business?.capacities ? Math.max(0, Math.min(MAX_HELPERS, Math.floor(decision.helpers) || 0)) : 0;
   const deal = !!(decision.deal && business?.offer && cashToSpend(state, true) >= 0);
   const offer = deal ? business.offer : null; // only if they said yes
   const budgetToday = cashToSpend(state, deal);
@@ -234,14 +234,15 @@ export function runDay(state, decision) {
     sold: 0,
   }));
   const stalls = [you, ...rivalStalls];
-  const canServe = business ? business.capacities[helpers] : Infinity;
+  const canServe = business?.capacities ? business.capacities[helpers] : Infinity;
   const open = (s) => s.stock > 0 && (s !== you || you.sold < canServe);
 
   // Shoppers
   const c = today.conditions;
   const { rules = NO_RULES, spreadMult = 1 } = c; // missing from a day begun before Week 2 existed
-  const shopperCount = Math.max(1, Math.round(product.shoppers * c.shopperMult * (0.9 + rng() * 0.2)));
-  const stats = { noticedYou: 0, boughtYou: 0, tooExpensive: 0, choseRival: 0, missedSoldOut: 0, leftMarket: 0, emptyHanded: 0, ...(business && { missedQueue: 0 }) };
+  // In Week 4 luck moves the crowd less, so that students can see what the economy does to it.
+  const shopperCount = Math.max(1, Math.round(product.shoppers * c.shopperMult * (state.week === 4 ? 0.97 + rng() * 0.06 : 0.9 + rng() * 0.2)));
+  const stats = { noticedYou: 0, boughtYou: 0, tooExpensive: 0, choseRival: 0, missedSoldOut: 0, leftMarket: 0, emptyHanded: 0, ...(business?.capacities && { missedQueue: 0 }) };
   const timeline = [];
   let soldOutAt = null;
 
@@ -278,7 +279,7 @@ export function runDay(state, decision) {
       stats.noticedYou += 1;
       if (outcome === 'bought' && stallId === 'you') stats.boughtYou += 1;
       else if (you.stock === 0 && bestAny === you && value(you) >= 0) stats.missedSoldOut += 1;
-      else if (business && !open(you) && you.stock > 0 && bestAny === you && value(you) >= 0) stats.missedQueue += 1;
+      else if (business?.capacities && !open(you) && you.stock > 0 && bestAny === you && value(you) >= 0) stats.missedQueue += 1;
       else if (value(you) < 0) stats.tooExpensive += 1;
       else stats.choseRival += 1;
     }
@@ -305,12 +306,15 @@ export function runDay(state, decision) {
   const loan = offer?.id === 'LOAN' ? { amount: offer.amount, owed: offer.owed, dueDay: offer.dueDay } : state.loan || null;
   const repaid = loan && state.day === loan.dueDay ? loan.owed : 0;
   const interest = repaid ? loan.owed - loan.amount : 0;
+  const savings = offer?.id === 'RATE_RISE' ? { amount: offer.save, pays: offer.pays, dueDay: offer.dueDay } : state.savings || null;
+  const savingsBack = savings && state.day === savings.dueDay ? savings.pays : 0;
+  const earned = savingsBack ? savings.pays - savings.amount : 0; // interest from the bank
   const offerCost = offer?.cost || 0;
 
   const dayCosts = product.stallFee + taxPaid + fine + wages + stolen;
-  const profit = revenue + orderRevenue - cogs - spoiledLoss - dayCosts - offerCost - interest;
+  const profit = revenue + orderRevenue - cogs - spoiledLoss - dayCosts - offerCost - interest + earned;
   const cashOpen = budgetToday - upgradeCost - purchases + orderRevenue; // when the market opens
-  const cashEnd = cashOpen + revenue - dayCosts - repaid;
+  const cashEnd = cashOpen + revenue - dayCosts - repaid + savingsBack;
 
   // Rivals' accounts and reactions
   const rivals = state.rivals.map((r) => {
@@ -393,7 +397,7 @@ export function runDay(state, decision) {
     stockOpen: stockStart - ordered,
     cashOpen,
     ...(business && {
-      business: { helpers, canServe, wage: business.wage, wages, bulk: business.bulk, offer: business.offer, deal, offerCost, ordered, orderRevenue, robbed, stolen, interest, repaid, owed: repaid ? 0 : loan?.owed || 0, capacities: business.capacities },
+      business: { helpers, canServe: business.capacities && canServe, wage: business.wage, wages, bulk: business.bulk, offer: business.offer, deal, offerCost, ordered, orderRevenue, robbed, stolen, interest, repaid, savingsBack, earned, owed: repaid ? 0 : loan?.owed || 0, capacities: business.capacities },
     }),
     purchases,
     upgradeCost,
@@ -406,6 +410,8 @@ export function runDay(state, decision) {
     soldOutAt,
     rivals: rivalResults,
     marketAvgPrice,
+    // How prices compare with day 1, for the week about inflation.
+    ...(state.week === 4 && { priceLevel: marketAvgPrice / (state.history[0]?.marketAvgPrice || marketAvgPrice) }),
     marketShare: totalSold ? sold / totalSold : 0,
     marketSold: totalSold,
     marketUnsold: stalls.reduce((a, s) => a + s.stock, 0),
@@ -432,7 +438,7 @@ export function runDay(state, decision) {
     upgrades,
     rivals,
     lastPrices: allPrices,
-    ...(business && { loan: repaid ? null : loan }),
+    ...(business && { loan: repaid ? null : loan, savings: savingsBack ? null : savings }),
     pendingEntrant,
     history,
     badges: badges.all,

@@ -51,6 +51,13 @@ CONCEPT_LABELS = {
     "opportunity_cost": "Opportunity cost",
     "insurance": "Risk and insurance",
     "advertising": "Advertising",
+    "growth": "Economic growth",
+    "inflation": "Inflation",
+    "exchange_rate": "Exchange rate",
+    "interest_rates": "Interest rates",
+    "unemployment": "Unemployment",
+    "fiscal_policy": "Government spending",
+    "trade": "International trade",
 }
 
 
@@ -219,7 +226,7 @@ def _clean_decisions(raw) -> list[dict]:
             "bought": _int(d.get("bought"), 0, 10**6),
             "upgrades": upgrades,
             "guess": _guess(d.get("guess")),
-            # Week 3 choices; other weeks don't send them
+            # choices in Weeks 3 and 4; other weeks don't send them
             "helpers": _int(d.get("helpers", 0), 0, 10),
             "deal": d.get("deal") is True,
         })
