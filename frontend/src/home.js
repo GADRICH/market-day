@@ -120,7 +120,6 @@ function scrolled() {
     tour.to = at;
     if (calm) tour.at = at;
   }
-  document.querySelector('.lp-nav')?.classList.toggle('is-over', root.getBoundingClientRect().bottom > 80 && at < 0.4);
 }
 
 plan();
