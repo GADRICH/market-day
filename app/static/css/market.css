@@ -747,6 +747,14 @@ body.mk { min-height: 100vh; }
 .lp-footer-links a { display: flex; align-items: center; min-height: 44px; line-height: 1.3; color: #ffffff; text-decoration: none; }
 .lp-footer-links a:hover { text-decoration: underline; text-underline-offset: 4px; }
 .lp-footer-legal { margin: 0; padding-top: 18px; border-top: 1px solid #3a7060; font-size: 15px; color: var(--mk-on-dark-muted); }
+.lp-credits { margin-bottom: 18px; font-size: 15px; line-height: 1.5; color: var(--mk-on-dark-muted); }
+.lp-credits summary { display: inline-flex; align-items: center; min-height: 44px; color: #ffffff; cursor: pointer; }
+.lp-credits summary::after { content: '+'; margin-left: 8px; }
+.lp-credits[open] summary::after { content: '\2212'; }
+.lp-credits p, .lp-credits ul { margin: 0 0 10px; }
+.lp-credits ul { padding: 0; list-style: none; }
+.lp-credits li { margin-bottom: 8px; }
+.lp-credits a { color: #ffffff; }
 
 @media (max-width: 639px) { .lp-shot img { max-width: 340px; margin: 0 auto; } }
 /* Small phones: the first button on the page is already "Start playing" */
@@ -774,6 +782,7 @@ body.mk { min-height: 100vh; }
   .lp-board { padding: 44px 52px 48px; border-width: 16px; }
   .lp-footer .lp-footer-inner { display: grid; grid-template-columns: 1fr auto; gap: 36px 64px; align-items: start; padding-top: 56px; }
   .lp-footer-links { grid-template-columns: repeat(2, 190px); margin: 0; }
+  .lp-credits { grid-column: 1 / -1; margin-bottom: -18px; }
   .lp-footer-legal { grid-column: 1 / -1; }
   .lp-row { grid-template-columns: 1fr 1.75fr; gap: 72px; align-items: center; }
   .lp-split { grid-template-columns: 1fr 1.4fr; }

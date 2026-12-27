@@ -1,5 +1,6 @@
 import { createRoot } from 'react-dom/client';
 import App from './App.jsx';
+import { preloadRecordings } from './recordings.js';
 import './styles.css';
 
 // Flask renders <div id="market-day-root" data-...> and this mounts the game into it.
@@ -19,4 +20,5 @@ if (el) {
       }}
     />,
   );
+  preloadRecordings();
 }

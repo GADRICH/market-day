@@ -1,19 +1,23 @@
-// Market sounds, all made in code with the Web Audio API: nothing to download.
+// Market sounds. The ones listed here are made in code with the Web Audio API;
+// recordings.js adds real recordings of a market underneath them.
 //
 //   playCoin()     "ka-ching" when a shopper buys from you
 //   playClink()    a quiet clink when a shopper buys from a rival
 //   playHmm()      a doubtful "hmm" when a shopper finds your price too high
 //   playTap(up)    a soft knock when you change your price or stock, higher for more
-//   startCrowd()   street rumble and horns; setLevel(0..1) follows how busy the day is
+//   startCrowd()   street rumble, horns and the recordings; setLevel(0..1) follows how busy the day is
 //
 // Sound is on by default; the choice to mute is remembered on this device.
 // Browsers only allow sound after the player taps or presses a key, so the
 // audio context is unlocked on the first tap anywhere on the page.
 
+import { startRecordings } from './recordings.js';
+
 const STORE_KEY = 'md-sound-muted';
 
 let ctx = null;
 let master = null;
+let recorded = null; // the recordings' own volume, so a rush of coins doesn't duck the crowd
 let muted = readMuted();
 const last = { coin: -1, clink: -1, hmm: -1, tap: -1 };
 
@@ -38,6 +42,13 @@ function audio() {
   master = ctx.createGain();
   master.gain.value = muted ? 0 : 0.8;
   master.connect(comp);
+  const soft = ctx.createDynamicsCompressor();
+  soft.threshold.value = -14;
+  soft.ratio.value = 4;
+  soft.connect(ctx.destination);
+  recorded = ctx.createGain();
+  recorded.gain.value = muted ? 0 : 1;
+  recorded.connect(soft);
   return ctx;
 }
 
@@ -70,6 +81,7 @@ export function setMuted(value) {
   const a = audio();
   if (a) {
     master.gain.setTargetAtTime(value ? 0 : 0.8, a.currentTime, 0.05);
+    recorded.gain.setTargetAtTime(value ? 0 : 1, a.currentTime, 0.05);
     if (!value) unlock();
   }
 }
@@ -235,7 +247,7 @@ function honk(a, dest, t) {
   for (const o of oscs) o.stop(end);
 }
 
-export function startCrowd() {
+export function startCrowd(day) {
   const a = audio();
   if (!a) return { setLevel() {}, stop() {} };
   const out = a.createGain();
@@ -260,6 +272,7 @@ export function startCrowd() {
   rumble.connect(rlp).connect(rg).connect(dry);
   rumble.start();
 
+  const recordings = startRecordings(a, recorded, day);
   let level = 0;
   let nextHonk = a.currentTime + rand(3, 8);
 
@@ -277,10 +290,12 @@ export function startCrowd() {
   return {
     setLevel(value) {
       level = Math.max(0, Math.min(1, value));
+      recordings.setLevel(level);
       out.gain.setTargetAtTime(level ? 0.9 + level * 0.6 : 0, a.currentTime, level ? 0.8 : 0.6);
     },
     stop() {
       clearInterval(plan);
+      recordings.stop();
       level = 0;
       out.gain.setTargetAtTime(0, a.currentTime, 0.15);
       const end = a.currentTime + 1;
