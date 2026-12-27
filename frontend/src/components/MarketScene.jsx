@@ -112,7 +112,7 @@ const Bubble = memo(function Bubble({ x, y, text, width, size }) {
 
 let lastSpeed = 1; // stays as the player set it from one day to the next
 
-export default function MarketScene({ report, product, weather, onSold, onDone }) {
+export default function MarketScene({ report, product, weather, paused, onSold, onDone }) {
   const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const narrow = !useMedia(TABLET);
   const [speed, setSpeedNow] = useState(reduced ? 4 : lastSpeed);
@@ -182,9 +182,9 @@ export default function MarketScene({ report, product, weather, onSold, onDone }
   return (
     <div>
       <Market3D
-        view="market" product={product} weather={weather} sellers={shown} crowd={crowd3d} speed={speed} onDecide={decide}
+        view="market" product={product} weather={weather} sellers={shown} crowd={crowd3d} speed={paused ? 0 : speed} onDecide={decide}
         label="The open market. Shoppers walk to a stall, then buy or walk away."
-        fallback={<Drawing {...{ layout, narrow, sellers, soldSoFar, fullest, crowd, speed, onDecide: decide, product, weather }} />}
+        fallback={<Drawing {...{ layout, narrow, sellers, soldSoFar, fullest, crowd, speed: paused ? 0 : speed, onDecide: decide, product, weather }} />}
       />
       <div className="md-progress" aria-hidden="true"><div style={{ width: `${(arrived / Math.max(1, report.timeline.length)) * 100}%` }} /></div>
 
