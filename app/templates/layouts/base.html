@@ -11,7 +11,20 @@ this. #}
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="Strefia: the street market game. Run a stall in a Nigerian market and learn economics." />
     <meta name="csrf-token" content="{{ csrf_token() }}" />
-    <title>{% block title %}Strefia{% endblock %}{% if self.title()|trim != "Strefia" %} · Strefia{% endif %}</title>
+    <title>{% block title %}Strefia{% endblock %}{% if "Strefia" not in self.title() %} · Strefia{% endif %}</title>
+    {# The card WhatsApp, Facebook and others show when someone shares a link.
+       They need the picture's full address, and WhatsApp skips large files,
+       so keep share-card.jpg 1200x630 and under 300 KB. #}
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Strefia" />
+    <meta property="og:title" content="Strefia: the street market game" />
+    <meta property="og:description" content="Run your own stall in a Nigerian market. Set a price, see who buys, and learn economics as you play." />
+    <meta property="og:image" content="{{ asset_url('img/share-card.jpg', _external=True) }}" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Shoppers walking between stalls in Strefia's 3D Nigerian street market" />
+    <meta name="twitter:card" content="summary_large_image" />
     {# ── Dark mode: apply stored preference before first paint ────────────
        This must run in <head>, before any CSS loads, so the correct theme
        class is on <html> before the browser paints anything. Running this
