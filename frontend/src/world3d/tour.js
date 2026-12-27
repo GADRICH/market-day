@@ -36,6 +36,7 @@ export class Tour extends Stage {
     this.scene.fog.near *= 1.6; // this camera stands further back than the game's
     this.scene.fog.far *= 1.6;
     this.street.wires.visible = false; // the headline goes there
+    this.akara.group.visible = this.generator.group.visible = false; // the page's pictures don't have them
     this.at = 0; // where the camera is between the stops, 0 to 3
     this.to = 0;
     this.pointer = [0, 0];

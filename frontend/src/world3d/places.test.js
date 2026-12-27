@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cameraFor, isTall, stallPlaces } from './places.js';
+import { cameraFor, cornerPlaces, isTall, stallPlaces } from './places.js';
 
 describe('stallPlaces', () => {
   it.each([
@@ -22,6 +22,20 @@ describe('stallPlaces', () => {
 
   it('puts your stall in front on a phone', () => {
     expect(stallPlaces(4, true)[0].back).toBe(false);
+  });
+});
+
+describe('cornerPlaces', () => {
+  it.each([
+    [4, true],
+    [5, true],
+    [4, false],
+    [5, false],
+  ])('keeps the akara seller and the generator clear of %i stalls (phone: %s)', (count, tall) => {
+    const { akara, generator } = cornerPlaces(count, tall);
+    for (const p of [akara, generator])
+      for (const s of stallPlaces(count, tall)) expect(Math.abs(p.x - s.x) > 1.5 || Math.abs(p.z - s.z) > 1.2).toBe(true);
+    expect(Math.abs(akara.x - generator.x)).toBeGreaterThan(2);
   });
 });
 

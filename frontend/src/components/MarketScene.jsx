@@ -167,10 +167,10 @@ export default function MarketScene({ report, product, weather, paused, onSold, 
   };
   const crowdRef = useRef(null);
   useEffect(() => {
-    const chatter = startCrowd({ weather, product: product.id });
+    const chatter = startCrowd({ weather });
     crowdRef.current = chatter;
     return () => chatter.stop();
-  }, [weather, product.id]);
+  }, [weather]);
   // About 0.3 on a quiet day, 0.55 on a normal one, up to 1 on the busiest.
   const busyness = report.shoppers / product.shoppers;
   useEffect(() => {
