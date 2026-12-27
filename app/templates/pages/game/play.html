@@ -14,6 +14,8 @@
   data-csrf="{{ csrf_token() }}"
   data-save-url="{{ url_for('game.save_result') }}"
   data-leaderboard-url="{{ url_for('game.leaderboard') }}"
+  data-how-to-video="{{ asset_url('video/how-to-play.mp4') }}"
+  data-how-to-poster="{{ asset_url('video/how-to-play.webp') }}"
 >
   <noscript>Strefia needs JavaScript turned on to play.</noscript>
 </div>

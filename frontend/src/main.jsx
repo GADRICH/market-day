@@ -14,6 +14,8 @@ if (el) {
         csrf: el.dataset.csrf,
         saveUrl: el.dataset.saveUrl,
         leaderboardUrl: el.dataset.leaderboardUrl,
+        howToVideo: el.dataset.howToVideo,
+        howToPoster: el.dataset.howToPoster,
       }}
     />,
   );

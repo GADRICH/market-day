@@ -699,6 +699,8 @@ body.mk { min-height: 100vh; }
 .lp-ideas dt { font-weight: 600; }
 .lp-ideas dd { margin: 0; color: var(--mk-ink-2); }
 
+.lp-watch-in { display: grid; gap: 36px; }
+.lp-watch video { display: block; width: min(100%, 360px); height: auto; border-radius: 24px; background: var(--mk-dark); margin: 0 auto; }
 .lp-phones { background: #f6c9a2; color: #3a1d0b; padding-bottom: 0; overflow: hidden; }
 .lp-phones .lp-sub { color: #57310f; }
 .lp-trio { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; align-items: end; max-width: 640px; margin: 0 auto; }
@@ -751,6 +753,7 @@ body.mk { min-height: 100vh; }
   .lp-people { grid-template-columns: repeat(5, 1fr); margin-top: 40px; }
   .lp-people li, .lp-people .lp-who-female, .lp-people .lp-who-male { order: 0; grid-column: auto; }
   .lp-people img { width: 118%; max-width: none; }
+  .lp-watch-in { grid-template-columns: 1fr 1fr; gap: 72px; align-items: center; }
   .lp-phones-in { display: grid; grid-template-columns: 1fr 1.2fr; gap: 72px; align-items: center; }
 }
 @media (min-width: 900px) and (min-aspect-ratio: 19/20) {

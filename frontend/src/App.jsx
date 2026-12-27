@@ -15,6 +15,7 @@ import { sendResult } from './save.js';
 import { loadStage } from './components/Market3D.jsx';
 import { AvatarContext, loadAvatar, saveAvatar } from './avatar.js';
 import AvatarPicker from './components/AvatarPicker.jsx';
+import HowToPlay from './components/HowToPlay.jsx';
 
 // Phases: intro → morning → market → evening → (morning … ) → check → end
 // The game is saved in the browser after every step, so a refresh never loses progress.
@@ -56,6 +57,7 @@ export default function App({ config }) {
   const [report, setReport] = useState(null);
   const [avatar, setAvatar] = useState(() => loadAvatar(config.userId));
   const [picking, setPicking] = useState(false); // changing character in the middle of a game
+  const [howTo, setHowTo] = useState(false); // watching the how-to-play video
   const [saveStatus, setSaveStatus] = useState(null);
   const [leaderboard, setLeaderboard] = useState(null);
   const [introWeek, setIntroWeek] = useState(null); // the week to show first on the start screen
@@ -167,10 +169,14 @@ export default function App({ config }) {
     if (phase === 'end' && saveStatus === 'saved' && config.leaderboardUrl) loadLeaderboard(game.week || 1);
   }, [phase, game?.seed, saveStatus, saveResult, loadLeaderboard, config]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const showHowTo = config.howToVideo ? () => setHowTo(true) : null;
+  const closeHowTo = useCallback(() => setHowTo(false), []);
+  const howToPlay = howTo && <HowToPlay video={config.howToVideo} poster={config.howToPoster} onClose={closeHowTo} />;
+
   if (phase === 'intro' || !game) {
     return (
       <AvatarContext.Provider value={avatar}>
-        <div className="md-root"><Intro openWeek={openWeek} firstWeek={introWeek} oldGame={oldGame} userName={config.userName} avatar={avatar} onAvatar={chooseAvatar} onStart={start} /></div>
+        <div className="md-root"><Intro openWeek={openWeek} firstWeek={introWeek} oldGame={oldGame} userName={config.userName} avatar={avatar} onAvatar={chooseAvatar} onStart={start} onHowTo={showHowTo} />{howToPlay}</div>
       </AvatarContext.Provider>
     );
   }
@@ -197,10 +203,12 @@ export default function App({ config }) {
           <button className="md-link" onClick={() => { if (window.confirm('Give up this game and start a new one?')) playAgain(); }}>
             Start a new game
           </button>
+          {showHowTo && phase !== 'market' && <button className="md-link" onClick={showHowTo}>How to play</button>}
           <button className="md-link" onClick={() => setPicking(!picking)} aria-expanded={picking}>Change character</button>
           {picking && <AvatarPicker value={avatar} onChange={chooseAvatar} />}
         </div>
       )}
+      {howToPlay}
     </div>
     </AvatarContext.Provider>
   );

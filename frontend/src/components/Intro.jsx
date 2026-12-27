@@ -6,7 +6,7 @@ import MorningScene from '../art/MorningScene.jsx';
 import { ProductArt } from '../art/market.jsx';
 import { STARTING_RIVALS } from '../engine/rivals.js';
 
-export default function Intro({ openWeek, firstWeek, oldGame, userName, avatar, onAvatar, onStart }) {
+export default function Intro({ openWeek, firstWeek, oldGame, userName, avatar, onAvatar, onStart, onHowTo }) {
   const [choice, setChoice] = useState('puffpuff');
   const [week, setWeek] = useState(firstWeek || openWeek);
   const product = PRODUCTS[choice];
@@ -23,6 +23,7 @@ export default function Intro({ openWeek, firstWeek, oldGame, userName, avatar, 
           You have {naira(WEEKS[week].startCash)} and {GAME_DAYS} market days. Each morning you set a price and buy stock.
           Then shoppers choose between you and the other sellers. Each evening you find out why.
         </p>
+        {onHowTo && <button className="md-btn md-howto" onClick={onHowTo}><span aria-hidden="true">▶</span> Watch how to play</button>}
         {oldGame && <p className="md-lede"><strong>The game is now {GAME_DAYS} days long, so your earlier 12-day game can't be continued. Start a new one here.</strong></p>}
         <h2 className="md-h2 md-section">Choose your week</h2>
         <div className="md-weeks">

@@ -3,6 +3,7 @@
 //   playCoin()     "ka-ching" when a shopper buys from you
 //   playClink()    a quiet clink when a shopper buys from a rival
 //   playHmm()      a doubtful "hmm" when a shopper finds your price too high
+//   playTap(up)    a soft knock when you change your price or stock, higher for more
 //   startCrowd()   street rumble and horns; setLevel(0..1) follows how busy the day is
 //
 // Sound is on by default; the choice to mute is remembered on this device.
@@ -14,7 +15,7 @@ const STORE_KEY = 'md-sound-muted';
 let ctx = null;
 let master = null;
 let muted = readMuted();
-const last = { coin: -1, clink: -1, hmm: -1 };
+const last = { coin: -1, clink: -1, hmm: -1, tap: -1 };
 
 function readMuted() {
   try {
@@ -137,6 +138,24 @@ export function playClink() {
   const a = ready('clink', 0.14);
   if (!a) return;
   tone(a, { freq: 1760 * wobble(0.08), type: 'triangle', start: a.currentTime, decay: 0.1, gain: 0.08 });
+}
+
+export function playTap(up) {
+  const a = audio();
+  // After a refresh this can be the first tap on the page, before sound has woken up.
+  if (a && !muted && a.state === 'suspended') {
+    a.resume().then(() => tap(up));
+  } else tap(up);
+}
+
+function tap(up) {
+  const a = ready('tap', 0.04);
+  if (!a) return;
+  const t = a.currentTime;
+  const freq = up ? 660 : 440;
+  const osc = tone(a, { freq, start: t, decay: 0.09, gain: 0.35 });
+  osc.frequency.exponentialRampToValueAtTime(freq * (up ? 1.25 : 0.8), t + 0.06);
+  tone(a, { freq: freq * 3, type: 'triangle', start: t, attack: 0.001, decay: 0.025, gain: 0.12 });
 }
 
 export function playHmm() {

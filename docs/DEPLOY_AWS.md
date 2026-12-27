@@ -27,7 +27,7 @@ EC2 → **Instances** → select `deploydiary-api` → **Connect** → **Session
 
 ```bash
 sudo dnf install -y git
-sudo git clone https://github.com/GADRICH/market-day.git /opt/strefia
+sudo git clone https://github.com/GADRICH/strefia.git /opt/strefia
 sudo bash /opt/strefia/deploy/aws/setup.sh
 ```
 

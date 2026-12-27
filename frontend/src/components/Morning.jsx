@@ -9,6 +9,7 @@ import { useMedia, WIDE, scrollToTop } from '../layout.js';
 import MorningScene from '../art/MorningScene.jsx';
 import { Face } from '../art/people.jsx';
 import { Icon } from '../art/icons.jsx';
+import { playTap } from '../sound.js';
 import { questionFor } from '../engine/predict.js';
 import { ConceptChip, ConceptModal } from './Concept.jsx';
 import Predict from './Predict.jsx';
@@ -93,7 +94,10 @@ export default function Morning({ game, product, onOpenMarket }) {
   const tip = useMemo(() => morningTip(game, product), [game, product]);
 
   const setPriceSafe = (v) => setPrice(Math.max(product.priceStep, Math.min(product.maxPrice, roundPrice(Number(v) || 0, product))));
+  // The buttons and the slider make a sound. Typing a number doesn't.
+  const choosePrice = (v) => { playTap(v >= price); setPriceSafe(v); };
   const setBuySafe = (v) => setBuy(Math.max(0, Math.min(maxBuy, Math.floor(Number(v) || 0))));
+  const chooseBuy = (v) => { playTap(v >= buyClamped); setBuySafe(v); };
   const toggleUpgrade = (id) => setChosen((c) => (c.includes(id) ? c.filter((x) => x !== id) : [...c, id]));
 
   const wholesaleChange = unitCost < today.wholesale ? 0 : today.wholesale - today.prevWholesale;
@@ -130,6 +134,7 @@ export default function Morning({ game, product, onOpenMarket }) {
     </>
   );
   const setHelpersSafe = (n) => setHelpers(Math.max(0, Math.min(MAX_HELPERS, n)));
+  const chooseHelpers = (n) => { playTap(n >= helpers); setHelpersSafe(n); };
 
   // ── Sections (shown all at once on laptops, one step at a time on phones) ──
   const law = rules.cap ? <>By law, nobody may charge more than <strong>{naira(rules.cap)}</strong> today.</>
@@ -202,12 +207,12 @@ export default function Morning({ game, product, onOpenMarket }) {
     <section className="md-field">
       <h2 className="md-h2">What will you charge?</h2>
       <div className="md-stepper">
-        <button className="md-round" onClick={() => setPriceSafe(price - product.priceStep)} aria-label="Lower price">−</button>
+        <button className="md-round" onClick={() => choosePrice(price - product.priceStep)} aria-label="Lower price">−</button>
         <label><span className="md-naira" aria-hidden="true">₦</span><input type="number" inputMode="numeric" value={price} min={product.priceStep} step={product.priceStep} onChange={(e) => setPrice(Number(e.target.value))} onBlur={(e) => setPriceSafe(e.target.value)} aria-label="Selling price in naira" style={{ width: `${Math.max(3, String(price).length) + 0.6}ch` }} /></label>
-        <button className="md-round" onClick={() => setPriceSafe(price + product.priceStep)} aria-label="Raise price">+</button>
+        <button className="md-round" onClick={() => choosePrice(price + product.priceStep)} aria-label="Raise price">+</button>
       </div>
       <p className="md-unit">for one {product.unit}</p>
-      <input className="md-range" type="range" min={sliderMin} max={sliderMax} step={product.priceStep} value={Math.min(price, sliderMax)} onChange={(e) => setPriceSafe(e.target.value)} aria-label="Price slider" />
+      <input className="md-range" type="range" min={sliderMin} max={sliderMax} step={product.priceStep} value={Math.min(price, sliderMax)} onChange={(e) => choosePrice(Number(e.target.value))} aria-label="Price slider" />
       <p className="md-hint">
         {margin > 0
           ? <>You keep <strong>{naira(margin)}</strong> on each sale. {cheapest !== null && price > cheapest && <>The cheapest seller charges {naira(cheapest)}.</>}</>
@@ -215,7 +220,7 @@ export default function Morning({ game, product, onOpenMarket }) {
       </p>
       {!rules.tax && law && <p className="md-hint">{law}</p>}
       {lawAlert}
-      {avgRival && <button className="md-pill" onClick={() => setPriceSafe(avgRival)}>Match the average, {naira(avgRival)}</button>}
+      {avgRival && <button className="md-pill" onClick={() => choosePrice(avgRival)}>Match the average, {naira(avgRival)}</button>}
     </section>
   );
 
@@ -225,9 +230,9 @@ export default function Morning({ game, product, onOpenMarket }) {
     <section className="md-field">
       <h2 className="md-h2">How many {product.units}?</h2>
       <div className="md-stepper">
-        <button className="md-round" onClick={() => setBuySafe(buyClamped - stockStep)} aria-label="Buy fewer">−</button>
+        <button className="md-round" onClick={() => chooseBuy(buyClamped - stockStep)} aria-label="Buy fewer">−</button>
         <label><input type="number" inputMode="numeric" value={buyClamped} min={0} max={maxBuy} onChange={(e) => setBuySafe(e.target.value)} aria-label={`Number of ${product.units} to buy`} style={{ width: `${Math.max(3, String(buyClamped).length) + 0.6}ch` }} /></label>
-        <button className="md-round" onClick={() => setBuySafe(buyClamped + stockStep)} aria-label="Buy more">+</button>
+        <button className="md-round" onClick={() => chooseBuy(buyClamped + stockStep)} aria-label="Buy more">+</button>
       </div>
       <p className="md-unit">to buy this morning{game.stock > 0 && `, plus ${game.stock} left from yesterday`}</p>
       <p className="md-hint">
@@ -236,8 +241,8 @@ export default function Morning({ game, product, onOpenMarket }) {
         {product.perishable && <> Anything unsold {game.upgrades.includes('cooler') || chosen.includes('cooler') ? 'mostly keeps in your cool box' : 'spoils tonight'}.</>}
       </p>
       <div className="md-row">
-        {lastSold !== null && <button className="md-pill" onClick={() => setBuySafe(lastSold - game.stock)}>Same as yesterday's sales</button>}
-        <button className="md-pill" onClick={() => setBuySafe(maxBuy)}>All I can afford, {maxBuy}</button>
+        {lastSold !== null && <button className="md-pill" onClick={() => chooseBuy(lastSold - game.stock)}>Same as yesterday's sales</button>}
+        <button className="md-pill" onClick={() => chooseBuy(maxBuy)}>All I can afford, {maxBuy}</button>
       </div>
     </section>
   );
@@ -247,7 +252,7 @@ export default function Morning({ game, product, onOpenMarket }) {
     <section className="md-quick" aria-label="Your price and stock">
       <div>
         <h2>Price</h2>
-        {quickStepper({ value: price, minus: ['Lower price', () => setPriceSafe(price - product.priceStep)], plus: ['Raise price', () => setPriceSafe(price + product.priceStep)], naira: true, label: 'Selling price in naira', onChange: (e) => setPrice(Number(e.target.value)), onBlur: (e) => setPriceSafe(e.target.value) })}
+        {quickStepper({ value: price, minus: ['Lower price', () => choosePrice(price - product.priceStep)], plus: ['Raise price', () => choosePrice(price + product.priceStep)], naira: true, label: 'Selling price in naira', onChange: (e) => setPrice(Number(e.target.value)), onBlur: (e) => setPriceSafe(e.target.value) })}
         <p>
           {illegal
             ? <strong className="md-bad">{rules.cap ? `Over the legal limit of ${naira(rules.cap)}` : `Under the legal limit of ${naira(rules.floor)}`}. If caught, you pay {naira(fineFor(product))}.</strong>
@@ -258,7 +263,7 @@ export default function Morning({ game, product, onOpenMarket }) {
       </div>
       <div>
         <h2>{product.units[0].toUpperCase() + product.units.slice(1)}</h2>
-        {quickStepper({ value: buyClamped, minus: ['Buy fewer', () => setBuySafe(buyClamped - stockStep)], plus: ['Buy more', () => setBuySafe(buyClamped + stockStep)], label: `Number of ${product.units} to buy`, onChange: (e) => setBuySafe(e.target.value) })}
+        {quickStepper({ value: buyClamped, minus: ['Buy fewer', () => chooseBuy(buyClamped - stockStep)], plus: ['Buy more', () => chooseBuy(buyClamped + stockStep)], label: `Number of ${product.units} to buy`, onChange: (e) => setBuySafe(e.target.value) })}
         <p>
           {game.stock > 0 && <>{toSell} to sell with yesterday's {game.stock}. </>}
           Costs {naira(stockSpend)}. Cash left <strong className={cashLeft < nightFees ? 'md-bad' : ''}>{naira(cashLeft)}</strong>.
@@ -267,7 +272,7 @@ export default function Morning({ game, product, onOpenMarket }) {
       {hiring && (
         <div>
           <h2>Helpers</h2>
-          {quickStepper({ value: helpers, minus: ['Fewer helpers', () => setHelpersSafe(helpers - 1)], plus: ['More helpers', () => setHelpersSafe(helpers + 1)], label: 'Number of helpers today', onChange: (e) => setHelpersSafe(Math.floor(Number(e.target.value) || 0)) })}
+          {quickStepper({ value: helpers, minus: ['Fewer helpers', () => chooseHelpers(helpers - 1)], plus: ['More helpers', () => chooseHelpers(helpers + 1)], label: 'Number of helpers today', onChange: (e) => setHelpersSafe(Math.floor(Number(e.target.value) || 0)) })}
           <p>{helperNote}</p>
         </div>
       )}
@@ -280,7 +285,7 @@ export default function Morning({ game, product, onOpenMarket }) {
       <h2 className="md-h2">Helpers today</h2>
       <div className="md-offer" role="group" aria-label="Helpers today">
         {business.capacities.map((n, i) => (
-          <button key={n} aria-pressed={helpers === i} onClick={() => setHelpersSafe(i)}>{i === 0 ? 'Nobody' : helpersText(i)}: serve {n}</button>
+          <button key={n} aria-pressed={helpers === i} onClick={() => chooseHelpers(i)}>{i === 0 ? 'Nobody' : helpersText(i)}: serve {n}</button>
         ))}
       </div>
       <p className="md-hint">{helperNote}</p>
@@ -394,9 +399,9 @@ export default function Morning({ game, product, onOpenMarket }) {
               {lastSold !== null && <> Yesterday you sold {lastSold}.</>}
             </p>
             <div className="md-row md-quick-pills">
-              {avgRival && <button className="md-pill" onClick={() => setPriceSafe(avgRival)}>Match the average, {naira(avgRival)}</button>}
-              {lastSold !== null && <button className="md-pill" onClick={() => setBuySafe(lastSold - game.stock)}>Buy yesterday's sales</button>}
-              <button className="md-pill" onClick={() => setBuySafe(maxBuy)}>Buy all I can, {maxBuy}</button>
+              {avgRival && <button className="md-pill" onClick={() => choosePrice(avgRival)}>Match the average, {naira(avgRival)}</button>}
+              {lastSold !== null && <button className="md-pill" onClick={() => chooseBuy(lastSold - game.stock)}>Buy yesterday's sales</button>}
+              <button className="md-pill" onClick={() => chooseBuy(maxBuy)}>Buy all I can, {maxBuy}</button>
             </div>
             <ul className="md-strip" aria-label="Other sellers' prices">
               {rivals.map((r) => <li key={r.id}><Face who={r.id} size={36} /><span>{r.name.replace(' Deluxe', '')}<strong>{naira(today.plans[r.id].price)}</strong></span></li>)}
