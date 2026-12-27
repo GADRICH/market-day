@@ -78,7 +78,7 @@ def _labels():
 def _best(games: list[GameResult], old: bool = False, week: int = 1) -> GameResult | None:
     """The richest finish in one week of today's game, or among the older, longer games."""
     ranked = [g for g in games if (g.game_days != GAME_DAYS) == old and g.week == week]
-    return max(ranked, key=lambda g: g.final_cash, default=None)
+    return max(ranked, key=lambda g: g.total, default=None)
 
 
 # ── Pages ─────────────────────────────────────────────────────────────────────
@@ -177,7 +177,7 @@ def class_view():
             "latest": games[0] if games else None,
             "concepts": concepts,
         })
-    rows.sort(key=lambda r: (r["best"] is None, -(r["best"].final_cash if r["best"] else 0)))
+    rows.sort(key=lambda r: (r["best"] is None, -(r["best"].total if r["best"] else 0)))
 
     # How many students have met each idea, most-met first; never-met ideas last.
     concept_counts = sorted(
@@ -191,10 +191,10 @@ def class_view():
         class_code=class_code,
         everyone=everyone,
         later_weeks={
-            w: sorted((r for r in rows if w in r["later"]), key=lambda r: -r["later"][w].final_cash)
+            w: sorted((r for r in rows if w in r["later"]), key=lambda r: -r["later"][w].total)
             for w in WEEKS if any(w in r["later"] for r in rows)
         },
-        old_rows=sorted((r for r in rows if r["old_best"]), key=lambda r: -r["old_best"].final_cash),
+        old_rows=sorted((r for r in rows if r["old_best"]), key=lambda r: -r["old_best"].total),
         played_count=len(played),
         game_count=sum(len(r["games"]) for r in rows),
         concept_counts=concept_counts,
@@ -348,7 +348,7 @@ def save_result():
         user_id=current_user.id,
         product=product,
         seed=seed,
-        profit=played["final_cash"] - played["start_cash"],
+        profit=played["final_cash"] + played["stock_value"] - played["start_cash"],
         **played,
     )
     db.session.add(result)
@@ -386,12 +386,12 @@ def _on_my_board(user: User) -> list:
 
 
 def _top_ten(*which_games) -> list[dict]:
-    """Top 10 students by their best final cash (one entry per student)."""
+    """Top 10 students by their best finish (one entry per student)."""
     rows = db.session.execute(
         select(GameResult, User)
         .join(User, User.id == GameResult.user_id)
         .where(*which_games)
-        .order_by(GameResult.final_cash.desc(), GameResult.created_at.asc())
+        .order_by(GameResult.total.desc(), GameResult.created_at.asc())
         .limit(500)
     ).all()
 
@@ -403,7 +403,8 @@ def _top_ten(*which_games) -> list[dict]:
         entries.append({
             "name": user.display_name or user.username,
             "product": result.product,
-            "final_cash": result.final_cash,
+            "total": result.total,
+            "final_cash": result.final_cash,  # read by pages opened before unsold chargers counted
             "grade": result.grade,
             "is_you": user.id == current_user.id,
         })

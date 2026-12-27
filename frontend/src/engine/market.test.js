@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { newGame, startDay, runDay, finalGrade, maxAffordable } from './market.js';
+import { newGame, startDay, runDay, finalGrade, finalTotal, stockValue, maxAffordable } from './market.js';
 import { PRODUCTS, GAME_DAYS, upgradeCost } from './products.js';
 import { buildSchedule } from './events.js';
 import { morningTip } from './insights.js';
@@ -73,6 +73,24 @@ describe('market engine', () => {
     const { state, report } = play(newGame('chargers', 5), { price: 2500, buy: 15 });
     expect(report.spoiled).toBe(0);
     expect(state.stock).toBe(report.unsold);
+  });
+
+  it('counts chargers left at the end at the price paid, but nothing that spoils', () => {
+    const end = (over) => ({ ...newGame('chargers', 1), cash: 20000, stock: 10, stockAvgCost: 1100.4, over: true, ...over });
+    expect(stockValue(end())).toBe(11004);
+    expect(finalTotal(end())).toBe(31004);
+    expect(finalGrade(end()).grade).toBe('B'); // on cash alone it would be a D
+    expect(stockValue(end({ productId: 'puffpuff' }))).toBe(0);
+    expect(finalGrade(end({ cash: -100, bust: true }))).toMatchObject({ grade: 'F', ratio: -100 / 20000 });
+  });
+
+  it('buying chargers on the last day and not selling them costs only the stall fee', () => {
+    let s = newGame('chargers', 5);
+    while (s.day < GAME_DAYS) s = play(s, { price: 8000, buy: 0 }).state;
+    const before = finalTotal(s);
+    s = play(s, { price: 8000, buy: 2 }).state;
+    expect(s.stock).toBe(2);
+    expect(finalTotal(s)).toBe(before - PRODUCTS.chargers.stallFee);
   });
 
   it('cool storage saves two thirds of leftover stock', () => {

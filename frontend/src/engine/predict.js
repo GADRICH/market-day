@@ -235,7 +235,7 @@ function truth(q, state, decision, report) {
   if (q.kind === 'profit') {
     return {
       answers: [report.profit > 0 ? 'yes' : 'no'],
-      why: `Your sales brought in ${naira(report.revenue)}. Stock and waste cost ${naira(report.cogs + report.spoiledLoss)} and the stall cost ${naira(report.stallFee)}, ${report.business?.wages ? `helpers cost ${naira(report.business.wages)}, ` : ''}${report.taxPaid ? `tax was ${naira(report.taxPaid)}, ` : ''}so you ${report.profit > 0 ? 'made' : 'lost'} ${naira(Math.abs(report.profit))}.`,
+      why: `Your sales brought in ${naira(report.revenue)}. Stock${report.spoiledLoss ? ' and waste' : ''} cost ${naira(report.cogs + report.spoiledLoss)} and the stall cost ${naira(report.stallFee)}, ${report.business?.wages ? `helpers cost ${naira(report.business.wages)}, ` : ''}${report.taxPaid ? `tax was ${naira(report.taxPaid)}, ` : ''}so you ${report.profit > 0 ? 'made' : 'lost'} ${naira(Math.abs(report.profit))}.`,
     };
   }
   if (q.kind === 'sellout') {
@@ -399,10 +399,17 @@ function reason(kind, answer, now, other, product) {
   }
   if (kind === 'stock_up') {
     if (answer === 'more') return 'There were still buyers waiting when you ran out.';
-    if (answer === 'less') return 'There were not enough buyers for the extra stock, so it would have gone to waste.';
-    return product.perishable ? 'The extra sales and the extra waste almost cancelled out.' : 'Extra stock would mostly have waited for tomorrow.';
+    if (answer === 'less') return product.perishable ? 'There were not enough buyers for the extra stock, so it would have gone to waste.' : keptStockReason(other, now);
+    return product.perishable ? 'The extra sales and the extra waste almost cancelled out.' : 'Unsold chargers keep their value, so buying more would have changed little.';
   }
-  if (answer === 'more') return 'Fewer shoppers came, so some of what you bought went to waste.';
+  if (answer === 'more') return product.perishable ? 'Fewer shoppers came, so some of what you bought went to waste.' : keptStockReason(now, other);
   if (answer === 'less') return 'You would have run out while shoppers still wanted to buy.';
-  return product.perishable ? 'The lost sales and the saved waste almost cancelled out.' : 'What you did not sell keeps for tomorrow, so it cost you little.';
+  return product.perishable ? 'The lost sales and the saved waste almost cancelled out.' : 'Unsold chargers keep their value, so they cost you little.';
+}
+
+// Why buying more earned less when nothing spoils.
+function keptStockReason(more, fewer) {
+  return more.sold > fewer.sold && more.price < more.wholesale
+    ? 'You were selling below cost, so every extra sale lost money.'
+    : "Today's stock cost more than the chargers you already had, so buying more meant earning less on each sale.";
 }

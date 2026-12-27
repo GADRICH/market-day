@@ -7,6 +7,8 @@ teachers can review how each student played, day by day.
 """
 
 from __future__ import annotations
+from sqlalchemy.ext.hybrid import hybrid_property
+
 from app.extensions import db
 from app.models.base import TimestampMixin
 
@@ -40,7 +42,9 @@ class GameResult(TimestampMixin, db.Model):
 
     start_cash = db.Column(db.Integer, nullable=False)
     final_cash = db.Column(db.Integer, nullable=False)
-    profit = db.Column(db.Integer, nullable=False)
+    # What the unsold chargers cost. They never spoil, so they count towards the score.
+    stock_value = db.Column(db.Integer, nullable=False, default=0, server_default="0")
+    profit = db.Column(db.Integer, nullable=False)  # total - start_cash
     game_days = db.Column(db.Integer, nullable=False)  # length of the game: 12 until December 2026, then 7
     days_played = db.Column(db.Integer, nullable=False)
     went_bust = db.Column(db.Boolean, nullable=False, default=False)
@@ -55,6 +59,11 @@ class GameResult(TimestampMixin, db.Model):
     quiz = db.Column(db.JSON(none_as_null=True), nullable=True)
 
     user = db.relationship("User", back_populates="game_results")
+
+    @hybrid_property
+    def total(self):
+        """What the student finished with: cash and unsold chargers. Games are ranked by this."""
+        return self.final_cash + self.stock_value
 
     @property
     def concepts(self) -> list[str]:
@@ -80,4 +89,4 @@ class GameResult(TimestampMixin, db.Model):
         return sum(1 for g in self.guesses if g["right"])
 
     def __repr__(self) -> str:
-        return f"<GameResult user={self.user_id} product={self.product} final_cash={self.final_cash}>"
+        return f"<GameResult user={self.user_id} product={self.product} total={self.total}>"

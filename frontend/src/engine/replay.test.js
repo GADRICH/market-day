@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { newGame, startDay, runDay, finalGrade } from './market.js';
+import { newGame, startDay, runDay, finalGrade, stockValue } from './market.js';
 import { decisionsOf, replayGame } from './replay.js';
 
 function playGame(product, seed, buy = 30) {
@@ -18,6 +18,7 @@ describe('replaying a finished game', () => {
         const game = JSON.parse(JSON.stringify(playGame(product, seed, product === 'chargers' ? 5 : 40)));
         const result = replayGame(decisionsOf(game));
         expect(result.final_cash).toBe(game.cash);
+        expect(result.stock_value).toBe(stockValue(game));
         expect(result.grade).toBe(finalGrade(game).grade);
         expect(result.badges).toEqual(game.badges);
         expect(result.days.map((d) => d.cash)).toEqual(game.history.map((d) => d.cashEnd));

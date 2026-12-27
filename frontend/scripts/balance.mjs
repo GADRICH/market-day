@@ -2,7 +2,7 @@
 // sensible play should win, extreme pricing or careless stock should lose.
 //   npm run balance
 
-import { newGame, startDay, runDay, finalGrade } from '../src/engine/market.js';
+import { newGame, startDay, runDay, finalGrade, finalTotal } from '../src/engine/market.js';
 import { PRODUCTS } from '../src/engine/products.js';
 
 const N = Number(process.argv[2] || 200);
@@ -61,7 +61,7 @@ for (const productId of Object.keys(PRODUCTS)) {
         s = startDay(s);
         s = runDay(s, strat(s, p)).state;
       }
-      total += s.cash;
+      total += finalTotal(s);
       if (s.bust) busts++;
       entries += s.rivals.length - 3;
       exits += s.rivals.filter((r) => !r.active).length;

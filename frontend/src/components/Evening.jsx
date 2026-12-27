@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { naira, signedNaira, plural } from '../format.js';
 import { PriceSalesChart, CashChart, ShopperBar } from './Charts.jsx';
 import { ConceptChip, ConceptModal } from './Concept.jsx';
+import { stockValue } from '../engine/market.js';
 import { BADGES } from '../engine/badges.js';
 import { Icon } from '../art/icons.jsx';
 import { Face } from '../art/people.jsx';
@@ -10,6 +11,7 @@ export default function Evening({ report: r, game, product, onNext }) {
   const [concept, setConcept] = useState(null);
   const [toast, setToast] = useState(r.newBadges.length > 0);
   const isLast = game.over;
+  const kept = stockValue(game);
   useEffect(() => {
     if (!toast) return undefined;
     const t = setTimeout(() => setToast(false), 4500);
@@ -97,7 +99,9 @@ export default function Evening({ report: r, game, product, onNext }) {
           </div>
           {(r.carried > 0 || r.upgradeCost > 0 || borrowed > 0 || b?.repaid > 0 || saved > 0 || b?.savingsBack > 0) && (
             <p className="md-hint">
-              {r.carried > 0 && <>You still have {plural(r.carried, product.unit, product.units)} for tomorrow, so that stock isn't a cost yet. </>}
+              {r.carried > 0 && (isLast && kept > 0
+                ? <>You still have {plural(r.carried, product.unit, product.units)}. They cost you {naira(kept)}, and that counts in your final total. </>
+                : <>You still have {plural(r.carried, product.unit, product.units)} for tomorrow, so that stock isn't a cost yet. </>)}
               {r.upgradeCost > 0 && <>You also invested {naira(r.upgradeCost)} in upgrades. That's not counted as today's cost because it keeps helping for the rest of the game. </>}
               {borrowed > 0 && <>The {naira(borrowed)} you borrowed is not profit, because you must pay it back. </>}
               {saved > 0 && <>The {naira(saved)} in the bank is still yours, so it is not a cost. </>}

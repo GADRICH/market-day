@@ -178,6 +178,43 @@ def test_leaderboard_shows_best_game_per_student(client, db_session, sample_user
     assert data["your_games"] == 1
 
 
+def _unsold_chargers(seed=1):
+    """Two chargers bought on the last day, at a price nobody pays."""
+    days = [{"price": 8000, "bought": 0, "upgrades": []} for _ in range(GAME_DAYS)]
+    days[-1]["bought"] = 2
+    return _game(product="chargers", seed=seed, days=days)
+
+
+def test_unsold_chargers_count_towards_the_score(client, db_session, sample_user, sample_teacher):
+    _join(sample_user, sample_teacher)
+    _login(client, sample_user)
+    client.post("/game/api/results", json=_unsold_chargers())
+    saved = db_session.query(GameResult).one()
+    assert saved.stock_value == 2 * saved.days[-1]["wholesale"]
+    assert saved.total == saved.final_cash + saved.stock_value == 20000 - 7 * 2500
+    assert saved.profit == -7 * 2500
+
+    entries = client.get("/game/api/leaderboard").get_json()["entries"]
+    assert [e["total"] for e in entries] == [2500]
+    receipt = client.get("/game/history").get_data(as_text=True)
+    assert "Unsold chargers" in receipt and "₦2,500" in receipt
+    _login(client, sample_teacher)
+    assert "₦2,500" in client.get("/game/class").get_data(as_text=True)
+
+
+def test_leaderboard_ranks_by_cash_and_unsold_chargers(client, db_session, sample_user):
+    other = _make_user(db_session, "ngozi")
+    for user, cash, stock in ((sample_user, 30_000, 0), (other, 28_000, 5_000)):
+        db_session.add(GameResult(
+            user_id=user.id, product="chargers", seed=7, start_cash=20000, final_cash=cash, stock_value=stock,
+            profit=cash + stock - 20000, game_days=GAME_DAYS, days_played=GAME_DAYS, grade="B", badges=[], days=[],
+        ))
+    db_session.commit()
+    _login(client, sample_user)
+    entries = client.get("/game/api/leaderboard").get_json()["entries"]
+    assert [(e["name"], e["total"]) for e in entries] == [("Ngozi", 33_000), ("Test Player", 30_000)]
+
+
 def _old_game(db_session, user, final_cash):
     """A game saved before December 2026, when games lasted 12 days."""
     db_session.add(GameResult(
@@ -208,13 +245,13 @@ def test_games_of_the_old_length_are_ranked_separately(client, db_session, sampl
     assert "Haven't started" not in html  # an old game still counts as having played
 
 
-def test_history_ranks_best_cash_by_todays_games(client, db_session, sample_user):
+def test_history_ranks_best_finish_by_todays_games(client, db_session, sample_user):
     _old_game(db_session, sample_user, 88_880)
     _login(client, sample_user)
-    assert "Best cash (12-day game)" in client.get("/game/history").get_data(as_text=True)
+    assert "Best finish (12-day game)" in client.get("/game/history").get_data(as_text=True)
     client.post("/game/api/results", json=_game())
     html = client.get("/game/history").get_data(as_text=True)
-    assert "Best cash</dt>" in html
+    assert "Best finish</dt>" in html
     assert "12 of 12" in html
 
 
@@ -287,7 +324,7 @@ def test_week_two_games_are_ranked_separately(client, db_session, sample_user, s
     assert [e["final_cash"] for e in first_board] == [25330]
     assert [e["final_cash"] for e in second_board] == [second.final_cash]
 
-    assert "Best cash, Week 2" in client.get("/game/history").get_data(as_text=True)
+    assert "Best finish, Week 2" in client.get("/game/history").get_data(as_text=True)
     _login(client, sample_teacher)
     assert "Week 2: Prices and the government" in client.get("/game/class").get_data(as_text=True)
 
@@ -306,7 +343,7 @@ def test_week_three_replays_helpers_and_offers(client, db_session, sample_user, 
     for lie in ({"deal": True}, {"helpers": 9}):
         assert client.post("/game/api/results", json=_game(seed=2, week=3, days=[{**days[0], **lie}, *days[1:]])).status_code == 400
 
-    assert "Best cash, Week" not in client.get("/game/history").get_data(as_text=True)  # only one week played
+    assert "Best finish, Week" not in client.get("/game/history").get_data(as_text=True)  # only one week played
     _login(client, sample_teacher)
     assert "Week 3: Growing a business" in client.get("/game/class").get_data(as_text=True)
 
