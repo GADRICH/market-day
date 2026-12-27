@@ -726,7 +726,7 @@ body.mk { min-height: 100vh; }
 .lp-end .lp-h2 { max-width: 14ch; margin: 0 auto 24px; font-size: clamp(38px, 6vw, 84px); }
 
 .lp-footer { background: var(--mk-dark); color: #ffffff; font-size: 16px; }
-.lp-footer-inner { padding-top: 40px; padding-bottom: 24px; }
+.lp-footer .lp-footer-inner { padding-top: 40px; padding-bottom: 24px; }
 .lp-footer .mk-wordmark { display: inline-flex; }
 .lp-footer-links { display: grid; grid-template-columns: max-content 1fr; gap: 0 clamp(12px, calc(50vw - 148px), 48px); margin: 28px 0 24px; }
 .lp-footer h2 { margin: 0 0 6px; font-size: 15px; font-weight: 600; line-height: 1.4; color: var(--mk-on-dark-muted); }
@@ -760,7 +760,7 @@ body.mk { min-height: 100vh; }
   .lp-board { padding: 44px 52px 48px; border-width: 16px; }
   .lp-cloth { height: 154px; }
   .lp-cloth img { width: 270px; top: -92px; }
-  .lp-footer-inner { display: grid; grid-template-columns: 1fr auto; gap: 36px 64px; align-items: start; padding-top: 56px; }
+  .lp-footer .lp-footer-inner { display: grid; grid-template-columns: 1fr auto; gap: 36px 64px; align-items: start; padding-top: 56px; }
   .lp-footer-links { grid-template-columns: repeat(2, 190px); margin: 0; }
   .lp-footer-legal { grid-column: 1 / -1; }
   .lp-row { grid-template-columns: 1fr 1.75fr; gap: 72px; align-items: center; }
