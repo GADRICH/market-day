@@ -93,20 +93,20 @@
       </span>
       <span class="mk-row-extra">
         {% if not u.is_admin %}
-        <form method="POST" action="{{ url_for('admin.impersonate', user_id=u.id) }}" onsubmit="return confirm('View the site as {{ u.username }}?');">
+        <form method="POST" action="{{ url_for('admin.impersonate', user_id=u.id) }}" data-confirm="View the site as {{ name }}?" data-confirm-text="You can come back to your admin account at any time." data-confirm-yes="View as {{ name }}">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
           <button type="submit" class="mk-btn mk-btn-sm mk-btn-dark">View as</button>
         </form>
         {% endif %}
         {% if u.id != current_user.id %}
-        <form method="POST" action="{{ url_for('admin.reset_password', user_id=u.id) }}" onsubmit="return confirm('Give {{ u.username }} a new temporary password? Their old one will stop working.');">
+        <form method="POST" action="{{ url_for('admin.reset_password', user_id=u.id) }}" data-confirm="Give {{ name }} a new password?" data-confirm-text="You'll get a temporary one to send them. Their old one will stop working." data-confirm-yes="Reset password">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
           <button type="submit" class="mk-btn mk-btn-sm">Reset password</button>
         </form>
         {% endif %}
         {% if not u.is_admin and not u.is_waiting_for_teacher %}
         {% set teacher = u.role.value == 'teacher' %}
-        <form method="POST" action="{{ url_for('admin.set_teacher', user_id=u.id) }}" onsubmit="return confirm('{{ 'Turn ' ~ u.username ~ ' back into a student?' if teacher else 'Make ' ~ u.username ~ ' a teacher?' }}');">
+        <form method="POST" action="{{ url_for('admin.set_teacher', user_id=u.id) }}" data-confirm="{{ 'Turn ' ~ name ~ ' back into a student?' if teacher else 'Make ' ~ name ~ ' a teacher?' }}" data-confirm-yes="{{ 'Make student' if teacher else 'Make teacher' }}">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
           <button type="submit" name="decision" value="{{ 'remove' if teacher else 'approve' }}" class="mk-btn mk-btn-sm">{{ 'Make student' if teacher else 'Make teacher' }}</button>
         </form>
@@ -121,6 +121,7 @@
   {% endif %}
 </section>
 
+<script src="{{ asset_url('js/confirm.js') }}"></script>
 <script>
   let currentRole = "all";
   function applyFilters() {

@@ -16,6 +16,7 @@ import { loadStage } from './components/Market3D.jsx';
 import { AvatarContext, loadAvatar, saveAvatar } from './avatar.js';
 import AvatarPicker from './components/AvatarPicker.jsx';
 import HowToPlay from './components/HowToPlay.jsx';
+import NewGame from './components/NewGame.jsx';
 
 // Phases: intro → morning → market → evening → (morning … ) → check → end
 // The game is saved in the browser after every step, so a refresh never loses progress.
@@ -58,6 +59,7 @@ export default function App({ config }) {
   const [avatar, setAvatar] = useState(() => loadAvatar(config.userId));
   const [picking, setPicking] = useState(false); // changing character in the middle of a game
   const [howTo, setHowTo] = useState(false); // watching the how-to-play video
+  const [quitting, setQuitting] = useState(false); // asked for a new game before this one is over
   const [saveStatus, setSaveStatus] = useState(null);
   const [leaderboard, setLeaderboard] = useState(null);
   const [introWeek, setIntroWeek] = useState(null); // the week to show first on the start screen
@@ -131,6 +133,7 @@ export default function App({ config }) {
   };
 
   const playAgain = (week) => {
+    setQuitting(false);
     setIntroWeek(week || game?.week || 1);
     setGame(null);
     setReport(null);
@@ -192,7 +195,7 @@ export default function App({ config }) {
         weather={phase === 'morning' ? game.today?.weather : phase === 'market' ? game.today?.weather : report?.weather}
       />
       {phase === 'morning' && <Morning key={game.day} game={game} product={product} onOpenMarket={openMarket} />}
-      {phase === 'market' && pending && <MarketScene report={pending.report} product={product} weather={game.today?.weather} onSold={setLive} onDone={closeMarket} />}
+      {phase === 'market' && pending && <MarketScene report={pending.report} product={product} weather={game.today?.weather} paused={quitting} onSold={setLive} onDone={closeMarket} />}
       {phase === 'evening' && report && <Evening report={report} game={game} product={product} onNext={nextDay} />}
       {phase === 'check' && <Check game={game} onDone={finishCheck} />}
       {phase === 'end' && (
@@ -200,12 +203,13 @@ export default function App({ config }) {
       )}
       {phase !== 'end' && phase !== 'check' && (
         <div className="md-giveup">
-          <button className="md-link" onClick={() => { if (window.confirm('Give up this game and start a new one?')) playAgain(); }}>
+          <button className="md-link" onClick={() => setQuitting(true)}>
             Start a new game
           </button>
           {showHowTo && phase !== 'market' && <button className="md-link" onClick={showHowTo}>How to play</button>}
           <button className="md-link" onClick={() => setPicking(!picking)} aria-expanded={picking}>Change character</button>
           {picking && <AvatarPicker value={avatar} onChange={chooseAvatar} />}
+          {quitting && <NewGame day={phase === 'evening' ? report.day : game.day} days={game.days} onKeep={() => setQuitting(false)} onStart={() => playAgain()} />}
         </div>
       )}
       {howToPlay}
