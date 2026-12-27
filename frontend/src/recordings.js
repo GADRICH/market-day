@@ -1,5 +1,6 @@
 // Real market recordings that play under the sounds made in sound.js: a Lagos
-// market crowd, rain on a tin roof, frying oil, a generator and a far-off radio.
+// market crowd, rain on a tin roof, frying oil, a generator, a far-off radio, and
+// someone selling akara, heard from across the market.
 // Sources and licences: frontend/public/sounds/LICENCES.txt.
 //
 // They download after the game has opened (about 1.2 MB, kept by the browser).
@@ -14,6 +15,7 @@ const LAYERS = {
 };
 const file = (id) => `/static/game/sounds/${id}.mp3`;
 // frying and radio come from the akara seller's side, the generator from the other (world3d/corner.js)
+const CALLS = ['call-1', 'call-2']; // a real voice, never a computer-made one; its echo is in the files
 const FADE = 1.5; // seconds of the end blended into the start, so a loop has no seam
 
 // How loud each recording is. `level` is how busy the day is, from 0 to 1; at 0
@@ -27,7 +29,13 @@ export function mix({ level, weather }) {
     frying: open ? 0.36 : 0.12, // the akara seller
     generator: open ? 0.22 : 0.12,
     radio: (open ? 0.26 : 0.18) * (rain ? 0.6 : 1),
+    calls: open ? (0.17 + 0.65 * level) * (rain ? 0.6 : 1) : 0, // follows the crowd, so the voice stays inside it
   };
+}
+
+// Seconds until the next call: more often on a busy day.
+export function nextCall(level, chance = Math.random()) {
+  return (7 + 5 * chance) / (0.6 + 0.7 * level);
 }
 
 const files = {}; // id -> promise of the mp3's bytes, or null if it didn't arrive
@@ -45,7 +53,7 @@ function download(id) {
 // Fetches the recordings early, unless the player asked their browser to save data.
 export function preloadRecordings() {
   if (navigator.connection?.saveData) return;
-  const go = () => Object.keys(LAYERS).forEach(download);
+  const go = () => [...Object.keys(LAYERS), ...CALLS].forEach(download);
   if (window.requestIdleCallback) window.requestIdleCallback(go, { timeout: 8000 });
   else setTimeout(go, 3000);
 }
@@ -81,6 +89,58 @@ function loop(a, id) {
   return loops[id];
 }
 
+const voices = {}; // id -> promise of the call, ready to play
+function voice(a, id) {
+  voices[id] ||= download(id)
+    .then((bytes) => bytes && a.decodeAudioData(bytes.slice(0)))
+    .catch(() => null)
+    .then((ready) => {
+      if (!ready) delete voices[id];
+      return ready;
+    });
+  return voices[id];
+}
+
+// Calls to customers, now and then while the market is open.
+function startCalls(a, out, weather) {
+  const gain = a.createGain();
+  gain.connect(out);
+  let level = 0;
+  let turn = 0;
+  let timer = null;
+  let src = null;
+  let stopped = false;
+  const call = async () => {
+    const buffer = await voice(a, CALLS[turn++ % CALLS.length]);
+    if (stopped || !level) return;
+    if (buffer && !document.hidden) {
+      src = a.createBufferSource();
+      src.buffer = buffer;
+      src.connect(gain);
+      src.start();
+    }
+    timer = setTimeout(call, ((buffer?.duration || 0) + nextCall(level)) * 1000);
+  };
+  return {
+    setLevel(value) {
+      const opening = !level && value > 0;
+      level = value;
+      if (!level) clearTimeout(timer); // closing time: a call already begun is finished
+      else {
+        gain.gain.value = mix({ level, weather }).calls;
+        if (opening) timer = setTimeout(call, 2500);
+      }
+    },
+    stop() {
+      stopped = true;
+      clearTimeout(timer);
+      gain.gain.setTargetAtTime(0, a.currentTime, 0.1);
+      src?.stop(a.currentTime + 1);
+      setTimeout(() => gain.disconnect(), 1200);
+    },
+  };
+}
+
 // Plays the recordings into `out` for one market day.
 export function startRecordings(a, out, { weather }) {
   if (navigator.connection?.saveData) return { setLevel() {}, stop() {} };
@@ -88,6 +148,7 @@ export function startRecordings(a, out, { weather }) {
   let begun = false; // silent until the first setLevel
   let stopped = false;
   const playing = {};
+  const calls = startCalls(a, out, weather);
   const apply = (time = 0.8) => {
     const want = mix({ level, weather });
     for (const [id, p] of Object.entries(playing)) p.gain.gain.setTargetAtTime(begun ? want[id] : 0, a.currentTime, time);
@@ -116,11 +177,13 @@ export function startRecordings(a, out, { weather }) {
       level = value;
       begun = true;
       apply();
+      calls.setLevel(level);
     },
     stop() {
       stopped = true;
       begun = false;
       apply(0.15);
+      calls.stop();
       const end = a.currentTime + 1;
       for (const p of Object.values(playing)) p.src.stop(end);
       setTimeout(() => Object.values(playing).forEach((p) => p.place.disconnect()), 1200);

@@ -13,8 +13,10 @@ radio.mp3      "African Wildlife Loopable Instrumental African Vibes" by CarlosC
                Filtered to sound like a small, distant radio.
 generator.mp3  "generator small 01" by DiscoverSound. CC0.
                https://freesound.org/people/DiscoverSound/sounds/367175/
+call-1.mp3     Calls to customers, recorded for Strefia. Not for use elsewhere.
+call-2.mp3     Background noise reduced, and an echo added so they sound far away.
 
-The how-to-play video uses frying.mp3, generator.mp3 and, for its crowd,
+The how-to-play video uses frying.mp3, generator.mp3, call-1.mp3 and, for its crowd,
 "Market in Africa, in the small village of Diafarabé (Mali)" by felix.blume. CC0.
 https://freesound.org/people/felix.blume/sounds/173153/
 Don't use crowd.mp3 in the video: its share-alike licence could then cover the video.
