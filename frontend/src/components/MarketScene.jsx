@@ -256,7 +256,7 @@ function Drawing({ layout, narrow, sellers, soldSoFar, fullest, crowd, speed, on
         x = lerp(from[0], at, k); y = lerp(from[1], stand, k);
       } else if (life < LEAVE) {
         x = at; y = stand; walking = false;
-        if (s.words) bubbles[s.stall] = { x, y: y - 254 * layout.walker, text: s.words };
+        if (s.words) bubbles[s.stall] = { x, y: y - (weather === 'rainy' ? 292 : 254) * layout.walker, text: s.words };
       } else {
         const k = ease((life - LEAVE) / (1 - LEAVE));
         x = lerp(at, to[0], k); y = lerp(stand, to[1], k);
@@ -265,7 +265,7 @@ function Drawing({ layout, narrow, sellers, soldSoFar, fullest, crowd, speed, on
     const bought = s.outcome === 'bought';
     return (
       <g key={s.i} data-y={y} transform={`translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${layout.walker})`}>
-        <Walker look={s.look} walking={walking} front={life >= LEAVE - 0.05} bag={bought && life > ARRIVE + 0.1} />
+        <Walker look={s.look} walking={walking} front={life >= LEAVE - 0.05} bag={bought && life > ARRIVE + 0.1} rain={weather === 'rainy'} />
       </g>
     );
   });

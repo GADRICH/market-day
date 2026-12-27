@@ -782,6 +782,16 @@ export class Person extends THREE.Group {
     this.nod = 0;
     this.wave = 0;
     this.headLoad = false;
+    this.umbrella = null;
+  }
+  // Puts an open umbrella in the left hand, over the head. null puts it away.
+  hold(umbrella) {
+    if (this.umbrella) this.bones[1].remove(this.umbrella);
+    this.umbrella = umbrella;
+    if (!umbrella) return;
+    umbrella.position.set(0.19, 0.235, 0.31); // where the pose below puts the hand
+    umbrella.rotation.set(-0.2, 0, 0.12); // leans back over the head
+    this.bones[1].add(umbrella);
   }
   // Moves the skeleton. dist: metres walked since the last frame, so feet never slide.
   pose(dt, dist) {
@@ -843,6 +853,10 @@ export class Person extends THREE.Group {
       b[2].rotation.set(0, 0, 0);
       b[1].rotation.z = 0;
     }
+    if (this.umbrella) {
+      b[3].rotation.set(-0.35, 0, 0.02);
+      b[4].rotation.set(-1.9, 0, 0);
+    }
   }
   release() {
     this.children[0].skeleton.dispose();
@@ -851,7 +865,7 @@ export class Person extends THREE.Group {
     return this.bones[6].localToWorld(target.set(0, -0.3, 0));
   }
   top(target = v) {
-    return target.copy(this.position).setY(this.position.y + 1.95 * (this.look.size || 1));
+    return target.copy(this.position).setY(this.position.y + (this.umbrella ? 2.32 : 1.95) * (this.look.size || 1));
   }
 }
 

@@ -668,6 +668,48 @@ export function makeBag(color) {
   for (const s of [1, -1]) b.add(new THREE.TorusGeometry(0.05, 0.007, 6, 14, Math.PI), color, M(0, -0.09, 0.025 * s));
   return b.mesh();
 }
+// A shopper's umbrella, held in the left hand (see Person.hold). Each colour is made once and shared.
+const HAND_UMB = [
+  ['#c8322b', '#c8322b'],
+  ['#23407c', '#23407c'],
+  ['#f4b52e', '#fff6e2'],
+  ['#1f7a5a', '#1f7a5a'],
+  ['#2b2d33', '#2b2d33'],
+  ['#d1495b', '#fff6e2'],
+  ['#1f8a99', '#fff6e2'],
+];
+const handUmbrellas = [];
+export function makeHandUmbrella(n) {
+  const k = n % HAND_UMB.length;
+  if (!handUmbrellas[k]) {
+    const b = new Batch(),
+      R = 0.56,
+      H = 0.3,
+      top = 1.02, // from the hand to the tip
+      panels = 8,
+      step = (Math.PI * 2) / panels;
+    for (let i = 0; i < panels; i++) {
+      const u = new THREE.SphereGeometry(1, 6, 6, i * step, step, 0, 1.35),
+        p = u.attributes.position;
+      for (let j = 0; j < p.count; j++) {
+        const f = (((Math.atan2(p.getZ(j), p.getX(j)) / step) % 1) + 1) % 1,
+          scallop = 1 - Math.sin(f * Math.PI) * 0.08;
+        p.setXYZ(j, p.getX(j) * R * scallop, top - (1 - p.getY(j)) * H, p.getZ(j) * R * scallop);
+      }
+      u.computeVertexNormals();
+      const inner = u.clone();
+      inner.index.array.reverse();
+      inner.computeVertexNormals();
+      const colour = HAND_UMB[k][i % 2];
+      b.add(u, colour).add(inner, new THREE.Color(colour).multiplyScalar(0.7));
+    }
+    b.add(cyl(0.009, 0.009, top + 0.1, 8), '#c9ccd0', M(0, (top + 0.1) / 2 - 0.04, 0))
+      .add(cyl(0.017, 0.017, 0.16, 8), '#4a2a18', M(0, -0.03, 0))
+      .add(new THREE.TorusGeometry(0.03, 0.013, 6, 10, Math.PI).rotateX(Math.PI), '#4a2a18', M(0.03, -0.11, 0));
+    handUmbrellas[k] = b.mesh();
+  }
+  return handUmbrellas[k].clone();
+}
 export function makeHeadTray() {
   const b = new Batch();
   b.add(cyl(0.34, 0.26, 0.09, 24), '#d9e2ea', M(0, 0.045, 0));
