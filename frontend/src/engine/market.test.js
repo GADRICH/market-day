@@ -150,3 +150,30 @@ describe('market engine', () => {
     expect(s.over).toBe(true);
   });
 });
+
+describe('what shoppers say about stock', () => {
+  it('only sends a shopper away empty-handed from a stall with nothing left', () => {
+    let seen = 0;
+    for (const product of ['puffpuff', 'zobo', 'chargers']) {
+      for (let seed = 1; seed <= 20; seed++) {
+        let s = newGame(product, seed, (seed % 4) + 1);
+        while (!s.over) {
+          s = startDay(s);
+          const { state, report } = runDay(s, { price: s.today.wholesale * (1.4 + (seed % 5) * 0.3), buy: 20 + (seed % 4) * 20, upgrades: [] });
+          const left = { you: report.stockOpen, ...Object.fromEntries(report.rivals.map((r) => [r.id, r.stock])) };
+          let wrong = 0;
+          for (const t of report.timeline) {
+            if (t.outcome === 'bought') left[t.stall] -= 1;
+            if (t.outcome === 'sold_out') {
+              seen += 1;
+              if (left[t.stall] > 0) wrong += 1;
+            }
+          }
+          expect(wrong).toBe(0);
+          s = state;
+        }
+      }
+    }
+    expect(seen).toBeGreaterThan(0);
+  });
+});
