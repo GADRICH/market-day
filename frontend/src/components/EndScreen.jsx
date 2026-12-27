@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
-import { finalGrade } from '../engine/market.js';
+import { finalGrade, finalTotal, stockValue } from '../engine/market.js';
 import { ideasOf, markQuiz } from '../engine/replay.js';
 import { BADGES } from '../engine/badges.js';
 import { EVENTS, WEATHER } from '../engine/events.js';
 import { PRODUCTS, WEEKS } from '../engine/products.js';
-import { naira, signedNaira } from '../format.js';
+import { naira, signedNaira, plural } from '../format.js';
 import { scrollToTop } from '../layout.js';
 import { PriceSalesChart, CashChart } from './Charts.jsx';
 import { ConceptChip, ConceptModal } from './Concept.jsx';
@@ -14,14 +14,14 @@ import { ProductArt } from '../art/market.jsx';
 function Board({ entries }) {
   return (
     <div className="md-scroll-x"><table className="md-table">
-      <thead><tr><th>#</th><th>Player</th><th>Sold</th><th className="r">Final cash</th><th className="r">Grade</th></tr></thead>
+      <thead><tr><th>#</th><th>Player</th><th>Sold</th><th className="r">Finished with</th><th className="r">Grade</th></tr></thead>
       <tbody>
         {entries.map((e, i) => (
           <tr key={`${e.name}-${i}`} className={e.is_you ? 'you' : ''}>
             <td>{i + 1}</td>
             <td>{e.name}{e.is_you ? ' (you)' : ''}</td>
             <td>{PRODUCTS[e.product] && <span title={PRODUCTS[e.product].name}><ProductArt product={e.product} size={58} rows={4} /><span className="md-sr">{PRODUCTS[e.product].name}</span></span>}</td>
-            <td className="r md-num">{naira(e.final_cash)}</td>
+            <td className="r md-num">{naira(e.total)}</td>
             <td className="r">{e.grade}</td>
           </tr>
         ))}
@@ -33,7 +33,9 @@ function Board({ entries }) {
 export default function EndScreen({ game, product, saveStatus, leaderboard, openWeek, onPlayAgain, onRetrySave }) {
   const [concept, setConcept] = useState(null);
   const { grade, label, ratio } = finalGrade(game);
-  const profit = game.cash - game.startCash;
+  const total = finalTotal(game);
+  const kept = stockValue(game); // unsold chargers
+  const profit = total - game.startCash;
   const learned = [...new Set(game.history.flatMap(ideasOf))];
   const marks = game.quiz && markQuiz(game, game.quiz);
   const guesses = game.history.filter((d) => d.guess);
@@ -66,8 +68,9 @@ export default function EndScreen({ game, product, saveStatus, leaderboard, open
         </div>
         <div style={{ gridColumn: '1 / -1' }}>
           <div className="md-muted" style={{ fontSize: 16 }}>
-            You started with {naira(game.startCash)} and finished with <strong style={{ color: 'var(--text-primary)' }}>{naira(game.cash)}</strong>
+            You started with {naira(game.startCash)} and finished with <strong style={{ color: 'var(--text-primary)' }}>{naira(total)}</strong>
             {' '}(<span className={profit >= 0 ? 'md-good' : 'md-bad'}>{signedNaira(profit)}, {Math.round((ratio - 1) * 100)}%</span>).
+            {kept > 0 && <> That is {naira(game.cash)} in cash, plus {plural(game.stock, product.unit, product.units)} you still own, worth the {naira(kept)} you paid.</>}
           </div>
           {level > 1.02 && (
             <div className="md-muted" style={{ fontSize: 16, marginTop: 4 }}>

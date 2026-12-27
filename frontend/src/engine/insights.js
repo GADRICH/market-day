@@ -110,7 +110,7 @@ export function explainDay(r, prev, product) {
       `You bought more than people wanted at your price, and the leftovers spoiled: ${naira(r.spoiledLoss)} thrown away. That is a surplus. ${floor && r.price <= floor ? 'You could not lower your price by law, so the only answer was less stock.' : 'Buy less, or lower your price to sell more.'}`);
   } else if (!product.perishable && r.carried >= Math.max(3, r.stockStart * 0.4)) {
     add(3, 'tip', 'surplus', `${r.carried} ${product.units} left unsold`,
-      `They will keep until tomorrow, but your cash is tied up in them. That is a surplus.`);
+      `They don't spoil, but your cash is tied up in them. That is a surplus.`);
   }
 
   if (s.noticedYou > 0 && s.tooExpensive >= s.noticedYou * 0.35) {
@@ -218,7 +218,7 @@ export function morningTip(state, product) {
   if (kinds.wholesaleMult >= 1.1) return 'Stock costs more today. Your rivals will raise their prices; you probably should too.';
   if (kinds.wholesaleMult <= 0.9) return 'Stock is cheap today. A good day to keep prices competitive and win shoppers.';
   if (kinds.shopperMult >= 1.3) return 'A big crowd is expected. Make sure you have enough stock!';
-  if (kinds.shopperMult <= 0.8) return 'Fewer shoppers expected today. Buy less stock so you are not left with waste.';
+  if (kinds.shopperMult <= 0.8) return `Fewer shoppers expected today. Buy less stock so ${product.perishable ? 'you are not left with waste' : 'your cash is not tied up in unsold chargers'}.`;
   if (kinds.wtpMult > 1.1) return 'Shoppers have more money today. They will accept a higher price.';
   if (t.upcoming.length) return `Look ahead: ${t.upcoming[0].title.toLowerCase()} ${t.upcoming[0].inDays === 1 ? 'tomorrow' : `in ${t.upcoming[0].inDays} days`}.`;
   if (last) {

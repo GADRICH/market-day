@@ -42,7 +42,7 @@
   <div><dt>Have played</dt><dd class="num">{{ played_count }}</dd><span class="note">{% if waiting %}{{ waiting | length }} still to start{% else %}Everyone has started{% endif %}</span></div>
   <div><dt>Games finished</dt><dd class="num">{{ game_count }}</dd></div>
   {% set top = rows[0] if rows and rows[0].best else None %}
-  <div><dt>Class best</dt><dd class="num">{{ top.best.final_cash | naira if top else '—' }}</dd>{% if top %}<span class="note">{{ top.student.display_name or top.student.username }}</span>{% endif %}</div>
+  <div><dt>Class best</dt><dd class="num">{{ top.best.total | naira if top else '—' }}</dd>{% if top %}<span class="note">{{ top.student.display_name or top.student.username }}</span>{% endif %}</div>
 </dl>
 
 <div class="mk-grid mk-grid-main">
@@ -51,7 +51,7 @@
     <div class="mk-panel-head">
       <div>
         <h3 class="mk-h2" id="board-h">Class board</h3>
-        <p class="mk-sub">Best final cash from a ₦20,000 start, in a {{ game_days }}-day game{% if later_weeks %} (Week 1){% endif %}.</p>
+        <p class="mk-sub">Best finish from a ₦20,000 start, in a {{ game_days }}-day game{% if later_weeks %} (Week 1){% endif %}. Unsold chargers count at the price paid.</p>
       </div>
     </div>
     {% if ranked %}
@@ -75,7 +75,7 @@
         </span>
         <span class="mk-row-side">
           {% if row.best %}
-          <strong class="num" style="font-size: 16px">{{ row.best.final_cash | naira }}</strong>
+          <strong class="num" style="font-size: 16px">{{ row.best.total | naira }}</strong>
           <span class="mk-grade g-{{ row.best.grade }}" aria-label="Best grade {{ row.best.grade }}">{{ row.best.grade }}</span>
           {% else %}
           <span class="mk-grade none" aria-label="No grade yet">—</span>
@@ -100,7 +100,7 @@
           <span class="mk-who"><span class="mk-faint" style="font-family: var(--mk-display); font-weight: 800; width: 1.6em; text-align: right">{{ loop.index }}</span></span>
           <span class="mk-row-main"><span class="mk-row-title">{{ row.student.display_name or row.student.username }}</span></span>
           <span class="mk-row-side">
-            <strong class="num" style="font-size: 16px">{{ row.later[week].final_cash | naira }}</strong>
+            <strong class="num" style="font-size: 16px">{{ row.later[week].total | naira }}</strong>
             <span class="mk-grade g-{{ row.later[week].grade }}" aria-label="Best grade {{ row.later[week].grade }}">{{ row.later[week].grade }}</span>
           </span>
         </li>
@@ -117,7 +117,7 @@
           <span class="mk-who"><span class="mk-faint" style="font-family: var(--mk-display); font-weight: 800; width: 1.6em; text-align: right">{{ loop.index }}</span></span>
           <span class="mk-row-main"><span class="mk-row-title">{{ row.student.display_name or row.student.username }}</span></span>
           <span class="mk-row-side">
-            <strong class="num" style="font-size: 16px">{{ row.old_best.final_cash | naira }}</strong>
+            <strong class="num" style="font-size: 16px">{{ row.old_best.total | naira }}</strong>
             <span class="mk-grade g-{{ row.old_best.grade }}" aria-label="Best grade {{ row.old_best.grade }}">{{ row.old_best.grade }}</span>
           </span>
         </li>
@@ -205,7 +205,7 @@
       <span class="mk-avatar sm">{{ (row.student.display_name or row.student.username)[0] | upper }}</span>
       <span style="min-width: 0">
         <strong style="display: block">{{ row.student.display_name or row.student.username }}</strong>
-        <span class="mk-row-meta"><span>{{ product_labels.get(g.product, g.product) }}</span>{% if g.week > 1 %}<span>Week {{ g.week }}</span>{% endif %}<span>{{ g.final_cash | naira }}</span>{% if g.game_days != game_days %}<span>{{ g.game_days }}-day game</span>{% endif %}<span>{{ g.created_at.strftime('%d %b') }}</span></span>
+        <span class="mk-row-meta"><span>{{ product_labels.get(g.product, g.product) }}</span>{% if g.week > 1 %}<span>Week {{ g.week }}</span>{% endif %}<span>{{ g.total | naira }}</span>{% if g.game_days != game_days %}<span>{{ g.game_days }}-day game</span>{% endif %}<span>{{ g.created_at.strftime('%d %b') }}</span></span>
       </span>
       <span class="mk-grade g-{{ g.grade }}" style="margin-left: auto" aria-label="Grade {{ g.grade }}">{{ g.grade }}</span>
     </summary>

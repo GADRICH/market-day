@@ -7,11 +7,11 @@ export const BADGES = {
   market_leader: { name: 'Market leader', text: 'Sold more than every rival in a day.' },
   investor: { name: 'Investor', text: 'Bought your first upgrade.' },
   survivor: { name: 'Survivor', text: 'Made it through every market day.' },
-  doubled: { name: 'Money doubler', text: 'Finished with twice your starting cash.' },
+  doubled: { name: 'Money doubler', text: 'Finished with twice what you started with.' },
   big_day: { name: 'Big day', text: 'Made a profit of more than 3× your stall fee in one day.' },
 };
 
-export function awardBadges(have, r, { over, bust, startCash, upgrades }) {
+export function awardBadges(have, r, { over, bust, total, startCash, upgrades }) {
   const earned = [];
   const give = (id) => {
     if (!have.includes(id) && !earned.includes(id)) earned.push(id);
@@ -23,6 +23,6 @@ export function awardBadges(have, r, { over, bust, startCash, upgrades }) {
   if (upgrades.length) give('investor');
   if (r.profit > r.stallFee * 3) give('big_day');
   if (over && !bust) give('survivor');
-  if (over && !bust && r.cashEnd >= startCash * 2) give('doubled');
+  if (over && !bust && total >= startCash * 2) give('doubled');
   return { earned, all: [...have, ...earned] };
 }

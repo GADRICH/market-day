@@ -83,6 +83,11 @@ export default function Morning({ game, product, onOpenMarket }) {
   const canServe = hiring ? business.capacities[helpers] : null;
   const ordered = deal && business.offer.id === 'BIG_ORDER' ? business.offer.units : 0;
   const toSell = game.stock + buyClamped;
+  const unsoldNote = product.perishable
+    ? `Anything unsold ${game.upgrades.includes('cooler') || chosen.includes('cooler') ? 'mostly keeps in your cool box' : 'spoils tonight'}.`
+    : game.day < game.days
+      ? `Unsold ${product.units} keep for tomorrow.`
+      : `This is the last day. Unsold ${product.units} count in your final total at the price you paid.`;
 
   const rivals = game.rivals.filter((r) => r.active && today.plans[r.id]);
   const rivalPrices = rivals.map((r) => today.plans[r.id].price);
@@ -238,7 +243,7 @@ export default function Morning({ game, product, onOpenMarket }) {
       <p className="md-hint">
         That costs <strong>{naira(stockSpend)}</strong>. You will have {plural(toSell, product.unit, product.units)} to sell.
         {lastSold !== null && <> Yesterday you sold {lastSold}.</>}
-        {product.perishable && <> Anything unsold {game.upgrades.includes('cooler') || chosen.includes('cooler') ? 'mostly keeps in your cool box' : 'spoils tonight'}.</>}
+        {' '}{unsoldNote}
       </p>
       <div className="md-row">
         {lastSold !== null && <button className="md-pill" onClick={() => chooseBuy(lastSold - game.stock)}>Same as yesterday's sales</button>}
@@ -397,6 +402,7 @@ export default function Morning({ game, product, onOpenMarket }) {
               {wages > 0 ? <>Tonight you pay {naira(nightFees)} for your stall and wages.</> : <>Tonight's stall fee is {naira(product.stallFee)}.</>}
               {breakEven !== null && <> Sell at least <strong>{plural(breakEven, product.unit, product.units)}</strong> to cover it.</>}
               {lastSold !== null && <> Yesterday you sold {lastSold}.</>}
+              {' '}{unsoldNote}
             </p>
             <div className="md-row md-quick-pills">
               {avgRival && <button className="md-pill" onClick={() => choosePrice(avgRival)}>Match the average, {naira(avgRival)}</button>}

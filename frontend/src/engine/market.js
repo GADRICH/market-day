@@ -428,8 +428,6 @@ export function runDay(state, decision) {
   const over = bust || state.day >= state.days;
   const { timeline: _omit, ...summary } = report;
   const history = [...state.history, summary];
-  const badges = awardBadges(state.badges, report, { over, bust, history, startCash: state.startCash, upgrades });
-
   const next = {
     ...state,
     day: state.day + 1,
@@ -442,18 +440,27 @@ export function runDay(state, decision) {
     ...(business && { loan: repaid ? null : loan, savings: savingsBack ? null : savings }),
     pendingEntrant,
     history,
-    badges: badges.all,
     over,
     bust,
     today: null,
   };
+  const badges = awardBadges(state.badges, report, { over, bust, total: finalTotal(next), startCash: state.startCash, upgrades });
+  next.badges = badges.all;
   return { state: next, report: { ...report, newBadges: badges.earned } };
 }
 
 // ── Final score ──────────────────────────────────────────────────────────────
+// Stock that never spoils still belongs to the trader when the game ends, so it
+// counts at the price they paid. A stall that went bust has only its debts.
+export function stockValue(state) {
+  if (state.bust || PRODUCTS[state.productId].perishable) return 0;
+  return Math.round(state.stock * state.stockAvgCost);
+}
+export const finalTotal = (state) => state.cash + stockValue(state);
+
 export function finalGrade(state) {
-  if (state.bust) return { grade: 'F', label: 'Went bust', ratio: state.cash / state.startCash };
-  const ratio = state.cash / state.startCash;
+  const ratio = finalTotal(state) / state.startCash;
+  if (state.bust) return { grade: 'F', label: 'Went bust', ratio };
   if (ratio >= 1.8) return { grade: 'A', label: 'Market legend', ratio };
   if (ratio >= 1.5) return { grade: 'B', label: 'Sharp trader', ratio };
   if (ratio >= 1.25) return { grade: 'C', label: 'Solid business', ratio };

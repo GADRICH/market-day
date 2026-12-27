@@ -14,7 +14,7 @@ export const CONCEPTS = {
   surplus: {
     term: 'Surplus',
     short: 'More goods than buyers.',
-    text: 'When you bring more than people want at your price, goods are left over. Sellers with a surplus usually have to cut prices or waste stock.',
+    text: 'When you bring more than people want at your price, goods are left over. Sellers with a surplus usually have to cut prices, or lose any stock that spoils.',
   },
   competition: {
     term: 'Competition',
@@ -109,7 +109,7 @@ export const CONCEPTS = {
   scale: {
     term: 'Economies of scale',
     short: 'Bigger businesses often pay less for each unit.',
-    text: 'When you buy or make more at once, each one can cost you less. That gives bigger sellers an advantage. But stock you cannot sell is wasted, however cheap it was.',
+    text: 'When you buy or make more at once, each one can cost you less. That gives bigger sellers an advantage. But stock you cannot sell earns you nothing, however cheap it was.',
   },
   opportunity_cost: {
     term: 'Opportunity cost',

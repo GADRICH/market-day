@@ -87,7 +87,7 @@
             <span class="mk-row-meta"><span>{{ product_labels.get(r.product, r.product) }}</span><span>{{ r.created_at.strftime('%d %b, %H:%M') }}</span></span>
           </span>
           <span class="mk-row-side">
-            <strong class="num">{{ r.final_cash | naira }}</strong>
+            <strong class="num">{{ r.total | naira }}</strong>
             <span class="mk-grade g-{{ r.grade }}" aria-label="Grade {{ r.grade }}">{{ r.grade }}</span>
           </span>
         </li>

@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { newGame, startDay, runDay, maxAffordable } from './market.js';
 import { PRODUCTS } from './products.js';
+import { morningTip } from './insights.js';
 import { questionFor, playDay } from './predict.js';
 import { quizFor } from './quiz.js';
 import { decisionsOf, replayGame } from './replay.js';
@@ -88,4 +89,24 @@ describe('the questions at the end', () => {
 it('news teaches ideas too: income, demand shifts and sellers closing down', () => {
   const met = new Set(games().flatMap((g) => replayGame(decisionsOf(g)).days.flatMap((d) => d.concepts)));
   for (const idea of ['income', 'demand_shift', 'entry', 'exit']) expect(met).toContain(idea);
+});
+
+it('never tells a charger seller that stock goes to waste', () => {
+  const spoils = /waste|spoil(s|ed|t)|thrown away/i;
+  let asked = 0;
+  for (let seed = 1; seed <= 60; seed++) {
+    for (const markup of [0.8, 1.5, 2.2]) {
+      let s = newGame('chargers', seed);
+      while (!s.over) {
+        s = startDay(s);
+        const decision = { price: s.today.wholesale * markup, buy: 3 + (seed % 9) };
+        expect(morningTip(s, PRODUCTS.chargers)).not.toMatch(spoils);
+        const { report, state } = playDay(s, decision, questionFor(s, decision).options[0].id);
+        expect(report.guess.why).not.toMatch(spoils);
+        asked += 1;
+        s = state;
+      }
+    }
+  }
+  expect(asked).toBeGreaterThan(500);
 });

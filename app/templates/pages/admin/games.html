@@ -14,7 +14,7 @@
   <div class="mk-tablewrap">
     <table class="mk-table sticky-first">
       <thead>
-        <tr><th>Student</th><th>Played</th><th>Product</th><th class="r">Days</th><th class="r">Final cash</th><th class="r">Profit</th><th>Grade</th></tr>
+        <tr><th>Student</th><th>Played</th><th>Product</th><th class="r">Days</th><th class="r">Finished with</th><th class="r">Profit</th><th>Grade</th></tr>
       </thead>
       <tbody>
         {% for r in results %}
@@ -23,7 +23,7 @@
           <td class="num mk-muted">{{ r.created_at.strftime('%d %b %Y, %H:%M') }}</td>
           <td style="white-space: nowrap">{{ product_labels.get(r.product, r.product) }}</td>
           <td class="r num">{{ r.days_played }} of {{ r.game_days }}{% if r.went_bust %} <span class="mk-chip bad">bust</span>{% endif %}</td>
-          <td class="r num"><strong>{{ r.final_cash | naira }}</strong></td>
+          <td class="r num"><strong>{{ r.total | naira }}</strong></td>
           <td class="r num {{ 'mk-up' if r.profit >= 0 else 'mk-down' }}">{{ '+' if r.profit >= 0 else '−' }}{{ (r.profit | abs) | naira }}</td>
           <td><span class="mk-grade g-{{ r.grade }}" style="height: 32px; min-width: 38px; font-size: 17px" aria-label="Grade {{ r.grade }}">{{ r.grade }}</span></td>
         </tr>

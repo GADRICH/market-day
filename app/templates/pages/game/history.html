@@ -7,15 +7,15 @@
 <header class="mk-head">
   <div class="mk-head-text">
     <h2 class="mk-h1">{% if results %}{{ results | length }} market{{ 's' if results | length != 1 }} traded{% else %}No markets yet{% endif %}</h2>
-    <p class="mk-lede">Every game you finish lands here. Beat your best cash, and collect every economics idea along the way.</p>
+    <p class="mk-lede">Every game you finish lands here. Beat your best, and collect every economics idea along the way.</p>
   </div>
   {% if results %}<a href="{{ url_for('game.play') }}" class="mk-btn mk-btn-go">{{ icon('stall') }}Play again</a>{% endif %}
 </header>
 
 {% if results %}
 <dl class="mk-ledger">
-  <div><dt>Best cash{% if other_bests %}, Week {{ best.week }}{% endif %}{% if best.game_days != game_days %} ({{ best.game_days }}-day game){% endif %}</dt><dd class="num">{{ best.final_cash | naira }}</dd><span class="note">{{ product_labels.get(best.product, best.product) }}, {{ best.created_at.strftime('%d %b') }}</span></div>
-  {% for b in other_bests %}<div><dt>Best cash, Week {{ b.week }}</dt><dd class="num">{{ b.final_cash | naira }}</dd><span class="note">{{ product_labels.get(b.product, b.product) }}, {{ b.created_at.strftime('%d %b') }}</span></div>{% endfor %}
+  <div><dt>Best finish{% if other_bests %}, Week {{ best.week }}{% endif %}{% if best.game_days != game_days %} ({{ best.game_days }}-day game){% endif %}</dt><dd class="num">{{ best.total | naira }}</dd><span class="note">{{ product_labels.get(best.product, best.product) }}, {{ best.created_at.strftime('%d %b') }}</span></div>
+  {% for b in other_bests %}<div><dt>Best finish, Week {{ b.week }}</dt><dd class="num">{{ b.total | naira }}</dd><span class="note">{{ product_labels.get(b.product, b.product) }}, {{ b.created_at.strftime('%d %b') }}</span></div>{% endfor %}
   <div><dt>Best grade</dt><dd><span class="mk-grade g-{{ best_grade }}" style="font-size: 22px">{{ best_grade }}</span></dd></div>
   {% set bust = results | selectattr('went_bust') | list | length %}
   <div><dt>Games finished</dt><dd class="num">{{ results | length }}</dd><span class="note">{% if bust %}{{ bust }} ended in going bust{% else %}None went bust{% endif %}</span></div>
@@ -55,7 +55,11 @@
         <div class="mk-receipt-line"><dt>Days traded</dt><dd>{{ r.days_played }} of {{ r.game_days }}{% if r.went_bust %} <span class="mk-chip bad" style="margin-left: 4px">went bust</span>{% endif %}</dd></div>
         {% if r.quiz %}<div class="mk-receipt-line"><dt>Questions right</dt><dd>{{ r.quiz_right }} of {{ r.quiz | length }}</dd></div>{% endif %}
         <div class="mk-receipt-line"><dt>Profit</dt><dd class="{{ 'mk-up' if r.profit >= 0 else 'mk-down' }}">{{ '+' if r.profit >= 0 else '−' }}{{ (r.profit | abs) | naira }}</dd></div>
-        <div class="mk-receipt-line mk-receipt-total"><dt>Cash at the end</dt><dd>{{ r.final_cash | naira }}</dd></div>
+        {% if r.stock_value %}
+        <div class="mk-receipt-line"><dt>Cash at the end</dt><dd>{{ r.final_cash | naira }}</dd></div>
+        <div class="mk-receipt-line"><dt>Unsold chargers</dt><dd>{{ r.stock_value | naira }}</dd></div>
+        {% endif %}
+        <div class="mk-receipt-line mk-receipt-total"><dt>Finished with</dt><dd>{{ r.total | naira }}</dd></div>
       </dl>
       {% if r.concepts %}<p class="mk-receipt-ideas"><strong>Ideas:</strong> {{ r.concepts | concept_names }}</p>{% endif %}
     </div>

@@ -2,7 +2,7 @@
 // this (see app/services/game_replay.py) so that scores are worked out there,
 // never taken from the browser.
 
-import { newGame, startDay, finalGrade } from './market.js';
+import { newGame, startDay, finalGrade, stockValue } from './market.js';
 import { playDay } from './predict.js';
 import { quizFor } from './quiz.js';
 
@@ -36,6 +36,7 @@ export function replayGame({ product, seed, days, week = 1, quiz = null }) {
     week,
     start_cash: game.startCash,
     final_cash: game.cash,
+    stock_value: stockValue(game), // unsold chargers, which count towards the score
     game_days: game.days, // how long the game was; days_played is less if you went bust
     days_played: game.history.length,
     went_bust: game.bust,
