@@ -1,0 +1,15 @@
+Sources and licences of the recordings in this folder. All were shortened and
+their levels evened out. Keep the credits on the home page in step with this list.
+
+crowd.mp3      "Market (Lagos Soundscape)" by Emeka Ogboh. CC BY-SA 3.0.
+               https://archive.org/details/aporee_3716_5028
+               This edited clip is shared under CC BY-SA 3.0 as well.
+rain.mp3       "Rain on tin shed roof" by LeviDT. CC BY 3.0.
+               https://freesound.org/people/LeviDT/sounds/102172/
+frying.mp3     "Deep Frying" by Benboncan. CC BY 4.0.
+               https://freesound.org/people/Benboncan/sounds/80082/
+radio.mp3      "African Wildlife Loopable Instrumental African Vibes" by CarlosCarty. CC BY 4.0.
+               https://freesound.org/people/CarlosCarty/sounds/427026/
+               Filtered to sound like a small, distant radio.
+generator.mp3  "generator small 01" by DiscoverSound. CC0.
+               https://freesound.org/people/DiscoverSound/sounds/367175/
