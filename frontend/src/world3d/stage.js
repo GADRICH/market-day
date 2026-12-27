@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { naira } from '../format.js';
 import { Person, LOOKS, SELLERS } from './people.js';
-import { makeStreet, makeStall, makeBag, makeHeadTray, makeRain } from './world.js';
+import { makeStreet, makeStall, makeBag, makeHeadTray, makeHandUmbrella, makeRain } from './world.js';
 import { stallPlaces, cameraFor, isTall } from './places.js';
 
 const { smoothstep } = THREE.MathUtils;
@@ -92,6 +92,7 @@ export class Stage {
     this.view = 'market';
     this.speed = 1;
     this.passer = 0;
+    this.umbrellas = 0; // handed out so far, so that colours take turns
     this.drag = this.dragTo = 0;
     this.slow = 0;
     this.level = 0;
@@ -204,6 +205,14 @@ export class Stage {
     this.air.intensity = w.air[2];
     this.street.ground.material.color.set(w.ground);
     this.rain.visible = weather === 'rainy';
+    for (const p of this.people) this.shelter(p);
+  }
+
+  // Everyone in the street has an umbrella up while it rains.
+  shelter(p) {
+    if (p.headLoad) return; // hands full
+    const wet = this.weather === 'rainy';
+    if (wet !== !!p.umbrella) p.hold(wet ? makeHandUmbrella(this.umbrellas++) : null);
   }
 
   resize() {
@@ -274,6 +283,7 @@ export class Stage {
     p.position.copy(from);
     p.speed = (look.size ? 0.88 : 1) * (1.45 + Math.random() * 0.3) * (look.style === 'wrapper' ? 0.92 : 1.05);
     p.path = [];
+    this.shelter(p);
     this.scene.add(p);
     this.people.push(p);
     return p;
@@ -466,7 +476,7 @@ export class Stage {
     this.passer = this.day ? 12 : 6;
     if (this.people.length > 12) return;
     const side = Math.random() < 0.5 ? 1 : -1,
-      hawker = Math.random() < 0.5,
+      hawker = this.weather !== 'rainy' && Math.random() < 0.5, // no hand free for an umbrella
       n = pickOne(PASSERS_BY);
     const z = this.view === 'morning' ? 2.4 : this.tall ? 6.2 : 4.4;
     const p = this.add(hawker ? 'hawker' : `look-${n}`, hawker ? SELLERS.hawker : LOOKS[n], this.edge(side).setZ(z));

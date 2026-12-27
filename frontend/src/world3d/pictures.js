@@ -1,7 +1,7 @@
 // Draws the still pictures. Opened by scripts/pictures.mjs through pictures.html.
 import * as THREE from 'three';
 import { Person, LOOKS, SELLERS } from './people.js';
-import { makeStreet, makeStall, makeBag } from './world.js';
+import { makeStreet, makeStall, makeBag, makeHandUmbrella } from './world.js';
 
 const IDS = ['you', 'tunde', 'chidi', 'bola', 'emeka', 'aisha'];
 await document.fonts.load('800 40px Grandstander');
@@ -81,17 +81,19 @@ for (const id of ['puffpuff', 'zobo', 'chargers'])
   for (let n = 1; n <= 4; n++)
     pictures[`tray-${id}-${n}`] = () => shoot(part('you', isBasin, id, n / 4), flat(1.1, 0.544, 0.5, 1.07, 0.32), 664, 328);
 for (let n = 1; n <= 6; n++)
-  for (const view of ['back', 'front', 'bag']) {
-    pictures[`shopper-${n}-${view}`] = () => {
+  for (const [view, rain] of ['back', 'front', 'bag'].flatMap((v) => [[v, false], [v, true]])) {
+    pictures[`shopper-${n}-${view}${rain ? '-rain' : ''}`] = () => {
       const look = { ...LOOKS[n - 1] };
       const p = person(look, view === 'back' ? Math.PI : 0.25);
+      if (rain) p.hold(makeHandUmbrella(n));
       for (let k = 0; k < 40; k++) p.pose(0.03, 0.045);
       if (view === 'bag') {
         const b = makeBag('#ffffff');
         b.position.set(0, -0.33, 0);
         p.bones[6].add(b);
       }
-      return shoot(lit(p), flat(0.86, 2.17, 0, 1.03, 0.1), 176, 444);
+      // Same scale and same ground line, with room for the umbrella.
+      return rain ? shoot(lit(p), flat(1.4, 2.6, 0, 1.245, 0.1), 287, 532) : shoot(lit(p), flat(0.86, 2.17, 0, 1.03, 0.1), 176, 444);
     };
   }
 pictures.street = () => {

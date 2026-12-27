@@ -22,15 +22,17 @@ export function Face({ who, size = 40 }) {
 export const LOOKS = 12;
 const HEIGHT = 250;
 
-// A shopper standing at 0,0. front: facing us on the way home. bag: they bought something.
-export const Walker = memo(function Walker({ look, front, walking, bag }) {
+// A shopper standing at 0,0. front: facing us on the way home. bag: they bought something. rain: under an umbrella.
+export const Walker = memo(function Walker({ look, front, walking, bag, rain }) {
   const n = (look % 6) + 1;
   const view = front ? (bag ? 'bag' : 'front') : 'back';
-  const width = HEIGHT * (220 / 555);
+  // The rain pictures are at the same scale, but wider and taller to fit an umbrella.
+  const width = HEIGHT * (rain ? 1.4 / 2.17 : 220 / 555);
+  const height = HEIGHT * (rain ? 2.6 / 2.17 : 1);
   return (
     <g transform={look % LOOKS >= 6 ? 'scale(-1 1)' : undefined}>
       <ellipse cx="8" cy="-6" rx="46" ry="8" fill="#2a1408" opacity=".32" />
-      <image className={walking ? 'md-walk' : undefined} href={picture(`shopper-${n}-${view}`)} x={-width / 2} y={-HEIGHT + 4} width={width} height={HEIGHT} />
+      <image className={walking ? 'md-walk' : undefined} href={picture(`shopper-${n}-${view}${rain ? '-rain' : ''}`)} x={-width / 2} y={-height + 4} width={width} height={height} />
     </g>
   );
 });
