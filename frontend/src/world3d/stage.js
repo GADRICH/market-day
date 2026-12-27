@@ -4,7 +4,8 @@ import * as THREE from 'three';
 import { naira } from '../format.js';
 import { Person, LOOKS, SELLERS } from './people.js';
 import { makeStreet, makeStall, makeBag, makeHeadTray, makeHandUmbrella, makeRain } from './world.js';
-import { stallPlaces, cameraFor, isTall } from './places.js';
+import { makeAkaraSeller, makeGenerator } from './corner.js';
+import { stallPlaces, cornerPlaces, cameraFor, isTall } from './places.js';
 
 const { smoothstep } = THREE.MathUtils;
 const UP = new THREE.Vector3(0, 1, 0);
@@ -85,6 +86,10 @@ export class Stage {
     this.rain = makeRain();
     this.rain.visible = false;
     this.scene.add(this.rain);
+
+    this.akara = makeAkaraSeller();
+    this.generator = makeGenerator();
+    this.scene.add(this.akara.group, this.generator.group);
 
     this.made = {}; // stalls by seller
     this.stalls = []; // the ones on show, in order
@@ -206,6 +211,7 @@ export class Stage {
     this.street.ground.material.color.set(w.ground);
     this.rain.visible = weather === 'rainy';
     for (const p of this.people) this.shelter(p);
+    this.akara.shelter(weather === 'rainy');
   }
 
   // Everyone in the street has an umbrella up while it rains.
@@ -236,6 +242,13 @@ export class Stage {
       s.group.rotation.y = p.turn;
       s.group.updateMatrixWorld();
     });
+    const corner = cornerPlaces(this.stalls.length, tall);
+    for (const k of ['akara', 'generator']) {
+      const { group } = this[k];
+      group.position.set(corner[k].x, 0, corner[k].z);
+      group.rotation.y = corner[k].turn;
+    }
+    this.akara.buyer.visible = tall; // out of sight behind a table on wide screens
     const c = cameraFor(this.stalls.length, w / h, this.view, this.stalls[0].group.position, w < 640);
     this.camera.aspect = w / h;
     this.camera.fov = c.fov;
@@ -274,7 +287,7 @@ export class Stage {
     return new THREE.Vector3(
       side * (this.tall ? 5.2 : 4.5 + this.stalls.length * 1.6),
       0,
-      this.tall ? 5.6 + Math.random() * 1.1 : 2.9 + Math.random() * 1.9,
+      this.tall ? 4.7 + Math.random() * 0.5 : 2.9 + Math.random() * 1.9, // phones: behind the akara seller
     );
   }
 
@@ -319,7 +332,7 @@ export class Stage {
   }
 
   lane(stall) {
-    return stall.back ? -0.8 : this.tall ? 5.2 : 2.7;
+    return stall.back ? -0.8 : this.tall ? 4.6 : 2.7;
   }
 
   // Someone who will find the stall empty lets the last buyers go first.
@@ -470,6 +483,10 @@ export class Stage {
       me.wave = me.reach < 0.1 ? Math.max(0, Math.sin(me.t * 0.5 + i * 1.7) * 4 - 3) : 0;
       me.pose(dt, 0);
     });
+    if (this.akara.group.visible) {
+      this.akara.step(dt);
+      this.generator.step(dt);
+    }
     if (this.rain.visible) this.rain.userData.fall(dt);
   }
 
@@ -482,7 +499,7 @@ export class Stage {
     const side = Math.random() < 0.5 ? 1 : -1,
       hawker = this.weather !== 'rainy' && Math.random() < 0.5, // no hand free for an umbrella
       n = pickOne(PASSERS_BY);
-    const z = this.view === 'morning' ? 2.4 : this.tall ? 6.2 : 4.4;
+    const z = this.view === 'morning' ? 2.4 : this.tall ? 5.1 : 4.4;
     const p = this.add(hawker ? 'hawker' : `look-${n}`, hawker ? SELLERS.hawker : LOOKS[n], this.edge(side).setZ(z));
     p.state = 'leave';
     p.path = [this.edge(-side).setZ(z)];

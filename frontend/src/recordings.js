@@ -8,22 +8,23 @@
 const LAYERS = {
   crowd: { pan: 0 },
   rain: { pan: 0 },
-  frying: { pan: -0.35 },
-  generator: { pan: 0.7 },
+  frying: { pan: 0.35 },
+  generator: { pan: -0.7 },
   radio: { pan: 0.45 },
 };
 const file = (id) => `/static/game/sounds/${id}.mp3`;
+// frying and radio come from the akara seller's side, the generator from the other (world3d/corner.js)
 const FADE = 1.5; // seconds of the end blended into the start, so a loop has no seam
 
 // How loud each recording is. `level` is how busy the day is, from 0 to 1; at 0
 // the shoppers have gone home and only a murmur is left. Rain keeps people away.
-export function mix({ level, weather, product }) {
+export function mix({ level, weather }) {
   const rain = weather === 'rainy';
   const open = level > 0;
   return {
     crowd: (open ? 0.25 + 0.95 * level : 0.12) * (rain ? 0.6 : 1),
     rain: rain ? (open ? 0.8 : 0.5) : 0,
-    frying: product === 'puffpuff' ? (open ? 0.3 : 0.1) : 0,
+    frying: open ? 0.36 : 0.12, // the akara seller
     generator: open ? 0.22 : 0.12,
     radio: (open ? 0.26 : 0.18) * (rain ? 0.6 : 1),
   };
@@ -81,17 +82,17 @@ function loop(a, id) {
 }
 
 // Plays the recordings into `out` for one market day.
-export function startRecordings(a, out, { weather, product }) {
+export function startRecordings(a, out, { weather }) {
   if (navigator.connection?.saveData) return { setLevel() {}, stop() {} };
   let level = 0;
   let begun = false; // silent until the first setLevel
   let stopped = false;
   const playing = {};
   const apply = (time = 0.8) => {
-    const want = mix({ level, weather, product });
+    const want = mix({ level, weather });
     for (const [id, p] of Object.entries(playing)) p.gain.gain.setTargetAtTime(begun ? want[id] : 0, a.currentTime, time);
   };
-  const needed = mix({ level: 1, weather, product });
+  const needed = mix({ level: 1, weather });
   for (const [id, { pan }] of Object.entries(LAYERS)) {
     if (!needed[id]) continue;
     loop(a, id).then((buffer) => {

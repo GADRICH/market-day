@@ -22,7 +22,7 @@ export const canvas = (w, h, draw) => {
 };
 
 // Collects plain coloured shapes into one mesh.
-class Batch {
+export class Batch {
   constructor() {
     this.list = [];
   }
@@ -44,15 +44,15 @@ class Batch {
     return m;
   }
 }
-const M = (x, y, z, rx = 0, ry = 0, rz = 0) =>
+export const M = (x, y, z, rx = 0, ry = 0, rz = 0) =>
   new THREE.Matrix4().compose(
     new THREE.Vector3(x, y, z),
     new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)),
     new THREE.Vector3(1, 1, 1),
   );
-const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
-const rbox = (w, h, d, r = 0.03) => new RoundedBoxGeometry(w, h, d, 2, r);
-const cyl = (a, b, h, s = 12) => new THREE.CylinderGeometry(a, b, h, s);
+export const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+export const rbox = (w, h, d, r = 0.03) => new RoundedBoxGeometry(w, h, d, 2, r);
+export const cyl = (a, b, h, s = 12) => new THREE.CylinderGeometry(a, b, h, s);
 
 function corrugated(w, d, color, rust) {
   const n = Math.round(w * 9),

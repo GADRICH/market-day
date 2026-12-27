@@ -17,6 +17,14 @@ export function stallPlaces(count, tall) {
   });
 }
 
+// The akara seller and the generator, { x, z, turn } each. On phones she fries at the
+// front, below the stalls; on wide screens she is seen between two of them.
+export function cornerPlaces(count, tall) {
+  if (tall) return { akara: { x: 1.4, z: 6.1, turn: -0.2 }, generator: { x: -2.05, z: 6.3, turn: 0.35 } };
+  const middle = count % 2 ? 1.675 : 0;
+  return { akara: { x: middle, z: -2.3, turn: 0 }, generator: { x: middle - 3.35, z: -2, turn: 0.3 } };
+}
+
 // aspect: width / height of the picture. view: 'market', or 'morning', which is
 // about your own stall.
 // `small`: a phone, where the morning picture is a low strip.
