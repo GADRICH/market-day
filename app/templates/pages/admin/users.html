@@ -32,6 +32,36 @@
   <a href="{{ url_for('auth.register') }}" class="mk-btn mk-btn-go">{{ icon('plus') }}Add an account</a>
 </header>
 
+{% if waiting %}
+<section class="mk-panel" id="waiting" aria-labelledby="waiting-h" style="margin-bottom: 20px">
+  <div class="mk-panel-head">
+    <div>
+      <h3 class="mk-h2" id="waiting-h">Waiting to be teachers <span class="count">({{ waiting | length }})</span></h3>
+      <p class="mk-sub">Teachers can see every student's games. Approve only people you know or have checked with their school.</p>
+    </div>
+  </div>
+  <ul class="mk-rows" role="list">
+    {% for u in waiting %}
+    {% set name = u.display_name or u.username %}
+    <li class="mk-row">
+      <span class="mk-avatar sm">{{ name[0] | upper }}</span>
+      <span class="mk-row-main">
+        <span class="mk-row-title" style="display: block">{{ name }}</span>
+        <span class="mk-row-meta"><span style="overflow-wrap: anywhere">{{ u.teacher_school }}</span><span style="overflow-wrap: anywhere">{{ u.email }}</span><span>asked {{ u.teacher_requested_at.strftime('%d %b %Y') }}</span></span>
+      </span>
+      <span class="mk-row-extra">
+        <form method="POST" action="{{ url_for('admin.set_teacher', user_id=u.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <button type="submit" name="decision" value="approve" class="mk-btn mk-btn-sm mk-btn-dark">Approve</button>
+          <button type="submit" name="decision" value="decline" class="mk-btn mk-btn-sm">Decline</button>
+        </form>
+      </span>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+
 <div class="mk-gap-row" style="margin-bottom: 16px">
   <label class="mk-search">
     <span class="mk-sr">Search people</span>
@@ -72,6 +102,13 @@
         <form method="POST" action="{{ url_for('admin.reset_password', user_id=u.id) }}" onsubmit="return confirm('Give {{ u.username }} a new temporary password? Their old one will stop working.');">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
           <button type="submit" class="mk-btn mk-btn-sm">Reset password</button>
+        </form>
+        {% endif %}
+        {% if not u.is_admin and not u.is_waiting_for_teacher %}
+        {% set teacher = u.role.value == 'teacher' %}
+        <form method="POST" action="{{ url_for('admin.set_teacher', user_id=u.id) }}" onsubmit="return confirm('{{ 'Turn ' ~ u.username ~ ' back into a student?' if teacher else 'Make ' ~ u.username ~ ' a teacher? They will be able to see the games of every student.' }}');">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <button type="submit" name="decision" value="{{ 'remove' if teacher else 'approve' }}" class="mk-btn mk-btn-sm">{{ 'Make student' if teacher else 'Make teacher' }}</button>
         </form>
         {% endif %}
       </span>

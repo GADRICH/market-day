@@ -5,9 +5,9 @@ WTForms for authentication.
 """
 
 from flask_wtf import FlaskForm
-from wtforms import StringField, PasswordField, BooleanField, EmailField
+from wtforms import StringField, PasswordField, BooleanField, EmailField, RadioField
 from wtforms.validators import (
-    DataRequired, Email, Length, EqualTo, Regexp, Optional
+    DataRequired, Email, Length, EqualTo, Regexp, Optional, ValidationError
 )
 
 
@@ -29,6 +29,16 @@ class LoginForm(FlaskForm):
 
 
 class RegisterForm(FlaskForm):
+    account_type = RadioField(
+        "I am a",
+        choices=[("student", "Student"), ("teacher", "Teacher")],
+        default="student",
+    )
+    school = StringField(
+        "School",
+        filters=[lambda value: value.strip() if value else value],
+        validators=[Length(max=150, message="School name must be 150 characters or fewer.")],
+    )
     display_name = StringField(
         "Display name",
         validators=[
@@ -74,6 +84,10 @@ class RegisterForm(FlaskForm):
         ],
         render_kw={"placeholder": "Repeat password", "autocomplete": "new-password"},
     )
+
+    def validate_school(self, field):
+        if self.account_type.data == "teacher" and not field.data:
+            raise ValidationError("Tell us your school, so we can approve your teacher account.")
 
 
 class AdminLoginForm(FlaskForm):

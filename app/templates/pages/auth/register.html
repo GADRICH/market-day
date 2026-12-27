@@ -15,6 +15,24 @@
   {{ form.hidden_tag() }}
 
   <div class="space-y-4">
+    <fieldset class="au-type">
+      <legend class="biz-label">I am a</legend>
+      <div class="au-type-options">
+        {% for option in form.account_type %}
+        <label>{{ option() }}<span>{{ option.label.text }}</span></label>
+        {% endfor %}
+      </div>
+    </fieldset>
+
+    <div class="biz-field au-school">
+      <label class="biz-label" for="school">Your school</label>
+      {{ form.school(id="school", class="biz-input" + (" biz-input--error" if form.school.errors else ""), placeholder="e.g. Raymond College, Enugu", autocomplete="organization") }}
+      {% for e in form.school.errors %}
+      <p class="biz-field-error">{{ e }}</p>
+      {% endfor %}
+      <p class="au-hint">An admin checks every teacher account. You can play the game while you wait.</p>
+    </div>
+
     <div class="biz-field">
       <label class="biz-label" for="display_name">Display name</label>
       {{ form.display_name( id="display_name", class="biz-input" + ("

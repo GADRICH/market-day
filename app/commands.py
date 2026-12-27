@@ -39,5 +39,6 @@ def set_role(email: str, role: str):
     if user is None:
         raise click.ClickException(f"No account with email {email}")
     user.role = UserRole(role)
+    user.teacher_requested_at = None
     db.session.commit()
     click.echo(f"{user.email} is now a {role}.")

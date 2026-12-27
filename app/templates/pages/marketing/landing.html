@@ -180,8 +180,8 @@
           <h2 class="lp-h2" id="teach-h">Teachers see every decision</h2>
           <p>Each finished game is saved with the price, stock and profit for every day. Open a student's game to see what they decided and what happened next.</p>
           <p>The class page also shows which ideas your students have met, so you know what to discuss in the next lesson.</p>
-          <p>Teacher accounts are set up by the site admin. To see the game first, create a student account and play a day.</p>
-          <a href="{{ url_for('auth.register') }}" class="mk-btn mk-btn-dark lp-btn-big">Try the game</a>
+          <p>Choose Teacher when you create your account. An admin checks every teacher, because teachers can see students' games. You can play while you wait.</p>
+          <a href="{{ url_for('auth.register', type='teacher') }}" class="mk-btn mk-btn-dark lp-btn-big">Create a teacher account</a>
         </div>
         <figure class="lp-figure">
           {{ screen('class', 'The class page: students ranked by their best result, and how many have met each idea.', 2400, 1520) }}

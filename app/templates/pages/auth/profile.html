@@ -43,7 +43,8 @@ name / avatar. Referenced by GET/POST /auth/profile. #} {% extends
         <div class="biz-stat-row">
           <dt class="biz-stat-label">Role</dt>
           <dd class="biz-stat-value">
-            {{ current_user.role.value | title }}
+            {{ role_names.get(current_user.role.value, current_user.role.value) }}
+            {%- if current_user.is_waiting_for_teacher %} (teacher account waiting for approval){% endif %}
           </dd>
         </div>
         <div class="biz-stat-row">

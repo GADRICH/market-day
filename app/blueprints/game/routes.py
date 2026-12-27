@@ -134,7 +134,9 @@ def class_view():
         abort(403)
 
     students = db.session.execute(
-        select(User).where(User.role == UserRole.PLAYER).order_by(User.display_name)
+        select(User)
+        .where(User.role == UserRole.PLAYER, User.teacher_requested_at.is_(None))
+        .order_by(User.display_name)
     ).scalars().all()
 
     results = db.session.execute(

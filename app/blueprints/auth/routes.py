@@ -96,6 +96,8 @@ def register():
         return _post_login_redirect()
 
     form = RegisterForm()
+    if request.method == "GET" and request.args.get("type") == "teacher":
+        form.account_type.data = "teacher"
 
     if form.validate_on_submit():
         try:
@@ -105,6 +107,7 @@ def register():
                 password=form.password.data,
                 display_name=form.display_name.data,
                 ip_address=request.remote_addr,
+                teacher_school=form.school.data if form.account_type.data == "teacher" else None,
             )
             # Auto-login after registration
             _service.login(
@@ -112,10 +115,17 @@ def register():
                 password=form.password.data,
                 ip_address=request.remote_addr,
             )
-            flash(
-                f"Welcome to Strefia, {user.display_name}! Pick something to sell and open your stall.",
-                "success",
-            )
+            if user.is_waiting_for_teacher:
+                flash(
+                    f"Welcome to Strefia, {user.display_name}! An admin will check your teacher "
+                    "account. You can play the game while you wait.",
+                    "success",
+                )
+            else:
+                flash(
+                    f"Welcome to Strefia, {user.display_name}! Pick something to sell and open your stall.",
+                    "success",
+                )
             return redirect(url_for("game.play"))
 
         except EmailAlreadyRegisteredError as e:

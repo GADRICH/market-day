@@ -41,9 +41,13 @@ class AuthService:
         display_name: str | None = None,
         role: UserRole = UserRole.PLAYER,
         ip_address: str | None = None,
+        teacher_school: str | None = None,
     ) -> User:
         """
         Register a new user.
+
+        Pass teacher_school when they ask to be a teacher. They start as a
+        student and stay one until an admin approves the request.
 
         Raises:
             EmailAlreadyRegisteredError: if email is taken
@@ -64,6 +68,9 @@ class AuthService:
             display_name=display_name or username,
             role=role,
         )
+        if teacher_school:
+            user.teacher_school = teacher_school
+            user.teacher_requested_at = datetime.now(timezone.utc)
         user.set_password(password)
 
         self.user_repo.save(user)

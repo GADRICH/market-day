@@ -47,6 +47,11 @@ class User(UserMixin, TimestampMixin, db.Model):
     is_email_verified = db.Column(db.Boolean, nullable=False, default=False)
     last_login_at = db.Column(db.DateTime(timezone=True), nullable=True)
 
+    # Set while someone who signed up as a teacher waits for an admin to approve
+    # them. Until then they are a normal student account.
+    teacher_requested_at = db.Column(db.DateTime(timezone=True), nullable=True)
+    teacher_school = db.Column(db.String(150), nullable=True)
+
     # Relationships
     game_results = db.relationship(
         "GameResult", back_populates="user", lazy="dynamic", cascade="all, delete-orphan"
@@ -73,6 +78,10 @@ class User(UserMixin, TimestampMixin, db.Model):
     @property
     def is_teacher(self) -> bool:
         return self.role in (UserRole.TEACHER, UserRole.ADMIN)
+
+    @property
+    def is_waiting_for_teacher(self) -> bool:
+        return self.role == UserRole.PLAYER and self.teacher_requested_at is not None
 
     def __repr__(self) -> str:
         return f"<User id={self.id} email={self.email!r} role={self.role}>"
