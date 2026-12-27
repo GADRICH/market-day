@@ -134,7 +134,7 @@ def _register_template_globals(app: Flask) -> None:
             "asset_url": asset_url,
         }
 
-    def asset_url(filename: str) -> str:
+    def asset_url(filename: str, **kwargs) -> str:
         """Static URL with ?v=<file's last change>, so browsers fetch a new build."""
         import os
 
@@ -143,7 +143,7 @@ def _register_template_globals(app: Flask) -> None:
             version = int(os.path.getmtime(path))
         except OSError:
             version = 0
-        return url_for("static", filename=filename, v=version)
+        return url_for("static", filename=filename, v=version, **kwargs)
 
     @app.template_filter("naira")
     def naira_filter(value) -> str:
