@@ -326,6 +326,21 @@
 .mk-btn, .mk .biz-btn { padding-top: 11px; padding-bottom: 6px; }
 .mk-btn-sm { padding-top: 8px; padding-bottom: 4px; }
 
+/* ── "Are you sure?" (static/js/confirm.js) ─────────────────────────── */
+.mk-ask { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: none; }
+.mk-ask[open] { display: flex; align-items: flex-end; justify-content: center; }
+.mk-ask::backdrop { background: rgba(9, 34, 27, 0.7); }
+.mk-ask-card { width: 100%; padding: 24px 20px calc(24px + env(safe-area-inset-bottom)); border-radius: 20px 20px 0 0; background: #ffffff; color: var(--mk-ink); animation: mk-ask 0.25s ease; }
+.mk-ask h2 { margin: 0; font-family: var(--mk-display); font-weight: 800; font-size: 25px; line-height: 1.15; overflow-wrap: anywhere; }
+.mk-ask p { margin: 6px 0 0; }
+.mk-ask-buttons { display: grid; gap: 10px; margin-top: 22px; }
+.mk-ask-buttons .mk-btn { min-height: 54px; font-size: 20px; }
+@keyframes mk-ask { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (min-width: 640px) {
+  .mk-ask[open] { align-items: center; }
+  .mk-ask-card { max-width: 480px; padding: 26px; border-radius: 20px; }
+}
+
 /* ── Tables ──────────────────────────────────────────────────────────── */
 .mk-tablewrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 .mk-table { width: 100%; border-collapse: collapse; font-size: 14.5px; }
@@ -511,6 +526,7 @@ textarea.mk-input { min-height: 130px; resize: vertical; }
 
 @media (prefers-reduced-motion: reduce) {
   .mk-btn { transition: none; }
+  .mk-ask-card { animation: none; }
 }
 
 /* Phones: segmented controls become one even row */

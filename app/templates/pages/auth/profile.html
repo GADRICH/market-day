@@ -72,7 +72,7 @@ name / avatar. Referenced by GET/POST /auth/profile. #} {% extends
         </div>
         {% if current_user.teacher %}
         <p class="mb-4">You're in <strong>{{ current_user.teacher.display_name or current_user.teacher.username }}</strong>'s class. They can see your games.</p>
-        <form method="POST" action="{{ url_for('game.leave_class') }}" onsubmit="return confirm('Leave this class? Your teacher will no longer see your games.');">
+        <form method="POST" action="{{ url_for('game.leave_class') }}" data-confirm="Leave this class?" data-confirm-text="Your teacher will no longer see your games." data-confirm-yes="Leave class" data-confirm-no="Stay in class">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
           <button type="submit" class="mk-btn mk-btn-sm">Leave class</button>
         </form>
@@ -152,4 +152,5 @@ name / avatar. Referenced by GET/POST /auth/profile. #} {% extends
       </div>
     </div>
   </div>
+  <script src="{{ asset_url('js/confirm.js') }}"></script>
 {% endblock %}
