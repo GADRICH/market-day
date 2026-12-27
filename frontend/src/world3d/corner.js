@@ -1,7 +1,6 @@
 // The noisy corner of the market: a woman frying akara (bean cakes) with her
 // radio beside her, a boy waiting for his, and a small generator.
 import * as THREE from 'three';
-import { isCalling } from '../recordings.js';
 import { Person, LOOKS } from './people.js';
 import { Batch, M, box, rbox, cyl, canvas, makeHandUmbrella } from './world.js';
 
@@ -154,8 +153,7 @@ export function makeAkaraSeller() {
   const steam = new Smoke(map, { count: 7, at: [POT[0], OIL + 0.12, POT[2]], rise: 1.5, size: 0.6, color: '#ffffff', strength: 0.75 });
   group.add(steam.group);
   let shade = null,
-    t = 0,
-    calling = 0; // 0 to 1, how far her free arm is up
+    t = 0;
   return {
     group,
     buyer,
@@ -181,12 +179,8 @@ export function makeAkaraSeller() {
       bones[2].rotation.x += 0.22 * (1 - lift * 0.5);
       bones[5].rotation.set(-0.72 - lift * 0.35 + Math.sin(t * 3.1) * 0.09, 0, 0.12 + Math.cos(t * 3.1) * 0.12);
       bones[6].rotation.set(-0.62 - lift * 0.35, 0, 0.1);
-      // Her free hand rests, or waves people over while she calls them.
-      calling += ((isCalling() ? 1 : 0) - calling) * Math.min(1, dt * 7);
-      const c = calling;
-      bones[3].rotation.set(-0.3 - 0.9 * c, 0, 0.32 + 0.75 * c);
-      bones[4].rotation.set(-1.0 - (0.45 + Math.sin(t * 9) * 0.4) * c, 0, -0.5 + 0.5 * c);
-      bones[2].rotation.x -= 0.26 * c;
+      bones[3].rotation.set(-0.3, 0, 0.32);
+      bones[4].rotation.set(-1.0, 0, -0.5);
       spoon.rotation.x = 0.75 + lift * 0.4;
       buyer.nod = 0.5; // to the music
       buyer.pose(dt, 0);
