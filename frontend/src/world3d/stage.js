@@ -322,6 +322,12 @@ export class Stage {
     return stall.back ? -0.8 : this.tall ? 5.2 : 2.7;
   }
 
+  // Someone who will find the stall empty lets the last buyers go first.
+  tooSoon(p) {
+    return p.s.outcome === 'sold_out' && p.stall.stock > 0
+      && this.people.some((q) => q.stall === p.stall && q.s.outcome === 'bought' && !q.decided);
+  }
+
   // To a spot in the street a little way off the stall.
   approach(p) {
     if (p.near) {
@@ -400,9 +406,6 @@ export class Stage {
   shop(p, dt) {
     const s = p.stall,
       buying = p.s.outcome === 'bought';
-    // Nobody complains that it is sold out while there is still some on the table.
-    p.patience ??= 5;
-    if (p.s.outcome === 'sold_out' && s.stock > 0 && p.time > 0.5 && (p.patience -= dt) > 0) dt = 0;
     const t = (p.time += dt);
     p.rotation.y += turnTo(p.rotation.y, Math.PI + s.group.rotation.y + (p.slot - 1) * 0.22) * Math.min(1, dt * 7);
     if (buying) {
@@ -418,7 +421,8 @@ export class Stage {
     if (t > (buying ? 1.2 : 0.6)) this.decide(p);
     if (t > (buying ? 1.2 : 0.6) && p.s.words && !p.said) {
       p.said = true;
-      this.say(p, p.s.words);
+      // Nobody says it is sold out while there is still some on the table.
+      if (p.s.outcome !== 'sold_out' || s.stock <= 0) this.say(p, p.s.words);
     }
     if (t > (buying ? 2 : 1.7)) {
       p.shake = p.reach = 0;
@@ -440,7 +444,7 @@ export class Stage {
         // Take a place at the table once near it; until then walk up, or stand in line.
         const g = p.stall.group.position,
           near = Math.hypot(p.position.x - g.x, p.position.z - g.z) < 4.4;
-        const k = near ? [1, 0, 2].find((q) => !p.stall.slots[q]) : undefined;
+        const k = near && !this.tooSoon(p) ? [1, 0, 2].find((q) => !p.stall.slots[q]) : undefined;
         if (k === undefined) this.approach(p);
         else {
           p.stall.slots[k] = p;

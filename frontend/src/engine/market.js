@@ -270,7 +270,8 @@ export function runDay(state, decision) {
     } else {
       const gaveUp = bestAny === you && you.stock > 0 && !open(you) && value(you) >= 0; // your queue was too long
       outcome = gaveUp ? 'queue' : bestAny && value(bestAny) >= 0 ? 'sold_out' : 'too_expensive';
-      stallId = gaveUp ? 'you' : (bestOpen || bestAny).id;
+      // Someone who finds nothing left is at the empty stall, not at one they can't afford.
+      stallId = (gaveUp || outcome === 'sold_out' ? bestAny : bestOpen || bestAny).id;
       stats.leftMarket += 1;
       if (outcome === 'sold_out') stats.emptyHanded += 1; // could pay, but nothing was left
     }
