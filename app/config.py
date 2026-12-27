@@ -52,6 +52,7 @@ class BaseConfig:
 
     # ── Hosting ───────────────────────────────────────────────────────────────
     BEHIND_PROXY = False
+    PROXY_COUNT = int(os.environ.get("PROXY_COUNT", "1"))
 
     # ── Pagination ────────────────────────────────────────────────────────────
     ITEMS_PER_PAGE = 20
