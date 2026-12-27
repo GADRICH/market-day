@@ -12,7 +12,30 @@
     <h2 class="mk-h1">{{ played_count }} of {{ n }} student{{ 's' if n != 1 }} {{ 'has' if n == 1 else 'have' }} traded</h2>
     <p class="mk-lede">Ranked by each student's best game. Open a student's latest game below to see the decisions behind the result: pricing under cost, overbuying, or ignoring the news all show up day by day.</p>
   </div>
+  {% if current_user.is_admin %}
+  <a href="{{ url_for('game.class_view', show='mine' if everyone else none) }}" class="mk-btn">{{ 'Show only my class' if everyone else 'Show everyone' }}</a>
+  {% endif %}
 </header>
+
+<section class="mk-panel" aria-labelledby="code-h" style="margin-bottom: 20px">
+  <div class="mk-panel-body mk-gap-row" style="justify-content: space-between">
+    <div>
+      <h3 class="mk-h2" id="code-h">Your class code</h3>
+      <p class="mk-code" id="classCode">{{ class_code }}</p>
+      <p class="mk-sub">Students type it when they create an account, or on their profile page if they already have one.</p>
+    </div>
+    <button type="button" class="mk-btn mk-btn-dark" id="copyInvite" data-message="Join my class on Strefia. Go to {{ url_for('auth.register', _external=true) }} and enter the class code {{ class_code }}. If you already have an account, enter the code on your profile page.">Copy a message for students</button>
+  </div>
+</section>
+<script>
+  document.getElementById("copyInvite").addEventListener("click", function () {
+    var button = this, label = button.textContent;
+    navigator.clipboard.writeText(button.dataset.message).then(function () {
+      button.textContent = "Copied!";
+      setTimeout(function () { button.textContent = label; }, 1800);
+    });
+  });
+</script>
 
 <dl class="mk-ledger">
   <div><dt>Students</dt><dd class="num">{{ n }}</dd></div>
@@ -65,7 +88,7 @@
     <div class="mk-empty">
       <div class="mk-empty-art" aria-hidden="true">{% include "art/board.svg" %}</div>
       <h2>{{ 'No finished games yet' if rows else 'No students yet' }}</h2>
-      <p>{{ "When a student finishes all " ~ game_days ~ " market days, they'll be ranked here." if rows else "When your students create accounts and finish a game, they'll appear on this board." }}</p>
+      <p>{{ "When a student finishes all " ~ game_days ~ " market days, they'll be ranked here." if rows else "Give your students the class code above. They'll appear here once they join." }}</p>
     </div>
     {% endif %}
     {% for week, week_rows in later_weeks.items() %}
@@ -212,6 +235,32 @@
     </div>
   </details>
   {% endfor %}
+</section>
+{% endif %}
+
+{% set mine = rows | selectattr('student.teacher_id', 'equalto', current_user.id) | list %}
+{% if mine %}
+<section class="mk-panel mk-mt">
+  <details class="mk-details">
+    <summary><strong>Remove a student from your class</strong></summary>
+    <ul class="mk-rows" role="list">
+      {% for row in mine %}
+      <li class="mk-row">
+        <span class="mk-avatar sm">{{ (row.student.display_name or row.student.username)[0] | upper }}</span>
+        <span class="mk-row-main">
+          <span class="mk-row-title" style="display: block">{{ row.student.display_name or row.student.username }}</span>
+          <span class="mk-row-meta"><span>{{ row.student.username }}</span></span>
+        </span>
+        <span class="mk-row-side">
+          <form method="POST" action="{{ url_for('game.remove_student', student_id=row.student.id) }}" onsubmit="return confirm('Remove {{ row.student.username }} from your class? Their account and games are kept.');">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            <button type="submit" class="mk-btn mk-btn-sm">Remove</button>
+          </form>
+        </span>
+      </li>
+      {% endfor %}
+    </ul>
+  </details>
 </section>
 {% endif %}
 {% endblock %}

@@ -43,7 +43,8 @@ name / avatar. Referenced by GET/POST /auth/profile. #} {% extends
         <div class="biz-stat-row">
           <dt class="biz-stat-label">Role</dt>
           <dd class="biz-stat-value">
-            {{ current_user.role.value | title }}
+            {{ role_names.get(current_user.role.value, current_user.role.value) }}
+            {%- if current_user.is_waiting_for_teacher %} (teacher account waiting for approval){% endif %}
           </dd>
         </div>
         <div class="biz-stat-row">
@@ -64,6 +65,30 @@ name / avatar. Referenced by GET/POST /auth/profile. #} {% extends
     </div>
     {# ── Right column: editable forms, stacked ──────────────────────────── #}
     <div class="flex flex-col gap-4">
+      {% if not current_user.is_teacher %}
+      <div class="biz-card" id="class">
+        <div class="biz-card-header">
+          <span class="biz-card-title">My class</span>
+        </div>
+        {% if current_user.teacher %}
+        <p class="mb-4">You're in <strong>{{ current_user.teacher.display_name or current_user.teacher.username }}</strong>'s class. They can see your games.</p>
+        <form method="POST" action="{{ url_for('game.leave_class') }}" onsubmit="return confirm('Leave this class? Your teacher will no longer see your games.');">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <button type="submit" class="mk-btn mk-btn-sm">Leave class</button>
+        </form>
+        {% else %}
+        <form method="POST" action="{{ url_for('game.join_class') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <div class="biz-field">
+            <label class="biz-label" for="class_code">Class code</label>
+            <input type="text" id="class_code" name="class_code" class="biz-input" placeholder="e.g. K7M2QX" maxlength="20" autocomplete="off" autocapitalize="characters" required />
+          </div>
+          <p class="text-xs mt-2" style="color: var(--text-tertiary)">Ask your teacher for the code. Once you join, they can see your games.</p>
+          <button type="submit" class="biz-btn biz-btn-primary mt-4">Join class</button>
+        </form>
+        {% endif %}
+      </div>
+      {% endif %}
       <div class="biz-card">
         <div class="biz-card-header">
           <span class="biz-card-title">Update profile</span>

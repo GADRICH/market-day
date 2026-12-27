@@ -51,6 +51,13 @@ def _generate_temp_password(length: int = 12) -> str:
     return "".join(secrets.choice(alphabet) for _ in range(length))
 
 
+def _waiting_teachers():
+    """Students who asked to be teachers and have not had an answer, oldest first."""
+    return User.query.filter(
+        User.role == UserRole.PLAYER, User.teacher_requested_at.isnot(None)
+    ).order_by(User.teacher_requested_at)
+
+
 @admin_bp.route("/")
 @admin_required
 def index():
@@ -72,6 +79,7 @@ def index():
         "player_count": user_counts.get(UserRole.PLAYER, 0),
         "teacher_count": user_counts.get(UserRole.TEACHER, 0),
         "admin_count": user_counts.get(UserRole.ADMIN, 0),
+        "waiting_teachers": _waiting_teachers().count(),
         "total_games": total_games,
         "players_who_played": players_who_played,
         "grade_counts": grade_counts,
@@ -90,7 +98,8 @@ def users():
     # and never survives a plain page refresh or gets left sitting in session.
     reset_result = session.pop("reset_password_result", None)
     return render_template(
-        "pages/admin/users.html", users=all_users, reset_result=reset_result
+        "pages/admin/users.html", users=all_users, reset_result=reset_result,
+        waiting=_waiting_teachers().all(),
     )
 
 
@@ -213,6 +222,56 @@ def reset_password(user_id):
         f"Password for {target.display_name or target.username} has been reset.",
         "success",
     )
+    return redirect(url_for("admin.users"))
+
+
+@admin_bp.route("/users/<int:user_id>/teacher", methods=["POST"])
+@admin_required
+def set_teacher(user_id):
+    """
+    Decide who is a teacher. Teachers can see their students' games, so only
+    an admin can turn an account into one.
+
+    decision=approve  — make this student a teacher
+    decision=decline  — turn down their request; they stay a student
+    decision=remove   — turn a teacher back into a student
+    """
+    target = User.query.get_or_404(user_id)
+    name = target.display_name or target.username
+    decision = request.form.get("decision")
+
+    if decision == "approve" and target.role == UserRole.PLAYER:
+        target.set_role(UserRole.TEACHER)
+        title = "You're now a teacher on Strefia"
+        message = "Open My class to find your class code. Give it to your students so they can join."
+        result = f"{name} is now a teacher."
+    elif decision == "decline" and target.is_waiting_for_teacher:
+        title = "Your teacher account wasn't approved"
+        message = "You can still play Strefia as a student. Contact the site admin if you think this is a mistake."
+        result = f"{name} stays a student."
+    elif decision == "remove" and target.role == UserRole.TEACHER:
+        target.set_role(UserRole.PLAYER)
+        title = "Your account is now a student account"
+        message = "You can still play Strefia. Contact the site admin if you think this is a mistake."
+        result = f"{name} is now a student."
+    else:
+        flash("That account has already changed. Nothing was done.", "error")
+        return redirect(url_for("admin.users"))
+
+    target.teacher_requested_at = None
+    db.session.add(Notification(
+        user_id=target.id,
+        notification_type=NotificationType.INFO,
+        title=title,
+        message=message,
+    ))
+    _log(AuditAction.ADMIN_ACTION, payload={
+        "action": f"teacher_{decision}",
+        "target_user_id": target.id,
+        "target_username": target.username,
+    })
+    db.session.commit()
+    flash(result, "success")
     return redirect(url_for("admin.users"))
 
 

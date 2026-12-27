@@ -35,6 +35,11 @@ def _login(client, user):
         sess["_fresh"] = True
 
 
+def _join(student, teacher):
+    """Put a student in this teacher's class."""
+    student.teacher = teacher
+
+
 def _make_user(db_session, name, role=UserRole.PLAYER):
     u = User(email=f"{name}@example.com", username=name, display_name=name.title(), role=role, is_active=True)
     u.set_password("Password123!")
@@ -104,6 +109,7 @@ def test_save_result_rejects_games_that_never_happened(authenticated_client, db_
 
 
 def test_answers_are_marked_on_the_server_and_only_once(client, db_session, sample_user, sample_teacher):
+    _join(sample_user, sample_teacher)
     _login(client, sample_user)
     days = [{**_DAY, "guess": "none"}] + [_DAY] * (GAME_DAYS - 1)
     client.post("/game/api/results", json=_game(days=days))
@@ -182,7 +188,9 @@ def _old_game(db_session, user, final_cash):
 
 
 def test_games_of_the_old_length_are_ranked_separately(client, db_session, sample_user, sample_teacher):
+    _join(sample_user, sample_teacher)
     other = _make_user(db_session, "ngozi")
+    _join(other, sample_teacher)
     _old_game(db_session, other, 88_880)
     _login(client, sample_user)
     client.post("/game/api/results", json=_game())
@@ -218,6 +226,7 @@ def test_history_lists_my_games(authenticated_client):
 
 
 def test_class_view_is_for_teachers_only(client, db_session, sample_user, sample_teacher):
+    _join(sample_user, sample_teacher)
     _login(client, sample_user)
     client.post("/game/api/results", json=_game())
     assert client.get("/game/class").status_code == 403
@@ -250,6 +259,7 @@ def test_admin_games_page(client, db_session, sample_user):
 
 
 def test_week_two_opens_after_finishing_week_one(client, db_session, sample_user, sample_teacher):
+    _join(sample_user, sample_teacher)
     _login(client, sample_user)
     assert 'data-open-week="1"' in client.get("/play").get_data(as_text=True)
     _old_game(db_session, sample_user, 90000)  # a 12-day game doesn't open it
@@ -263,6 +273,7 @@ def test_week_two_opens_after_finishing_week_one(client, db_session, sample_user
 
 
 def test_week_two_games_are_ranked_separately(client, db_session, sample_user, sample_teacher):
+    _join(sample_user, sample_teacher)
     _login(client, sample_user)
     client.post("/game/api/results", json=_game())
     resp = client.post("/game/api/results", json=_game(week=2))  # the same seed is a different game
@@ -282,6 +293,7 @@ def test_week_two_games_are_ranked_separately(client, db_session, sample_user, s
 
 
 def test_week_three_replays_helpers_and_offers(client, db_session, sample_user, sample_teacher):
+    _join(sample_user, sample_teacher)
     _login(client, sample_user)
     days = [{"price": 105, "bought": 50, "upgrades": [], "helpers": 1, "deal": False} for _ in range(GAME_DAYS)]
     resp = client.post("/game/api/results", json=_game(week=3, days=days))
@@ -300,6 +312,7 @@ def test_week_three_replays_helpers_and_offers(client, db_session, sample_user, 
 
 
 def test_week_four_shows_the_wider_economy(client, db_session, sample_user, sample_teacher):
+    _join(sample_user, sample_teacher)
     _login(client, sample_user)
     resp = client.post("/game/api/results", json=_game(week=4))
     assert resp.status_code == 201

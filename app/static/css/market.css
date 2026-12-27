@@ -122,9 +122,6 @@
 }
 .mk-name { display: grid; gap: 3px; }
 .mk-tagline { font-family: var(--mk-body); font-weight: 400; font-size: 13px; line-height: 1.1; color: var(--mk-on-dark-muted); }
-.mk-logo {
-  width: 30px; height: 30px; flex-shrink: 0;
-}
 
 .mk-content { position: relative; }
 .mk-content {
@@ -469,6 +466,7 @@ textarea.mk-input { min-height: 130px; resize: vertical; }
 .mk-notice.good { background: var(--mk-profit-bg); }
 .mk-notice.warn { background: var(--mk-warn-bg); }
 .mk-notice-title { font-weight: 700; margin: 0 0 2px; }
+.mk-code { font-family: 'JetBrains Mono', ui-monospace, Consolas, monospace; font-weight: 700; font-size: 34px; line-height: 1.1; letter-spacing: 0.12em; }
 .mk-secret {
   font-family: 'JetBrains Mono', ui-monospace, Consolas, monospace; font-size: 16px; background: #ffffff;
   border: 0; border-radius: 8px; padding: 10px 12px; flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap;
@@ -540,7 +538,6 @@ body.mk { min-height: 100vh; }
 .lp .mk-wordmark, .au-page .mk-wordmark { font-family: 'Grandstander', 'Trebuchet MS', sans-serif; color: var(--mk-dark); font-size: 22px; }
 .lp .mk-wordmark b, .au-page .mk-wordmark b { color: inherit; }
 .lp .mk-tagline, .au-page .mk-tagline { color: #17362e; font-weight: 500; }
-.lp .mk-logo, .au-page .mk-logo { width: 36px; height: 36px; }
 .lp .mk-btn, .au-page .biz-btn { font-weight: 600; font-size: 16px; padding-top: 8px; padding-bottom: 8px; border-radius: 8px; }
 .lp .mk-btn-sm { font-size: 15px; padding: 6px 14px; min-height: 40px; }
 .lp .lp-btn-big { min-height: 52px; padding: 10px 22px; font-size: 17px; }
@@ -570,6 +567,17 @@ body.mk { min-height: 100vh; }
 }
 .au-panel .pw-toggle:hover { color: var(--mk-ink); }
 .au-panel .pw-toggle:focus-visible { outline: 3px solid var(--mk-gold); outline-offset: 0; }
+/* Student or teacher? Teachers give a school, students can give a class code. */
+.au-type { border: 0; margin: 0; padding: 0; }
+.au-type-options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 6px; }
+.au-type-options label { position: relative; cursor: pointer; }
+.au-type-options input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; cursor: pointer; }
+.au-type-options span { display: flex; align-items: center; justify-content: center; min-height: 48px; border: 1px solid var(--mk-ink-2); border-radius: 8px; font-weight: 600; font-size: 16px; color: var(--mk-ink); }
+.au-type-options input:checked + span { background: var(--mk-dark); border-color: var(--mk-dark); color: #ffffff; }
+.au-type-options input:focus-visible + span { outline: 3px solid var(--mk-gold); outline-offset: 1px; }
+.au-page form:has(input[value="student"]:checked) .au-school,
+.au-page form:has(input[value="teacher"]:checked) .au-code { display: none; }
+.au-panel .au-hint { font-size: 14px; margin-top: 6px; }
 .au-panel input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--mk-dark); }
 @media (min-width: 900px) {
   .au-main { padding: 28px 40px 48px; }
@@ -592,7 +600,6 @@ body.mk { min-height: 100vh; }
 .lp .mk-wordmark { color: #ffffff; font-size: 34px; gap: 10px; }
 .lp .mk-wordmark b { color: var(--mk-gold); }
 .lp .mk-tagline { color: var(--mk-gold); font-size: 15px; font-weight: 700; }
-.lp .mk-logo { width: 52px; height: 52px; }
 .lp .mk-name { gap: 2px; }
 .lp-links { display: none; margin-left: 20px; }
 .lp-links a, .lp-signin { color: #ffffff; white-space: nowrap; font-size: 16px; font-weight: 500; padding: 10px 12px; text-decoration: none; }
@@ -716,7 +723,6 @@ body.mk { min-height: 100vh; }
 /* Small phones: the first button on the page is already "Start playing" */
 @media (max-width: 439px) { .lp-nav-actions .mk-btn { display: none; } }
 @media (max-width: 355px) {
-  .lp .mk-logo { width: 40px; height: 40px; }
   .lp .mk-tagline { font-size: 13px; }
   .lp-signin { padding-right: 0; }
   .lp .lp-h1 { font-size: 31px; }

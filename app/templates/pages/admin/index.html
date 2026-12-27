@@ -12,6 +12,9 @@
   {%- elif kind == 'impersonate_start' -%}Viewed the site as {{ p.get('target_username') }}
   {%- elif kind == 'admin_login_as' -%}Logged in as {{ p.get('target_username') }}
   {%- elif kind == 'reset_password' -%}Reset the password for {{ p.get('target_username') }}
+  {%- elif kind == 'teacher_approve' -%}Made {{ p.get('target_username') }} a teacher
+  {%- elif kind == 'teacher_decline' -%}Declined {{ p.get('target_username') }} as a teacher
+  {%- elif kind == 'teacher_remove' -%}Turned {{ p.get('target_username') }} back into a student
   {%- elif kind == 'disable_account' -%}Disabled an account
   {%- else -%}{{ log.action.value.replace('_', ' ') | capitalize }}
   {%- endif -%}
@@ -27,6 +30,15 @@
     <a href="{{ url_for('admin.announcements') }}" class="mk-btn mk-btn-go">{{ icon('megaphone') }}Post a notice</a>
   </div>
 </header>
+
+{% if waiting_teachers %}
+<div class="mk-notice" style="margin-bottom: 20px">
+  <div class="mk-gap-row" style="justify-content: space-between">
+    <p class="mk-notice-title">{{ waiting_teachers }} {{ 'person is' if waiting_teachers == 1 else 'people are' }} waiting to be approved as {{ 'a teacher' if waiting_teachers == 1 else 'teachers' }}</p>
+    <a href="{{ url_for('admin.users') }}#waiting" class="mk-btn mk-btn-sm mk-btn-dark">Review</a>
+  </div>
+</div>
+{% endif %}
 
 <dl class="mk-ledger">
   <div><dt>People</dt><dd class="num">{{ total_users }}</dd><span class="note">{{ player_count }} student{{ 's' if player_count != 1 }} · {{ teacher_count }} teacher{{ 's' if teacher_count != 1 }} · {{ admin_count }} admin{{ 's' if admin_count != 1 }}</span></div>
