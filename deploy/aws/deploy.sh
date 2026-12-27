@@ -27,18 +27,12 @@ echo "==> Updating the service and Nginx settings"
 install -m 644 deploy/aws/strefia.service /etc/systemd/system/strefia.service
 systemctl daemon-reload
 systemctl enable --quiet strefia
-install -m 644 deploy/aws/nginx-strefia.conf /etc/nginx/conf.d/strefia.conf
-if ! nginx -t -q; then
-  rm /etc/nginx/conf.d/strefia.conf # never leave the blog with broken settings
-  echo "Nginx didn't accept the new settings, so they were removed. The blog is not affected." >&2
-  exit 1
-fi
-systemctl reload nginx
+deploy/aws/nginx.sh
 
 echo "==> Restarting Strefia"
 systemctl restart strefia
 for _ in {1..20}; do
-  if curl -fsS -o /dev/null -H "Host: strefia.deploydiary.com" http://127.0.0.1/auth/login 2>/dev/null; then
+  if curl -fsS -o /dev/null http://127.0.0.1:8001/auth/login 2>/dev/null; then
     echo "Deployed. Strefia is running."
     exit 0
   fi

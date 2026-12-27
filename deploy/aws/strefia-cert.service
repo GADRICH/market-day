@@ -1,0 +1,10 @@
+# Renews the certificate when it is close to running out. Started by strefia-cert.timer.
+
+[Unit]
+Description=Renew Strefia's certificate
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/opt/certbot/bin/certbot renew --quiet
