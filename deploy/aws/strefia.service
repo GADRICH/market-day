@@ -1,0 +1,29 @@
+# systemd keeps Strefia running: it starts Gunicorn at boot, restarts it if it
+# crashes and collects its logs (sudo journalctl -u strefia -f).
+# Installed to /etc/systemd/system/strefia.service by deploy.sh.
+
+[Unit]
+Description=Strefia (Gunicorn)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=strefia
+Group=strefia
+WorkingDirectory=/opt/strefia
+EnvironmentFile=/etc/strefia/app.env
+ExecStart=/opt/strefia/venv/bin/gunicorn --config gunicorn.conf.py --bind 127.0.0.1:8001 wsgi:app
+Restart=on-failure
+RestartSec=5
+
+# The blog runs on this server too. If Strefia ever uses too much memory,
+# only Strefia is restarted.
+MemoryMax=400M
+
+NoNewPrivileges=true
+ProtectSystem=full
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

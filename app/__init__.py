@@ -36,10 +36,11 @@ def create_app(config_name: str = "development") -> Flask:
     # DATABASE_URL through properties, which only resolve on an instance.
     app.config.from_object(config_by_name[config_name]())
 
-    # Behind a hosting proxy (Render, nginx) trust one hop of X-Forwarded-*
-    # headers so client IPs (rate limiting) and https URLs are correct.
+    # Behind a hosting proxy (Render, nginx) trust X-Forwarded-* headers so client
+    # IPs (rate limiting) and https URLs are correct. PROXY_COUNT is how many
+    # servers add their address on the way: 1 on Render, 2 on AWS (CloudFront, nginx).
     if app.config.get("BEHIND_PROXY"):
-        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=app.config["PROXY_COUNT"], x_proto=1, x_host=1)
 
     # ── Initialise extensions ─────────────────────────────────────────────────
     db.init_app(app)
