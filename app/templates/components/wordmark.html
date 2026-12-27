@@ -1,9 +1,8 @@
 {#
-  components/wordmark.html — the Strefia logo: the stall, the name and,
-  where there is room, the tagline. The name joins "street" and "afia".
+  components/wordmark.html — the Strefia name and, where there is
+  room, the tagline. The name joins "street" and "afia".
   Goes inside <a class="mk-wordmark">.
 #}
 {% macro wordmark(tagline=true) -%}
-<img src="{{ url_for('static', filename='img/favicon.svg') }}" class="mk-logo" alt="" />
 <span class="mk-name"><span>Stre<b>fia</b></span>{% if tagline %}<span class="mk-tagline">The street market game</span>{% endif %}</span>
 {%- endmacro %}
