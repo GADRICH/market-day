@@ -7,16 +7,19 @@ GET  /play                   — the game page (React app mounts here)
 POST /game/api/results       — save a finished game (called by the React app)
 GET  /game/api/leaderboard   — class leaderboard, best game per student
 GET  /game/history           — the current student's past games
-GET  /game/class             — teacher view: how every student played
+GET  /game/class             — teacher view: how their own students played
+POST /game/class/join        — a student joins a class with its code
+POST /game/class/leave       — a student leaves their class
+POST /game/class/remove/<id> — a teacher takes a student out of their class
 """
 
 from __future__ import annotations
-from flask import render_template, request, jsonify, abort
+from flask import render_template, request, jsonify, abort, flash, redirect, url_for
 from flask_login import login_required, current_user
-from sqlalchemy import select, func
+from sqlalchemy import select, func, or_
 
 from app.blueprints.game import game_bp
-from app.extensions import db
+from app.extensions import db, limiter
 from app.models.game import GameResult, GAME_DAYS, PRODUCTS, WEEKS
 from app.models.user import User, UserRole
 from app.services.game_replay import replay_game
@@ -132,15 +135,26 @@ def history():
 def class_view():
     if not current_user.is_teacher:
         abort(403)
+    class_code = current_user.ensure_class_code()
+    db.session.commit()
+
+    # Teachers see their own class. Admins see everyone, or only their class with ?show=mine.
+    everyone = current_user.is_admin and request.args.get("show") != "mine"
+    if everyone:
+        which_students = [User.role == UserRole.PLAYER, User.teacher_requested_at.is_(None)]
+    else:
+        which_students = [User.teacher_id == current_user.id]
 
     students = db.session.execute(
         select(User)
-        .where(User.role == UserRole.PLAYER, User.teacher_requested_at.is_(None))
+        .where(*which_students)
         .order_by(User.display_name)
     ).scalars().all()
 
     results = db.session.execute(
-        select(GameResult).order_by(GameResult.created_at.desc())
+        select(GameResult)
+        .where(GameResult.user_id.in_([s.id for s in students]))
+        .order_by(GameResult.created_at.desc())
     ).scalars().all()
     by_user: dict[int, list[GameResult]] = {}
     for r in results:
@@ -174,6 +188,8 @@ def class_view():
     return render_template(
         "pages/game/class.html",
         rows=rows,
+        class_code=class_code,
+        everyone=everyone,
         later_weeks={
             w: sorted((r for r in rows if w in r["later"]), key=lambda r: -r["later"][w].final_cash)
             for w in WEEKS if any(w in r["later"] for r in rows)
@@ -184,6 +200,45 @@ def class_view():
         concept_counts=concept_counts,
         quiz_scores=_quiz_scores(results),
     )
+
+
+@game_bp.route("/game/class/join", methods=["POST"])
+@login_required
+@limiter.limit("20 per hour", key_func=lambda: f"join-{current_user.get_id()}")  # stops guessing codes
+def join_class():
+    """A student joins a class with its code, or moves to another one."""
+    teacher = User.teacher_with_code(request.form.get("class_code"))
+    if current_user.is_teacher:
+        flash("Only students can join a class.", "error")
+    elif teacher is None:
+        flash("We can't find that class. Check the code with your teacher.", "error")
+    else:
+        current_user.teacher = teacher
+        db.session.commit()
+        flash(f"You're in {teacher.display_name or teacher.username}'s class.", "success")
+    return redirect(url_for("auth.profile"))
+
+
+@game_bp.route("/game/class/leave", methods=["POST"])
+@login_required
+def leave_class():
+    current_user.teacher = None
+    db.session.commit()
+    flash("You've left the class. Your games are still saved.", "success")
+    return redirect(url_for("auth.profile"))
+
+
+@game_bp.route("/game/class/remove/<int:student_id>", methods=["POST"])
+@login_required
+def remove_student(student_id):
+    """A teacher takes someone out of their own class."""
+    student = db.session.get(User, student_id)
+    if not current_user.is_teacher or student is None or student.teacher_id != current_user.id:
+        abort(404)
+    student.teacher = None
+    db.session.commit()
+    flash(f"{student.display_name or student.username} is no longer in your class.", "success")
+    return redirect(url_for("game.class_view", show="mine" if current_user.is_admin else None))
 
 
 def _quiz_scores(results: list[GameResult]) -> list[dict]:
@@ -309,11 +364,25 @@ def leaderboard():
     games_played = db.session.execute(
         select(func.count(GameResult.id)).where(GameResult.user_id == current_user.id)
     ).scalar_one()
+    people = _on_my_board(current_user)
     return jsonify({
-        "entries": _top_ten(GameResult.game_days == GAME_DAYS, GameResult.week == week),
-        "old_entries": _top_ten(GameResult.game_days != GAME_DAYS),
+        "entries": _top_ten(*people, GameResult.game_days == GAME_DAYS, GameResult.week == week),
+        "old_entries": _top_ten(*people, GameResult.game_days != GAME_DAYS),
         "your_games": games_played,
     })
+
+
+def _on_my_board(user: User) -> list:
+    """
+    Whose names this person may see on the leaderboard: their own class and its
+    teacher. Students without a class share a board; admins see everyone.
+    """
+    if user.is_admin:
+        return []
+    teacher_id = user.id if user.is_teacher else user.teacher_id
+    if teacher_id is None:
+        return [User.role == UserRole.PLAYER, User.teacher_id.is_(None)]
+    return [or_(User.teacher_id == teacher_id, User.id == teacher_id)]
 
 
 def _top_ten(*which_games) -> list[dict]:

@@ -229,7 +229,7 @@ def reset_password(user_id):
 @admin_required
 def set_teacher(user_id):
     """
-    Decide who is a teacher. Teachers can see every student's games, so only
+    Decide who is a teacher. Teachers can see their students' games, so only
     an admin can turn an account into one.
 
     decision=approve  — make this student a teacher
@@ -241,16 +241,16 @@ def set_teacher(user_id):
     decision = request.form.get("decision")
 
     if decision == "approve" and target.role == UserRole.PLAYER:
-        target.role = UserRole.TEACHER
+        target.set_role(UserRole.TEACHER)
         title = "You're now a teacher on Strefia"
-        message = "Open My class to see how your students are doing."
+        message = "Open My class to find your class code. Give it to your students so they can join."
         result = f"{name} is now a teacher."
     elif decision == "decline" and target.is_waiting_for_teacher:
         title = "Your teacher account wasn't approved"
         message = "You can still play Strefia as a student. Contact the site admin if you think this is a mistake."
         result = f"{name} stays a student."
     elif decision == "remove" and target.role == UserRole.TEACHER:
-        target.role = UserRole.PLAYER
+        target.set_role(UserRole.PLAYER)
         title = "Your account is now a student account"
         message = "You can still play Strefia. Contact the site admin if you think this is a mistake."
         result = f"{name} is now a student."

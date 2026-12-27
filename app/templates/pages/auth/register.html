@@ -33,6 +33,15 @@
       <p class="au-hint">An admin checks every teacher account. You can play the game while you wait.</p>
     </div>
 
+    <div class="biz-field au-code">
+      <label class="biz-label" for="class_code">Class code <span style="font-weight: 400">(if your teacher gave you one)</span></label>
+      {{ form.class_code(id="class_code", class="biz-input" + (" biz-input--error" if form.class_code.errors else ""), placeholder="e.g. K7M2QX", autocomplete="off", autocapitalize="characters") }}
+      <p class="text-xs mt-2" style="color: var(--text-tertiary)">Your teacher will be able to see your games.</p>
+      {% for e in form.class_code.errors %}
+      <p class="biz-field-error">{{ e }}</p>
+      {% endfor %}
+    </div>
+
     <div class="biz-field">
       <label class="biz-label" for="display_name">Display name</label>
       {{ form.display_name( id="display_name", class="biz-input" + ("

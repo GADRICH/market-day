@@ -42,12 +42,14 @@ class AuthService:
         role: UserRole = UserRole.PLAYER,
         ip_address: str | None = None,
         teacher_school: str | None = None,
+        class_code: str | None = None,
     ) -> User:
         """
         Register a new user.
 
         Pass teacher_school when they ask to be a teacher. They start as a
         student and stay one until an admin approves the request.
+        Pass class_code to put a student straight into their teacher's class.
 
         Raises:
             EmailAlreadyRegisteredError: if email is taken
@@ -68,6 +70,7 @@ class AuthService:
             display_name=display_name or username,
             role=role,
         )
+        user.teacher = User.teacher_with_code(class_code)
         if teacher_school:
             user.teacher_school = teacher_school
             user.teacher_requested_at = datetime.now(timezone.utc)

@@ -108,6 +108,7 @@ def register():
                 display_name=form.display_name.data,
                 ip_address=request.remote_addr,
                 teacher_school=form.school.data if form.account_type.data == "teacher" else None,
+                class_code=form.class_code.data if form.account_type.data == "student" else None,
             )
             # Auto-login after registration
             _service.login(
@@ -119,6 +120,11 @@ def register():
                 flash(
                     f"Welcome to Strefia, {user.display_name}! An admin will check your teacher "
                     "account. You can play the game while you wait.",
+                    "success",
+                )
+            elif user.teacher:
+                flash(
+                    f"Welcome to Strefia, {user.display_name}! You're in {user.teacher.display_name}'s class.",
                     "success",
                 )
             else:

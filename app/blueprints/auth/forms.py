@@ -5,6 +5,7 @@ WTForms for authentication.
 """
 
 from flask_wtf import FlaskForm
+from app.models.user import User
 from wtforms import StringField, PasswordField, BooleanField, EmailField, RadioField
 from wtforms.validators import (
     DataRequired, Email, Length, EqualTo, Regexp, Optional, ValidationError
@@ -84,6 +85,12 @@ class RegisterForm(FlaskForm):
         ],
         render_kw={"placeholder": "Repeat password", "autocomplete": "new-password"},
     )
+
+    class_code = StringField("Class code", validators=[Length(max=20, message="That class code is too long.")])
+
+    def validate_class_code(self, field):
+        if self.account_type.data == "student" and (field.data or "").strip() and not User.teacher_with_code(field.data):
+            raise ValidationError("We can't find that class. Check the code with your teacher, or leave it empty.")
 
     def validate_school(self, field):
         if self.account_type.data == "teacher" and not field.data:

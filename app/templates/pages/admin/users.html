@@ -37,7 +37,7 @@
   <div class="mk-panel-head">
     <div>
       <h3 class="mk-h2" id="waiting-h">Waiting to be teachers <span class="count">({{ waiting | length }})</span></h3>
-      <p class="mk-sub">Teachers can see every student's games. Approve only people you know or have checked with their school.</p>
+      <p class="mk-sub">Teachers can see the games of students who join their class. Approve only people you know or have checked with their school.</p>
     </div>
   </div>
   <ul class="mk-rows" role="list">
@@ -106,7 +106,7 @@
         {% endif %}
         {% if not u.is_admin and not u.is_waiting_for_teacher %}
         {% set teacher = u.role.value == 'teacher' %}
-        <form method="POST" action="{{ url_for('admin.set_teacher', user_id=u.id) }}" onsubmit="return confirm('{{ 'Turn ' ~ u.username ~ ' back into a student?' if teacher else 'Make ' ~ u.username ~ ' a teacher? They will be able to see the games of every student.' }}');">
+        <form method="POST" action="{{ url_for('admin.set_teacher', user_id=u.id) }}" onsubmit="return confirm('{{ 'Turn ' ~ u.username ~ ' back into a student?' if teacher else 'Make ' ~ u.username ~ ' a teacher?' }}');">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
           <button type="submit" name="decision" value="{{ 'remove' if teacher else 'approve' }}" class="mk-btn mk-btn-sm">{{ 'Make student' if teacher else 'Make teacher' }}</button>
         </form>

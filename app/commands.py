@@ -38,7 +38,6 @@ def set_role(email: str, role: str):
     user = db.session.execute(db.select(User).where(User.email == email.lower().strip())).scalar_one_or_none()
     if user is None:
         raise click.ClickException(f"No account with email {email}")
-    user.role = UserRole(role)
-    user.teacher_requested_at = None
+    user.set_role(UserRole(role))
     db.session.commit()
     click.echo(f"{user.email} is now a {role}.")
