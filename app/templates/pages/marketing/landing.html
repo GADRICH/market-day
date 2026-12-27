@@ -202,12 +202,18 @@
     </div>
   </section>
 
-  <section class="lp-section" id="maker" aria-labelledby="maker-h">
-    <div class="lp-wrap lp-split">
-      <h2 class="lp-h2" id="maker-h">Built by Richard Ozoeze</h2>
-      <div class="lp-maker">
-        <p>I designed and built Strefia to make economics something you <em>do</em>, not just read about. Every shopper, rival and news event follows simple rules taken from real markets, so the lessons come from your own choices: price too high and shoppers walk away; buy too much and stock goes to waste.</p>
+  {# The developer's note, chalked on the same kind of board the stalls use for prices #}
+  <section class="lp-note" id="maker" aria-labelledby="maker-h">
+    <div class="lp-wrap">
+      <div class="lp-board">
+        <h2 id="maker-h">A note from the developer</h2>
+        <p class="lp-note-lead">I designed and built Strefia to make economics something you <em>do</em>, not just read about.</p>
+        <p>Every shopper, rival and news event follows simple rules taken from real markets, so the lessons come from your own choices: price too high and shoppers walk away; buy too much and stock goes to waste.</p>
+        <p class="lp-note-name">Richard Ozoeze</p>
       </div>
+    </div>
+    <div class="lp-cloth" aria-hidden="true">
+      <img src="{{ url_for('static', filename='game/pictures/tray-puffpuff-3.webp') }}" width="664" height="328" alt="" loading="lazy" />
     </div>
   </section>
 
@@ -225,13 +231,24 @@
 
 <footer class="lp-footer">
   <div class="lp-wrap lp-footer-inner">
-    <span>© {{ now.year }} Strefia</span>
-    <nav class="mk-gap-row" aria-label="Footer">
-      <a href="#how">How it works</a>
-      <a href="#teachers">For teachers</a>
-      <a href="{{ url_for('auth.login') }}">Sign in</a>
-      <a href="{{ url_for('auth.register') }}">Create account</a>
+    <a href="#main" class="mk-wordmark" aria-label="Strefia, back to the top">
+      {{ wordmark() }}
+    </a>
+    <nav class="lp-footer-links" aria-label="Footer">
+      <div>
+        <h2>The game</h2>
+        <a href="#how">How it works</a>
+        <a href="#watch">See how to play</a>
+        <a href="#learn">What students learn</a>
+      </div>
+      <div>
+        <h2>Get started</h2>
+        <a href="{{ url_for('auth.register') }}">Create account</a>
+        <a href="{{ url_for('auth.login') }}">Sign in</a>
+        <a href="#teachers">For teachers</a>
+      </div>
     </nav>
+    <p class="lp-footer-legal">© {{ now.year }} Strefia</p>
   </div>
 </footer>
 <script type="module" src="{{ asset_url('game/home.js') }}"></script>
