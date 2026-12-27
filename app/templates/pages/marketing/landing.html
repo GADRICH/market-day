@@ -95,6 +95,17 @@
     </div>
   </section>
 
+  <section class="lp-section lp-watch" id="watch" aria-labelledby="watch-h">
+    <div class="lp-wrap lp-watch-in">
+      <div>
+        <h2 class="lp-h2" id="watch-h">See how to play</h2>
+        <p class="lp-sub">Follow one stall from the morning news to the final grade. It takes about a minute.</p>
+        <a href="{{ url_for('auth.register') }}" class="mk-btn mk-btn-go lp-btn-big">Start playing</a>
+      </div>
+      <video src="{{ asset_url('video/how-to-play.mp4') }}" poster="{{ asset_url('video/how-to-play.webp') }}" width="720" height="1280" controls playsinline preload="none" aria-label="How to play Strefia"></video>
+    </div>
+  </section>
+
   <section class="lp-goods" aria-labelledby="prod-h">
     <p class="lp-name lp-wrap">Strefia: from <em>street</em> and <em lang="ig">afia</em> (or <em lang="ig">ahia</em>), the Igbo word for market.</p>
     <h2 class="lp-h2 lp-wrap" id="prod-h">Choose what to sell</h2>
