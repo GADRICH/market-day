@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { newGame, startDay, runDay, isIllegal, fineFor, maxAffordable } from './market.js';
-import { PRODUCTS } from './products.js';
+import { PRODUCTS, usualDemand } from './products.js';
 import { questionFor, playDay } from './predict.js';
 import { quizFor } from './quiz.js';
 import { decisionsOf, replayGame } from './replay.js';
@@ -14,7 +14,7 @@ function play(product, seed, each = () => {}, priceFor = null) {
     s = startDay(s);
     const { cap, floor } = s.today.conditions.rules;
     const usual = Math.max(floor || 0, Math.min(cap || Infinity, s.today.wholesale * 1.8));
-    const decision = { price: priceFor ? priceFor(s, usual) : usual, buy: Math.min(maxAffordable(s), Math.round(PRODUCTS[product].shoppers * 0.2)), upgrades: [] };
+    const decision = { price: priceFor ? priceFor(s, usual) : usual, buy: Math.min(maxAffordable(s), Math.round(usualDemand(PRODUCTS[product]) * 0.2)), upgrades: [] };
     const q = questionFor(s, decision);
     const played = playDay(s, decision, q.options[(seed + s.day) % q.options.length].id);
     each(s, played.report, q);
@@ -62,7 +62,7 @@ describe('Week 2', () => {
         expect(r.illegal).toBe(true);
         expect(r.fine).toBe(r.inspected ? fineFor(PRODUCTS.puffpuff) : 0);
         seen[r.inspected ? 'caught' : 'missed'] += 1;
-      }, (s, usual) => (s.today.conditions.rules.cap ? s.today.conditions.rules.cap + 5 : usual));
+      }, (s, usual) => (s.today.conditions.rules.cap ? s.today.conditions.rules.cap + 10 : usual));
     }
     expect(seen.caught).toBeGreaterThan(20);
     expect(seen.missed).toBeGreaterThan(20);
@@ -74,8 +74,8 @@ describe('Week 2', () => {
       if (r.rules.cap) total.cap += r.stats.emptyHanded;
       if (r.rules.floor) total.floor += r.marketUnsold;
     });
-    expect(total.cap).toBeGreaterThan(1000);
-    expect(total.floor).toBeGreaterThan(1000);
+    expect(total.cap).toBeGreaterThan(400);
+    expect(total.floor).toBeGreaterThan(400);
   });
 
   it('demand is elastic when there is something similar nearby, and inelastic when shops are closed', () => {
@@ -100,9 +100,9 @@ describe('Week 2', () => {
 
 it('a Week 1 day begun before Week 2 existed can still be finished', () => {
   const s = startDay(newGame('zobo', 4));
-  const before = runDay(s, { price: 200, buy: 30 }).report;
+  const before = runDay(s, { price: 700, buy: 8 }).report;
   delete s.week;
   delete s.today.conditions.rules;
   delete s.today.conditions.spreadMult;
-  expect(runDay(s, { price: 200, buy: 30 }).report).toEqual(before);
+  expect(runDay(s, { price: 700, buy: 8 }).report).toEqual(before);
 });

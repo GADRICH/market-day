@@ -155,6 +155,7 @@
 .md-avatar:hover { background: #e6f4ee; }
 .md-root .md-avatar.selected { background: var(--yellow); }
 @media (max-width: 345px) { .md-hud-weather, .md-speed > span { display: none; } }
+@media (max-width: 420px) { .md-hud-later .md-hud-weather { display: none; } } /* room for the cash; the market shows the weather */
 @media (max-width: 480px) { .md-avatar { flex: 1 1 140px; flex-direction: column; gap: 6px; padding: 12px; } }
 
 /* Choosing what to sell */

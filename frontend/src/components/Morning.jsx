@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react';
-import { upgradesFor, roundPrice } from '../engine/products.js';
+import { upgradesFor, roundPrice, usualDemand } from '../engine/products.js';
 import { maxAffordable, isIllegal, fineFor } from '../engine/market.js';
 import { cashToSpend, unitCostOf, MAX_HELPERS } from '../engine/business.js';
 import { STYLE_LABEL } from '../engine/rivals.js';
-import { morningTip } from '../engine/insights.js';
+import { morningTip, wantsText } from '../engine/insights.js';
 import { naira, plural } from '../format.js';
 import { useMedia, WIDE, scrollToTop } from '../layout.js';
 import MorningScene from '../art/MorningScene.jsx';
@@ -26,7 +26,7 @@ function defaultPrice(game, product) {
 
 function defaultBuy(game, product) {
   const last = game.history[game.history.length - 1];
-  const guess = last ? Math.round(last.sold * 1.05) : Math.round(product.shoppers * 0.2);
+  const guess = last ? Math.round(last.sold * 1.05) : Math.round(usualDemand(product) * 0.2);
   return Math.max(0, guess - game.stock);
 }
 
@@ -134,7 +134,7 @@ export default function Morning({ game, product, onOpenMarket }) {
   );
   const helperNote = hiring && (
     <>
-      You can serve <strong>{canServe}</strong> shoppers.{' '}
+      You can serve <strong>{canServe}</strong> shoppers{product.mostEach > 1 && <>, about {Math.round((canServe * (1 + product.mostEach)) / 2)} {product.units}</>}.{' '}
       {helpers > 0 ? <>Wages tonight: {naira(wages)}.</> : <>A helper costs {naira(business.wage)} a day.</>}
     </>
   );
@@ -144,7 +144,7 @@ export default function Morning({ game, product, onOpenMarket }) {
   // ── Sections (shown all at once on laptops, one step at a time on phones) ──
   const law = rules.cap ? <>By law, nobody may charge more than <strong>{naira(rules.cap)}</strong> today.</>
     : rules.floor ? <>By law, nobody may charge less than <strong>{naira(rules.floor)}</strong> today.</>
-      : rules.tax ? <>You owe the government <strong>{naira(rules.tax)}</strong> on each sale today.</> : null;
+      : rules.tax ? <>You owe the government <strong>{naira(rules.tax)}</strong> on each {product.unit} you sell today.</> : null;
   const lawAlert = illegal && (
     <p className="md-alert bad" role="status">{naira(price)} is against the law. An inspector comes about half the time, and the fine is {naira(fineFor(product))}.</p>
   );
@@ -194,7 +194,7 @@ export default function Morning({ game, product, onOpenMarket }) {
           </li>
         ))}
       </ul>
-      <p className="md-hint">Shoppers compare the stalls they notice and buy the best deal.{rivals.some((r) => r.id === 'chidi') && " Chidi's product is better, so some shoppers will pay extra for it."}</p>
+      <p className="md-hint">Shoppers compare the stalls they notice and buy the best deal. {wantsText(product)}{rivals.some((r) => r.id === 'chidi') && " Chidi's product is better, so some shoppers will pay extra for it."}</p>
     </section>
   );
 
@@ -203,7 +203,7 @@ export default function Morning({ game, product, onOpenMarket }) {
   const costLine = (
     <p className="md-cost">
       Today each {product.unit} costs you <strong>{naira(unitCost)}</strong>{unitCost < today.wholesale && ', the bulk price'}
-      {wholesaleChange !== 0 && <span className={wholesaleChange > 0 ? 'md-bad' : 'md-good'}>, {naira(Math.abs(wholesaleChange))} {wholesaleChange > 0 ? 'more' : 'less'} than before</span>}.{rules.tax > 0 && <> You also pay {naira(rules.tax)} tax on each sale.</>}
+      {wholesaleChange !== 0 && <span className={wholesaleChange > 0 ? 'md-bad' : 'md-good'}>, {naira(Math.abs(wholesaleChange))} {wholesaleChange > 0 ? 'more' : 'less'} than before</span>}.{rules.tax > 0 && <> You also pay {naira(rules.tax)} tax on each one you sell.</>}
       {business?.bulk && unitCost === today.wholesale && <> Buy {business.bulk.min} or more and it is {naira(business.bulk.price)}.</>}
     </p>
   );
@@ -220,8 +220,8 @@ export default function Morning({ game, product, onOpenMarket }) {
       <input className="md-range" type="range" min={sliderMin} max={sliderMax} step={product.priceStep} value={Math.min(price, sliderMax)} onChange={(e) => choosePrice(Number(e.target.value))} aria-label="Price slider" />
       <p className="md-hint">
         {margin > 0
-          ? <>You keep <strong>{naira(margin)}</strong> on each sale. {cheapest !== null && price > cheapest && <>The cheapest seller charges {naira(cheapest)}.</>}</>
-          : <strong className="md-bad">This is below what each {product.unit} costs you. Every sale loses {naira(-margin)}.</strong>}
+          ? <>You keep <strong>{naira(margin)}</strong> on each {product.unit}. {cheapest !== null && price > cheapest && <>The cheapest seller charges {naira(cheapest)}.</>}</>
+          : <strong className="md-bad">This is below what each {product.unit} costs you. You lose {naira(-margin)} on each one.</strong>}
       </p>
       {!rules.tax && law && <p className="md-hint">{law}</p>}
       {lawAlert}
@@ -229,15 +229,14 @@ export default function Morning({ game, product, onOpenMarket }) {
     </section>
   );
 
-  const stockStep = product.priceStep >= 50 ? 1 : 10;
   const lastSold = game.history.length ? game.history[game.history.length - 1].sold : null;
   const stockField = (
     <section className="md-field">
       <h2 className="md-h2">How many {product.units}?</h2>
       <div className="md-stepper">
-        <button className="md-round" onClick={() => chooseBuy(buyClamped - stockStep)} aria-label="Buy fewer">−</button>
+        <button className="md-round" onClick={() => chooseBuy(buyClamped - 1)} aria-label="Buy fewer">−</button>
         <label><input type="number" inputMode="numeric" value={buyClamped} min={0} max={maxBuy} onChange={(e) => setBuySafe(e.target.value)} aria-label={`Number of ${product.units} to buy`} style={{ width: `${Math.max(3, String(buyClamped).length) + 0.6}ch` }} /></label>
-        <button className="md-round" onClick={() => chooseBuy(buyClamped + stockStep)} aria-label="Buy more">+</button>
+        <button className="md-round" onClick={() => chooseBuy(buyClamped + 1)} aria-label="Buy more">+</button>
       </div>
       <p className="md-unit">to buy this morning{game.stock > 0 && `, plus ${game.stock} left from yesterday`}</p>
       <p className="md-hint">
@@ -262,13 +261,13 @@ export default function Morning({ game, product, onOpenMarket }) {
           {illegal
             ? <strong className="md-bad">{rules.cap ? `Over the legal limit of ${naira(rules.cap)}` : `Under the legal limit of ${naira(rules.floor)}`}. If caught, you pay {naira(fineFor(product))}.</strong>
             : margin > 0
-              ? <>{rules.tax > 0 ? <>Cost {naira(today.wholesale)}, tax {naira(rules.tax)}</> : <>Costs you {naira(unitCost)}{unitCost < today.wholesale && ' in bulk'}</>}. You keep <strong>{naira(margin)}</strong> a sale.</>
-              : <strong className="md-bad">Costs you {naira(unitCost)}. Every sale {margin < 0 ? `loses ${naira(-margin)}` : 'makes nothing'}.</strong>}
+              ? <>{rules.tax > 0 ? <>Cost {naira(today.wholesale)}, tax {naira(rules.tax)}</> : <>Costs you {naira(unitCost)}{unitCost < today.wholesale && ' in bulk'}</>}. You keep <strong>{naira(margin)}</strong> on each.</>
+              : <strong className="md-bad">Costs you {naira(unitCost)}. You {margin < 0 ? `lose ${naira(-margin)}` : 'make nothing'} on each.</strong>}
         </p>
       </div>
       <div>
         <h2>{product.units[0].toUpperCase() + product.units.slice(1)}</h2>
-        {quickStepper({ value: buyClamped, minus: ['Buy fewer', () => chooseBuy(buyClamped - stockStep)], plus: ['Buy more', () => chooseBuy(buyClamped + stockStep)], label: `Number of ${product.units} to buy`, onChange: (e) => setBuySafe(e.target.value) })}
+        {quickStepper({ value: buyClamped, minus: ['Buy fewer', () => chooseBuy(buyClamped - 1)], plus: ['Buy more', () => chooseBuy(buyClamped + 1)], label: `Number of ${product.units} to buy`, onChange: (e) => setBuySafe(e.target.value) })}
         <p>
           {game.stock > 0 && <>{toSell} to sell with yesterday's {game.stock}. </>}
           Costs {naira(stockSpend)}. Cash left <strong className={cashLeft < nightFees ? 'md-bad' : ''}>{naira(cashLeft)}</strong>.

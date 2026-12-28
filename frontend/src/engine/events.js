@@ -127,7 +127,7 @@ export const EVENTS = {
   TAX: {
     id: 'TAX',
     title: 'New sales tax',
-    headline: 'Every seller must now pay the government a tax on each sale.',
+    headline: 'Every seller must now pay the government a tax on everything they sell.',
     duration: 1,
     tax: 0.25,
     kind: 'supply',

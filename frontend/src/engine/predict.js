@@ -169,7 +169,7 @@ export function questionFor(state, decision) {
       if (price + tax > product.maxPrice) break;
       return {
         ...charge(price + tax, 'tax'),
-        prompt: `You must pay ${naira(tax)} tax on each sale. You are charging ${naira(price)}. If you added the tax and charged ${naira(price + tax)}, what would happen to today's profit?`,
+        prompt: `You must pay ${naira(tax)} tax on each ${product.unit} you sell. You are charging ${naira(price)}. If you added the tax and charged ${naira(price + tax)}, what would happen to today's profit?`,
       };
     }
     case 'SUBSIDY':
@@ -353,7 +353,7 @@ function wantToBuy(state, decision, times) {
   const PLENTY = 1e6;
   const price = tidyPrice(decision.price, PRODUCTS[state.productId]) * times;
   const plans = Object.fromEntries(Object.entries(state.today.plans).map(([id, p]) => [id, { ...p, price: p.price * times, stock: PLENTY }]));
-  return runDay({ ...state, stock: PLENTY, today: { ...state.today, plans } }, { price, buy: 0, upgrades: decision.upgrades }).report.marketSold;
+  return runDay({ ...state, stock: PLENTY, today: { ...state.today, plans } }, { price, buy: 0, upgrades: decision.upgrades }).report.timeline.filter((s) => s.outcome === 'bought').length;
 }
 
 function reason(kind, answer, now, other, product) {
@@ -362,7 +362,7 @@ function reason(kind, answer, now, other, product) {
     const fewer = more === other ? now : other;
     const gained = more.sold - fewer.sold;
     if (!gained) return `The extra helper had nothing to do, so the ${naira(now.business.wage)} wage was wasted.`;
-    return `The extra helper meant ${gained} more ${gained === 1 ? 'sale' : 'sales'}, for a wage of ${naira(now.business.wage)}.`;
+    return `The extra helper meant selling ${gained} more, for a wage of ${naira(now.business.wage)}.`;
   }
   if (kind === 'bulk') {
     const big = other.unitCost < now.unitCost ? other : now;
@@ -375,14 +375,14 @@ function reason(kind, answer, now, other, product) {
     const no = yes === other ? now : other;
     const lost = no.sold - yes.sold;
     return lost > 0
-      ? `The order would earn ${naira(yes.business.orderRevenue)}, but it takes ${lost} ${lost === 1 ? 'sale' : 'sales'} away from the market. That is its opportunity cost.`
+      ? `The order would earn ${naira(yes.business.orderRevenue)}, but you would sell ${lost} fewer in the market. That is its opportunity cost.`
       : 'The order takes no sales away from the market, so it has almost no opportunity cost.';
   }
   if (kind === 'advert') {
     const yes = other.business.deal ? other : now;
     const no = yes === other ? now : other;
     const gained = yes.sold - no.sold;
-    return gained > 0 ? `The advert brings ${gained} more ${gained === 1 ? 'sale' : 'sales'}.` : 'The advert brings no more sales, because you could not serve or supply any more people.';
+    return gained > 0 ? `With the advert you sell ${count(gained, product)} more.` : 'The advert brings no more sales, because you could not serve or supply any more people.';
   }
   if (now.sold === 0 && other.sold === 0) return kind === 'price_up' || kind === 'price_down' ? 'Both prices were too high for these shoppers.' : 'Nobody was buying at your price.';
   if (kind === 'price_up') {

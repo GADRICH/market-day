@@ -1,4 +1,5 @@
 import { naira } from '../format.js';
+import { usualDemand } from '../engine/products.js';
 import Market3D from '../components/Market3D.jsx';
 import { Rain, Stall, Street, rowsFor } from './market.jsx';
 
@@ -21,7 +22,7 @@ export default function MorningScene(props) {
   return (
     <Market3D
       view="morning" product={product} weather={weather}
-      sellers={[{ id: 'you', name: 'Your stall', price, stock: Math.min(1, stock / (product.shoppers * 0.4)) }, ...rivals.map((r) => ({ ...r, name: r.name.replace(' Deluxe', ''), stock: 0.8 }))]}
+      sellers={[{ id: 'you', name: 'Your stall', price, stock: Math.min(1, stock / (usualDemand(product) * 0.4)) }, ...rivals.map((r) => ({ ...r, name: r.name.replace(' Deluxe', ''), stock: 0.8 }))]}
       label={describe(price, rivals)} fallback={<Drawing {...props} />}
     />
   );
@@ -45,7 +46,7 @@ function Drawing({ product, price, stock, rivals, weather }) {
         </g>
       ))}
       <g transform="translate(626 246) scale(1.26)">
-        <Stall who="you" name="Your stall" price={naira(price)} product={product.id} rows={rowsFor(stock, product.shoppers * 0.4)} nameSize={24} />
+        <Stall who="you" name="Your stall" price={naira(price)} product={product.id} rows={rowsFor(stock, usualDemand(product) * 0.4)} nameSize={24} />
       </g>
       {weather === 'rainy' && <Rain width={1280} height={470} />}
     </svg>

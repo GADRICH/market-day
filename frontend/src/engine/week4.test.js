@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { newGame, startDay, runDay, maxAffordable } from './market.js';
 import { EVENTS } from './events.js';
-import { PRODUCTS } from './products.js';
+import { PRODUCTS, usualDemand } from './products.js';
 import { cashToSpend } from './business.js';
 import { questionFor, playDay } from './predict.js';
 import { quizFor } from './quiz.js';
@@ -14,7 +14,7 @@ function play(product, seed, each = () => {}, save = seed % 2 === 0) {
   while (!s.over) {
     s = startDay(s);
     const deal = save && !!s.today.business.offer && cashToSpend(s, true) >= 0;
-    const decision = { price: s.today.wholesale * 1.5, buy: Math.min(maxAffordable(s, [], deal), Math.round(PRODUCTS[product].shoppers * 0.22)), upgrades: [], deal };
+    const decision = { price: s.today.wholesale * 1.5, buy: Math.min(maxAffordable(s, [], deal), Math.round(usualDemand(PRODUCTS[product]) * 0.22)), upgrades: [], deal };
     const q = questionFor(s, decision);
     const played = playDay(s, decision, q.options[(seed + s.day) % q.options.length].id);
     each(s, played.report, played.state);
@@ -54,7 +54,7 @@ describe('Week 4', () => {
     games((s, r) => {
       const up = rises[r.events[0]];
       const before = s.history[s.history.length - 1];
-      if (up === undefined || !before || s.productId === 'chargers') return; // too few shoppers to be sure
+      if (up === undefined || !before) return;
       expect(r.shoppers > before.shoppers).toBe(up);
     });
   });
@@ -74,8 +74,8 @@ describe('Week 4', () => {
 
   it('nobody can save money they do not have', () => {
     let s = startDay(newGame('puffpuff', 1, 4));
-    while (!s.today.business.offer) s = startDay(runDay(s, { price: 100, buy: 10 }).state);
-    const { report, state } = runDay({ ...s, cash: 9999 }, { price: 100, buy: 0, deal: true });
+    while (!s.today.business.offer) s = startDay(runDay(s, { price: 350, buy: 3 }).state);
+    const { report, state } = runDay({ ...s, cash: 9999 }, { price: 350, buy: 0, deal: true });
     expect(report.business.deal).toBe(false);
     expect(state.savings).toBeNull();
   });

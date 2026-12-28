@@ -13,13 +13,13 @@ from app.models.reporting import Notification, NotificationType
 def _game(seed=1, **overrides):
     """
     A finished game as the browser sends it: decisions only. Selling puff-puff at
-    ₦110 and buying 60 packs a day ends with ₦25,330 on seed 1, ₦26,520 on seed 2
-    and ₦27,360 on seed 5.
+    ₦380 and buying 17 packs a day ends with ₦26,890 on seed 1, ₦25,710 on seed 2
+    and ₦30,900 on seed 6.
     """
     data = {
         "product": "puffpuff",
         "seed": seed,
-        "days": [{"price": 110, "bought": 60, "upgrades": []} for _ in range(GAME_DAYS)],
+        "days": [{"price": 380, "bought": 17, "upgrades": []} for _ in range(GAME_DAYS)],
     }
     data.update(overrides)
     return data
@@ -61,8 +61,8 @@ def test_save_result_stores_the_game(authenticated_client, sample_user, db_sessi
     assert resp.status_code == 201
     saved = db_session.get(GameResult, resp.get_json()["id"])
     assert saved.user_id == sample_user.id
-    assert saved.final_cash == 25330
-    assert saved.profit == 5330
+    assert saved.final_cash == 26890
+    assert saved.profit == 6890
     assert saved.grade == "C"
     assert saved.went_bust is False
     assert [d["day"] for d in saved.days] == list(range(1, GAME_DAYS + 1))
@@ -75,11 +75,11 @@ def test_made_up_scores_are_ignored(authenticated_client, db_session):
         "/game/api/results", json=_game(final_cash=999_999_999, grade="A", badges=["doubled"])
     )
     saved = db_session.get(GameResult, resp.get_json()["id"])
-    assert (saved.final_cash, saved.grade) == (25330, "C")
+    assert (saved.final_cash, saved.grade) == (26890, "C")
     assert "doubled" not in saved.badges
 
 
-_DAY = {"price": 110, "bought": 60, "upgrades": []}
+_DAY = {"price": 380, "bought": 17, "upgrades": []}
 
 
 @pytest.mark.parametrize("bad", [
@@ -90,11 +90,11 @@ _DAY = {"price": 110, "bought": 60, "upgrades": []}
     {"days": "not a list"},
     {"days": []},
     {"days": [{"price": "abc", "bought": 1, "upgrades": []}]},
-    {"days": [{"price": 110, "bought": 60}] * GAME_DAYS},           # upgrades missing
+    {"days": [{"price": 380, "bought": 17}] * GAME_DAYS},           # upgrades missing
     {"days": [_DAY] * (GAME_DAYS - 1)},                                   # unfinished
     {"days": [_DAY] * (GAME_DAYS + 1)},                                   # too long
     {"days": [{**_DAY, "bought": 100_000}] + [_DAY] * (GAME_DAYS - 1)},   # could not afford it
-    {"days": [{**_DAY, "price": 111}] + [_DAY] * (GAME_DAYS - 1)},        # not a price the game allows
+    {"days": [{**_DAY, "price": 381}] + [_DAY] * (GAME_DAYS - 1)},        # not a price the game allows
     {"days": [{**_DAY, "guess": "banana"}] + [_DAY] * (GAME_DAYS - 1)},
     {"days": [{**_DAY, "guess": 5}] + [_DAY] * (GAME_DAYS - 1)},
     {"quiz": [0, 0]},                                        # not the questions that were asked
@@ -166,13 +166,13 @@ def test_leaderboard_shows_best_game_per_student(client, db_session, sample_user
     other = _make_user(db_session, "ngozi")
     _login(client, other)
     client.post("/game/api/results", json=_game(seed=2))
-    client.post("/game/api/results", json=_game(seed=5))
+    client.post("/game/api/results", json=_game(seed=6))
     _login(client, sample_user)
     client.post("/game/api/results", json=_game(seed=1))
 
     data = client.get("/game/api/leaderboard").get_json()
     entries = data["entries"]
-    assert [e["final_cash"] for e in entries] == [27360, 25330]
+    assert [e["final_cash"] for e in entries] == [30900, 26890]
     assert entries[0]["name"] == "Ngozi"
     assert entries[1]["is_you"] is True
     assert data["your_games"] == 1
@@ -258,7 +258,7 @@ def test_history_ranks_best_finish_by_todays_games(client, db_session, sample_us
 def test_history_lists_my_games(authenticated_client):
     authenticated_client.post("/game/api/results", json=_game())
     html = authenticated_client.get("/game/history").get_data(as_text=True)
-    assert "₦25,330" in html
+    assert "₦26,890" in html
     assert "Surplus" in html
 
 
@@ -271,7 +271,7 @@ def test_class_view_is_for_teachers_only(client, db_session, sample_user, sample
     _login(client, sample_teacher)
     html = client.get("/game/class").get_data(as_text=True)
     assert "Test Player" in html
-    assert "₦25,330" in html
+    assert "₦26,890" in html
     # Teachers land on their class view
     assert client.get("/dashboard").headers["Location"].endswith("/game/class")
 
@@ -321,7 +321,7 @@ def test_week_two_games_are_ranked_separately(client, db_session, sample_user, s
 
     first_board = client.get("/game/api/leaderboard").get_json()["entries"]
     second_board = client.get("/game/api/leaderboard?week=2").get_json()["entries"]
-    assert [e["final_cash"] for e in first_board] == [25330]
+    assert [e["final_cash"] for e in first_board] == [26890]
     assert [e["final_cash"] for e in second_board] == [second.final_cash]
 
     assert "Best finish, Week 2" in client.get("/game/history").get_data(as_text=True)
@@ -332,7 +332,7 @@ def test_week_two_games_are_ranked_separately(client, db_session, sample_user, s
 def test_week_three_replays_helpers_and_offers(client, db_session, sample_user, sample_teacher):
     _join(sample_user, sample_teacher)
     _login(client, sample_user)
-    days = [{"price": 105, "bought": 50, "upgrades": [], "helpers": 1, "deal": False} for _ in range(GAME_DAYS)]
+    days = [{"price": 360, "bought": 15, "upgrades": [], "helpers": 1, "deal": False} for _ in range(GAME_DAYS)]
     resp = client.post("/game/api/results", json=_game(week=3, days=days))
     assert resp.status_code == 201
     saved = db_session.get(GameResult, resp.get_json()["id"])

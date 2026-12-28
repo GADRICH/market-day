@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { newGame, startDay, runDay, maxAffordable } from './market.js';
-import { PRODUCTS } from './products.js';
+import { PRODUCTS, usualDemand } from './products.js';
 import { cashToSpend } from './business.js';
 import { questionFor, playDay } from './predict.js';
 import { quizFor } from './quiz.js';
@@ -17,7 +17,7 @@ function play(product, seed, each = () => {}, choose = {}) {
     const { business } = s.today;
     const helpers = choose.helpers ?? (seed + s.day) % 3;
     const deal = !!business.offer && cashToSpend(s, true) >= 0 && (choose.deal ?? (seed + s.day) % 2 === 0);
-    const decision = { price: s.today.wholesale * 1.7, buy: Math.min(maxAffordable(s, [], deal), business.capacities[helpers]), upgrades: [], helpers, deal };
+    const decision = { price: s.today.wholesale * 1.7, buy: Math.min(maxAffordable(s, [], deal), Math.round((business.capacities[helpers] * usualDemand(PRODUCTS[product])) / PRODUCTS[product].shoppers)), upgrades: [], helpers, deal };
     const q = questionFor(s, decision);
     const played = playDay(s, decision, q.options[(seed + s.day) % q.options.length].id);
     each(s, played.report, decision, played.state);
@@ -48,7 +48,7 @@ describe('Week 3', () => {
 
   it('never serves more shoppers than you have hands for, and each helper adds less', () => {
     games((s, r) => {
-      expect(r.sold).toBeLessThanOrEqual(r.business.canServe);
+      expect(r.stats.boughtYou).toBeLessThanOrEqual(r.business.canServe);
       const c = s.today.business.capacities;
       const adds = c.slice(1).map((n, i) => n - c[i]);
       expect(adds[0]).toBeGreaterThan(adds[1]);

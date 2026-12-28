@@ -18,7 +18,7 @@ export function awardBadges(have, r, { over, bust, total, startCash, upgrades })
   };
   if (r.profit > 0) give('first_profit');
   if (r.stockStart >= 5 && r.sold === r.stockStart) give('sold_out');
-  if (r.stockStart >= 5 && r.sold >= r.stockStart * 0.95 && r.stats.missedSoldOut <= 2) give('zero_waste');
+  if (r.stockStart >= 5 && r.sold >= r.stockStart * 0.95 && r.stats.missedSoldOut <= 1) give('zero_waste');
   if (r.topSeller) give('market_leader');
   if (upgrades.length) give('investor');
   if (r.profit > r.stallFee * 3) give('big_day');

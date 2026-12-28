@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { newGame, startDay, runDay, finalGrade, stockValue } from './market.js';
 import { decisionsOf, replayGame } from './replay.js';
 
-function playGame(product, seed, buy = 30) {
+function playGame(product, seed, buy = 8) {
   let s = newGame(product, seed);
   while (!s.over) {
     s = startDay(s);
@@ -15,7 +15,7 @@ describe('replaying a finished game', () => {
   it('gives the same result as the game the student played', () => {
     for (const product of ['puffpuff', 'zobo', 'chargers']) {
       for (let seed = 1; seed <= 20; seed++) {
-        const game = JSON.parse(JSON.stringify(playGame(product, seed, product === 'chargers' ? 5 : 40)));
+        const game = JSON.parse(JSON.stringify(playGame(product, seed, product === 'chargers' ? 5 : 11)));
         const result = replayGame(decisionsOf(game));
         expect(result.final_cash).toBe(game.cash);
         expect(result.stock_value).toBe(stockValue(game));

@@ -8,13 +8,15 @@
 //   • Every shopper has their own budget: the most they would pay (willingness to pay).
 //     Budgets vary from person to person, so a lower price always reaches more people.
 //     Add those people up and you get a real demand curve.
+//   • Every shopper also wants a certain number: up to 4 packs of puff-puff, 2 bottles
+//     of zobo or 1 charger. If the stall has fewer left, they take what there is.
 //   • A shopper only notices some stalls (markets are busy!). Among the stalls they
 //     notice that still have stock, they pick the best deal: value = budget × quality − price.
 //   • If even the best deal costs more than they would pay, they walk away.
 //   • Stock is limited, so early shoppers can empty a stall and later ones miss out.
 
-import { rngFor, normal, pick } from './rng.js';
-import { PRODUCTS, GAME_DAYS, GAME_VERSION, UPGRADES, WEEKS, roundPrice, upgradeCost as costOf } from './products.js';
+import { rngFor, normal, pick, shuffle } from './rng.js';
+import { PRODUCTS, GAME_DAYS, GAME_VERSION, UPGRADES, WEEKS, roundPrice, usualDemand, upgradeCost as costOf } from './products.js';
 import { buildSchedule, conditionsFor, upcomingNews, EVENTS } from './events.js';
 import { STARTING_RIVALS, NEWCOMERS, newRival, planRival, NO_RULES } from './rivals.js';
 import { businessToday, cashToSpend, unitCostOf, MAX_HELPERS } from './business.js';
@@ -27,7 +29,7 @@ const ADVERT_NOTICE = 0.2;
 const QUALITY_BOOST = 1.08;
 
 function wholesaleStep(product) {
-  return product.priceStep >= 50 ? 10 : 1;
+  return product.wholesale >= 200 ? 10 : 1;
 }
 
 export function newGame(productId, seed = Math.floor(Math.random() * 1e9), week = 1) {
@@ -96,7 +98,7 @@ export function startDay(state) {
   }
 
   const active = rivals.filter((r) => r.active);
-  const expectedShoppers = product.shoppers * conditions.shopperMult;
+  const expectedDemand = usualDemand(product) * conditions.shopperMult;
   const plans = {};
   const news = conditions.events.map((id) => ({ ...EVENTS[id], startsToday: !state.schedule[state.day - 1]?.events.includes(id) }));
 
@@ -110,7 +112,7 @@ export function startDay(state) {
       product,
       wholesale,
       othersYesterday: others,
-      expectedShoppers,
+      expectedDemand,
       sellerCount: active.length + 1,
       rng,
       rules,
@@ -234,21 +236,40 @@ export function runDay(state, decision) {
     sold: 0,
   }));
   const stalls = [you, ...rivalStalls];
+  stalls.forEach((s, k) => {
+    const order = rngFor(state.seed, state.day, 5 + k);
+    const round = Array.from({ length: product.mostEach }, (_, n) => n + 1);
+    s.served = 0; // shoppers who bought here
+    s.wants = shuffle(order, round);
+  });
+  // Every four buyers of puff-puff at a stall want 1, 2, 3 and 4 packs, in an order that
+  // changes from day to day. So one lucky run of big buyers can't decide a day.
+  const wantsOf = (s) => s.wants[s.served % s.wants.length];
   const canServe = business?.capacities ? business.capacities[helpers] : Infinity;
-  const open = (s) => s.stock > 0 && (s !== you || you.sold < canServe);
+  const open = (s) => s.stock > 0 && (s !== you || you.served < canServe);
 
   // Shoppers
   const c = today.conditions;
   const { rules = NO_RULES, spreadMult = 1 } = c; // missing from a day begun before Week 2 existed
-  // In Week 4 luck moves the crowd less, so that students can see what the economy does to it.
-  const shopperCount = Math.max(1, Math.round(product.shoppers * c.shopperMult * (state.week === 4 ? 0.97 + rng() * 0.06 : 0.9 + rng() * 0.2)));
+  // In Week 4 luck doesn't move the crowd, so that students can see what the economy does to it.
+  const shopperCount = Math.max(1, Math.round(product.shoppers * c.shopperMult * (state.week === 4 ? 1 : 0.9 + rng() * 0.2)));
   const stats = { noticedYou: 0, boughtYou: 0, tooExpensive: 0, choseRival: 0, missedSoldOut: 0, leftMarket: 0, emptyHanded: 0, ...(business?.capacities && { missedQueue: 0 }) };
   const timeline = [];
+  let spends;
+  let sees;
   let soldOutAt = null;
 
   for (let i = 0; i < shopperCount; i++) {
-    const budget = Math.max(1, normal(rng, product.wtpMean * c.wtpMult, product.wtpSd * c.wtpMult * spreadMult));
-    let noticed = stalls.filter((s) => rng() < s.notice);
+    // Shoppers come in pairs of opposites: a big spender with a small one, and one who
+    // passes a stall with one who sees it. With few shoppers, this keeps luck from
+    // hiding what the student's own choices did.
+    const second = i % 2 === 1;
+    if (!second) {
+      spends = normal(rng, 0, 1);
+      sees = stalls.map(() => rng());
+    }
+    const budget = Math.max(1, (product.wtpMean + product.wtpSd * spreadMult * (second ? -spends : spends)) * c.wtpMult);
+    let noticed = stalls.filter((s, k) => (second ? 1 - sees[k] : sees[k]) < s.notice);
     if (noticed.length === 0) noticed = [pick(rng, stalls)];
 
     const value = (s) => budget * s.quality - s.price;
@@ -261,9 +282,12 @@ export function runDay(state, decision) {
 
     let outcome;
     let stallId;
+    let units = 0;
     if (bestOpen && value(bestOpen) >= 0) {
-      bestOpen.stock -= 1;
-      bestOpen.sold += 1;
+      units = Math.min(wantsOf(bestOpen), bestOpen.stock);
+      bestOpen.stock -= units;
+      bestOpen.sold += units;
+      bestOpen.served += 1;
       outcome = 'bought';
       stallId = bestOpen.id;
       if (bestOpen === you && you.stock === 0 && soldOutAt === null) soldOutAt = i / shopperCount;
@@ -285,7 +309,7 @@ export function runDay(state, decision) {
       else stats.choseRival += 1;
     }
 
-    timeline.push({ i, t: (i + rng() * 0.8) / shopperCount, stall: stallId, outcome, budget: Math.round(budget) });
+    timeline.push({ i, t: (i + rng() * 0.8) / shopperCount, stall: stallId, outcome, budget: Math.round(budget), units });
   }
 
   // Your accounts

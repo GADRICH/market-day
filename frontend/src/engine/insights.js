@@ -5,6 +5,9 @@ import { EVENTS } from './events.js';
 
 export const naira = (n) => `₦${Math.round(n).toLocaleString()}`;
 
+// How many one shopper takes home.
+export const wantsText = ({ mostEach: n, unit, units }) => (n === 1 ? `Each shopper buys just one ${unit}.` : `Each shopper buys ${n === 2 ? `1 or 2 ${units}` : `1 to ${n} ${units}`}.`);
+
 export function explainDay(r, prev, product) {
   const out = [];
   const add = (priority, tone, concept, title, text) => out.push({ priority, tone, concept, title, text });
@@ -32,7 +35,7 @@ export function explainDay(r, prev, product) {
   }
   if (r.taxPaid) {
     add(0.7, 'tip', 'tax', `You paid ${naira(r.taxPaid)} in tax`,
-      `That is ${naira(tax)} on each of ${r.sold} sales. Other sellers paid it too. The more of it they add to their prices, the more of it shoppers pay.`);
+      `That is ${naira(tax)} on each of ${units(r.sold)}. Other sellers paid it too. The more of it they add to their prices, the more of it shoppers pay.`);
   }
   if (r.events.includes('SUBSIDY')) {
     add(1.4, 'good', 'subsidy', 'The subsidy made stock cheaper',
@@ -63,9 +66,9 @@ export function explainDay(r, prev, product) {
         `${b.helpers ? `You and ${b.helpers} ${b.helpers === 1 ? 'helper' : 'helpers'}` : 'Alone, you'} can serve ${b.canServe} in a day. ${more
           ? `One more helper would serve ${more} more, for ${naira(b.wage)} a day.`
           : 'Your stall is full of helpers now, so a higher price is a better answer than more hands.'}`);
-    } else if (b.helpers && r.sold <= b.capacities[b.helpers - 1]) {
+    } else if (b.helpers && s.boughtYou <= b.capacities[b.helpers - 1]) {
       add(1.3, 'tip', 'diminishing_returns', 'You had more helpers than you needed',
-        `You sold ${units(r.sold)}. With one helper fewer you could still have served ${b.capacities[b.helpers - 1]}, and saved ${naira(b.wage)}.`);
+        `You served ${people(s.boughtYou)}. With one helper fewer you could still have served ${b.capacities[b.helpers - 1]}, and saved ${naira(b.wage)}.`);
     }
     if (b.ordered) {
       add(1.1, 'tip', 'opportunity_cost', `The wedding took ${units(b.ordered)}`,
@@ -190,13 +193,13 @@ export function morningTip(state, product) {
   const { cap, floor, tax } = kinds.rules || {};
   if (cap) return `Nobody may charge more than ₦${cap.toLocaleString()}. Lots of shoppers will want to buy at that price, so think about how much to bring.`;
   if (floor) return `Nobody may charge less than ₦${floor.toLocaleString()}. Fewer shoppers will pay that much, so be careful how much you buy.`;
-  if (tax) return `You owe ₦${tax.toLocaleString()} tax on each sale. Add it to your price and you may lose buyers. Keep your price and you earn less.`;
+  if (tax) return `You owe ₦${tax.toLocaleString()} tax on each ${product.unit} you sell. Add it to your price and you may lose buyers. Keep your price and you earn less.`;
   if (t.conditions.events.includes('SUBSTITUTE')) return 'Shoppers can easily buy elsewhere today. Even a small price rise may lose a lot of them.';
   if (t.conditions.events.includes('FEW_CHOICES')) return 'Shoppers have few choices today. A higher price will lose fewer of them than usual.';
 
   const { business } = t;
   switch (business && t.news[0]?.id) {
-    case 'HELPERS': return `Alone you can serve ${business.capacities[0]}. One helper makes that ${business.capacities[1]}, for ₦${business.wage.toLocaleString()} a day. Hire only if you expect to sell that many.`;
+    case 'HELPERS': return `Alone you can serve ${business.capacities[0]} shoppers. One helper makes that ${business.capacities[1]}, for ₦${business.wage.toLocaleString()} a day. Hire only if you expect that many buyers.`;
     case 'LOAN': return 'Borrow only if you have a use for the money. Would more cash help you buy more stock, and could you sell it?';
     case 'BULK_PRICE': return `Buy ${business.bulk.min} or more and each one costs less. But that only helps if you have enough hands to sell them.`;
     case 'BIG_ORDER': return 'If you say yes, bring extra stock for the order. If you cannot, think about what those goods would earn in the market.';
@@ -213,7 +216,7 @@ export function morningTip(state, product) {
   }
 
   if (t.day === 1) {
-    return `Stock costs ₦${t.wholesale.toLocaleString()} per ${product.unit} today. Look at your rivals' prices, pick yours, and buy enough to sell. Remember the ₦${product.stallFee.toLocaleString()} stall fee!`;
+    return `Stock costs ₦${t.wholesale.toLocaleString()} per ${product.unit} today. Look at your rivals' prices, pick yours, and buy enough to sell. ${wantsText(product)} Remember the ₦${product.stallFee.toLocaleString()} stall fee!`;
   }
   if (kinds.wholesaleMult >= 1.1) return 'Stock costs more today. Your rivals will raise their prices; you probably should too.';
   if (kinds.wholesaleMult <= 0.9) return 'Stock is cheap today. A good day to keep prices competitive and win shoppers.';
@@ -222,7 +225,7 @@ export function morningTip(state, product) {
   if (kinds.wtpMult > 1.1) return 'Shoppers have more money today. They will accept a higher price.';
   if (t.upcoming.length) return `Look ahead: ${t.upcoming[0].title.toLowerCase()} ${t.upcoming[0].inDays === 1 ? 'tomorrow' : `in ${t.upcoming[0].inDays} days`}.`;
   if (last) {
-    if (last.stats.missedSoldOut > 5) return 'Yesterday you sold out early. Try buying more, or raising your price a little.';
+    if (last.stats.missedSoldOut > 2) return 'Yesterday you sold out early. Try buying more, or raising your price a little.';
     if (last.spoiled > last.stockStart * 0.2) return 'Yesterday a lot of stock went to waste. Buy less, or lower your price.';
     if (last.stats.tooExpensive > last.stats.noticedYou * 0.4) return 'Many shoppers found you too expensive yesterday. Try a slightly lower price.';
   }
