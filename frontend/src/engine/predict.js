@@ -185,6 +185,9 @@ export function questionFor(state, decision) {
   };
 }
 
+// Sold out while people still wanted to buy.
+export const isShortage = (day) => day.unsold === 0 && day.stats.missedSoldOut > 0;
+
 function selloutQuestion(state, buy, product) {
   return {
     kind: 'sellout', concept: 'surplus',
@@ -219,9 +222,9 @@ export function playDay(state, decision, choice) {
   const said = q.options.find((o) => o.id === choice);
   if (!said) throw new Error('not one of the answers');
 
-  const { answers, why } = truth(q, state, decision, result.report);
+  const { answers, why, concept = q.concept } = truth(q, state, decision, result.report);
   const guess = {
-    choice, concept: q.concept, prompt: q.prompt, said: said.text,
+    choice, concept, prompt: q.prompt, said: said.text,
     answer: q.options.filter((o) => answers.includes(o.id)).map((o) => o.text).join(' or '),
     right: answers.includes(choice), why,
   };
@@ -230,6 +233,7 @@ export function playDay(state, decision, choice) {
   return { state: { ...result.state, history }, report: { ...result.report, guess } };
 }
 
+// `concept` is only given when what happened shows a different idea from the question's own.
 function truth(q, state, decision, report) {
   const product = PRODUCTS[state.productId];
   if (q.kind === 'profit') {
@@ -242,8 +246,10 @@ function truth(q, state, decision, report) {
     const { unsold, stockStart, stats } = report;
     return {
       answers: [unsold === 0 ? 'none' : unsold > stockStart / 4 ? 'lots' : 'few'],
-      why: unsold === 0
-        ? `You sold all ${stockStart}${stats.missedSoldOut ? `, and ${stats.missedSoldOut} more shoppers wanted some. That is a shortage` : ''}.`
+      ...(isShortage(report) && { concept: 'shortage' }),
+      why: isShortage(report)
+        ? `You sold all ${stockStart}, and ${stats.missedSoldOut} more ${stats.missedSoldOut === 1 ? 'shopper' : 'shoppers'} wanted some. That is a shortage.`
+        : unsold === 0 ? `You sold all ${stockStart}, so there was no surplus. Nobody else came to buy after that.`
         : `You sold ${report.sold} of ${stockStart}, so ${unsold} ${unsold === 1 ? 'was' : 'were'} left. That is a surplus.`,
     };
   }

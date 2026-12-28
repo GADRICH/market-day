@@ -67,7 +67,7 @@ export default function Evening({ report: r, game, product, onNext }) {
         {r.guess && (
           <div className={`md-insight md-guess ${r.guess.right ? 'good' : 'tip'}`}>
             <div className="md-label">{r.guess.prompt}</div>
-            <div className="md-insight-title">{r.guess.right ? `You were right: ${r.guess.said.toLowerCase()}` : `You said “${r.guess.said}”. The answer was “${r.guess.answer}”.`}</div>
+            <div className="md-insight-title">{r.guess.right ? `You were right: “${r.guess.said}”.` : `You said “${r.guess.said}”. The answer was “${r.guess.answer}”.`}</div>
             <div className="md-muted">{r.guess.why}</div>
             <ConceptChip id={r.guess.concept} onOpen={setConcept} />
           </div>

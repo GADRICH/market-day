@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { newGame, startDay } from './engine/market.js';
-import { playDay } from './engine/predict.js';
+import { playDay, isShortage } from './engine/predict.js';
 import { quizFor } from './engine/quiz.js';
 import { PRODUCTS, GAME_VERSION, WEEKS } from './engine/products.js';
 import Intro from './components/Intro.jsx';
@@ -29,6 +29,8 @@ function loadGame(uid) {
     if (!raw) return null;
     const g = JSON.parse(raw);
     if (g.version !== GAME_VERSION) return null;
+    // Games begun before 28 December 2026 called a shortage a surplus. The server would not agree.
+    for (const d of g.history) if (d.guess?.concept === 'surplus' && isShortage(d)) d.guess.concept = 'shortage';
     if (!g.over && !g.today) return startDay(g);
     return g;
   } catch {
