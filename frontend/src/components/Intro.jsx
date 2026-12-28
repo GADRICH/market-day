@@ -14,8 +14,8 @@ export default function Intro({ openWeek, firstWeek, oldGame, userName, avatar, 
   return (
     <div>
       <MorningScene
-        product={product} price={priceAt(1.8)} stock={usualDemand(product) * 0.3} weather="sunny"
-        rivals={STARTING_RIVALS.map((r) => ({ id: r.id, name: r.name, price: priceAt(r.markup) }))}
+        product={product} price={priceAt(1.8)} stock={Math.round(usualDemand(product) * 0.3)} weather="sunny"
+        rivals={STARTING_RIVALS.map((r) => ({ id: r.id, name: r.name, price: priceAt(r.markup), stock: Math.round(usualDemand(product) * 0.2) }))}
       />
       <div className="md-body">
         <h1 className="md-title md-title-xl">{userName ? `${userName}, open your stall` : 'Open your stall'}</h1>

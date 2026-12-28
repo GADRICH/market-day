@@ -20,7 +20,7 @@ function Board({ entries }) {
           <tr key={`${e.name}-${i}`} className={e.is_you ? 'you' : ''}>
             <td>{i + 1}</td>
             <td>{e.name}{e.is_you ? ' (you)' : ''}</td>
-            <td>{PRODUCTS[e.product] && <span title={PRODUCTS[e.product].name}><ProductArt product={e.product} size={58} rows={4} /><span className="md-sr">{PRODUCTS[e.product].name}</span></span>}</td>
+            <td>{PRODUCTS[e.product] && <span title={PRODUCTS[e.product].name}><ProductArt product={e.product} size={58} /><span className="md-sr">{PRODUCTS[e.product].name}</span></span>}</td>
             <td className="r md-num">{naira(e.total)}</td>
             <td className="r">{e.grade}</td>
           </tr>

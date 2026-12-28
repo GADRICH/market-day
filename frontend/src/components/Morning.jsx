@@ -238,7 +238,7 @@ export default function Morning({ game, product, onOpenMarket }) {
         <label><input type="number" inputMode="numeric" value={buyClamped} min={0} max={maxBuy} onChange={(e) => setBuySafe(e.target.value)} aria-label={`Number of ${product.units} to buy`} style={{ width: `${Math.max(3, String(buyClamped).length) + 0.6}ch` }} /></label>
         <button className="md-round" onClick={() => chooseBuy(buyClamped + 1)} aria-label="Buy more">+</button>
       </div>
-      <p className="md-unit">to buy this morning{game.stock > 0 && `, plus ${game.stock} left from yesterday`}</p>
+      <p className="md-unit">to buy this morning{product.packOf && `, with ${product.packOf} ${product.name.toLowerCase()}s in each`}{game.stock > 0 && `, plus ${game.stock} left from yesterday`}</p>
       <p className="md-hint">
         That costs <strong>{naira(stockSpend)}</strong>. You will have {plural(toSell, product.unit, product.units)} to sell.
         {lastSold !== null && <> Yesterday you sold {lastSold}.</>}
@@ -266,7 +266,7 @@ export default function Morning({ game, product, onOpenMarket }) {
         </p>
       </div>
       <div>
-        <h2>{product.units[0].toUpperCase() + product.units.slice(1)}</h2>
+        <h2>{product.units[0].toUpperCase() + product.units.slice(1)}{product.packOf && <small>{product.packOf} {product.name.toLowerCase()}s each</small>}</h2>
         {quickStepper({ value: buyClamped, minus: ['Buy fewer', () => chooseBuy(buyClamped - 1)], plus: ['Buy more', () => chooseBuy(buyClamped + 1)], label: `Number of ${product.units} to buy`, onChange: (e) => setBuySafe(e.target.value) })}
         <p>
           {game.stock > 0 && <>{toSell} to sell with yesterday's {game.stock}. </>}
@@ -347,7 +347,7 @@ export default function Morning({ game, product, onOpenMarket }) {
   );
 
   const scene = (
-    <MorningScene product={product} price={price} stock={toSell} weather={today.weather} rivals={rivals.map((r) => ({ id: r.id, name: r.name, price: today.plans[r.id].price }))} />
+    <MorningScene product={product} price={price} stock={toSell} weather={today.weather} rivals={rivals.map((r) => ({ id: r.id, name: r.name, price: today.plans[r.id].price, stock: today.plans[r.id].stock }))} />
   );
 
   // ── Laptop: everything on one screen ──

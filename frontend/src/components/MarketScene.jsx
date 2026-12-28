@@ -2,7 +2,7 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { naira, plural } from '../format.js';
 import { useMedia, TABLET } from '../layout.js';
 import { isMuted, setMuted, playCoin, playClink, playHmm, startCrowd } from '../sound.js';
-import { Rain, Stall, Street, STALL, rowsFor } from '../art/market.jsx';
+import { Rain, Stall, Street, STALL } from '../art/market.jsx';
 import { Walker, LOOKS } from '../art/people.jsx';
 import { Icon } from '../art/icons.jsx';
 import Market3D from './Market3D.jsx';
@@ -126,7 +126,6 @@ export default function MarketScene({ report, product, weather, paused, onSold, 
     ...report.rivals.map((r) => ({ id: r.id, name: r.name, price: r.price, stock: r.stock })),
   ], [report]);
   const layout = useMemo(() => layoutStalls(sellers.map((s) => s.id), narrow), [sellers, narrow]);
-  const fullest = Math.max(...sellers.map((s) => s.stock), 1);
 
   const crowd = useMemo(() => {
     const visits = {};
@@ -180,14 +179,14 @@ export default function MarketScene({ report, product, weather, paused, onSold, 
     crowdRef.current?.setLevel(finished ? 0 : 0.55 + (busyness - 1) * 0.5);
   }, [finished, busyness]);
   const crowd3d = useMemo(() => crowd.map((s) => ({ ...s, arrive: s.arrive / 1000 })), [crowd]);
-  const shown = sellers.map((s) => ({ id: s.id, name: s.name.replace(' Deluxe', ''), price: s.price, stock: Math.max(0, s.stock - (soldSoFar[s.id] || 0)) / fullest }));
+  const shown = sellers.map((s) => ({ id: s.id, name: s.name.replace(' Deluxe', ''), price: s.price, stock: Math.max(0, s.stock - (soldSoFar[s.id] || 0)) }));
 
   return (
     <div>
       <Market3D
         view="market" product={product} weather={weather} sellers={shown} crowd={crowd3d} speed={paused ? 0 : speed} onDecide={decide}
         label="The open market. Shoppers walk to a stall, then buy or walk away."
-        fallback={<Drawing {...{ layout, narrow, sellers, soldSoFar, fullest, crowd, speed: paused ? 0 : speed, onDecide: decide, product, weather }} />}
+        fallback={<Drawing {...{ layout, narrow, sellers, soldSoFar, crowd, speed: paused ? 0 : speed, onDecide: decide, product, weather }} />}
       />
       <div className="md-progress" aria-hidden="true"><div style={{ width: `${(arrived / Math.max(1, report.timeline.length)) * 100}%` }} /></div>
 
@@ -217,7 +216,7 @@ export default function MarketScene({ report, product, weather, paused, onSold, 
 }
 
 // The same market as a flat picture, for devices without 3D.
-function Drawing({ layout, narrow, sellers, soldSoFar, fullest, crowd, speed, onDecide, product, weather }) {
+function Drawing({ layout, narrow, sellers, soldSoFar, crowd, speed, onDecide, product, weather }) {
   const [elapsed, setElapsed] = useState(0);
   const speedRef = useRef(speed);
   speedRef.current = speed;
@@ -279,7 +278,7 @@ function Drawing({ layout, narrow, sellers, soldSoFar, fullest, crowd, speed, on
     const left = Math.max(0, s.stock - (soldSoFar[s.id] || 0));
     return (
       <g key={s.id} transform={`translate(${spot.x} ${spot.y}) scale(${spot.s})`}>
-        <Stall who={s.id} name={narrow && s.id !== 'you' ? s.name.replace(' Deluxe', '') : s.name} price={naira(s.price)} product={product.id} rows={rowsFor(left, fullest, 4)} soldOut={left === 0} nameSize={spot.nameSize} />
+        <Stall who={s.id} name={narrow && s.id !== 'you' ? s.name.replace(' Deluxe', '') : s.name} price={naira(s.price)} product={product.id} left={left} soldOut={left === 0} nameSize={spot.nameSize} />
       </g>
     );
   };
