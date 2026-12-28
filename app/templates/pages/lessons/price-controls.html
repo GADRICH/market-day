@@ -1,0 +1,106 @@
+{% extends "layouts/lesson.html" %}
+{% from "components/lesson.html" import graph, wanted, brought, game_picture, play_buttons, cards %}
+{% block title %}Price controls lesson: maximum and minimum prices{% endblock %}
+{% block description %}A free lesson on price ceilings and price floors, with a puff-puff market, a class activity on shortages and black markets, a Nigerian petrol example, and answers.{% endblock %}
+{% block heading %}Teach price controls with a puff-puff market{% endblock %}
+{% block lede %}Students set a legal price, see who goes home with nothing, and discuss whether the law helped.{% endblock %}
+{% block facts %}
+<div><dt>For</dt><dd>Senior secondary economics</dd></div>
+<div><dt>Time</dt><dd>40 minutes, then a 15-minute game</dd></div>
+<div><dt>You need</dt><dd>20 slips of paper and the board</dd></div>
+{% endblock %}
+{% block toc %}
+<a href="#idea">The idea</a>
+<a href="#maximum">A maximum price</a>
+<a href="#minimum">A minimum price</a>
+<a href="#activity">Class activity</a>
+<a href="#nigeria">An example from Nigeria</a>
+<a href="#play">Play it in Strefia</a>
+<a href="#questions">Questions and answers</a>
+{% endblock %}
+{% block lesson %}
+<section id="idea">
+  <h2>The idea</h2>
+  <p>A <strong>price control</strong> is a law that says how high or how low a price may go. Governments use them when they think the market price is unfair to buyers or to sellers.</p>
+  <ul>
+    <li>A <strong>maximum price</strong>, or price ceiling, is the highest price allowed. It is meant to help buyers.</li>
+    <li>A <strong>minimum price</strong>, or price floor, is the lowest price allowed. It is meant to help sellers.</li>
+  </ul>
+  <p>This lesson follows on from <a href="{{ url_for('marketing.lesson', slug='demand-and-supply') }}">demand and supply</a> and uses the same street. There, puff-puff sells for ₦400 a pack when nobody interferes, and people buy 50 packs a day.</p>
+</section>
+
+<section id="maximum">
+  <h2>A maximum price</h2>
+  <p>Families complain that ₦400 is too much, so the government says nobody may charge more than ₦300. At that price people want {{ wanted(300) }} packs, but sellers bring only {{ brought(300) }}. There is a <strong>shortage</strong> of 40 packs.</p>
+  <figure class="ls-figure">
+    {{ graph("Graph with a maximum price of 300 naira, below the point where demand and supply cross. Buyers want 70 packs and sellers bring 30, a shortage of 40.", 300, "Maximum", "40 too few") }}
+    <figcaption>The yellow bar is the gap between what sellers bring and what buyers want.</figcaption>
+  </figure>
+  <p>The 30 packs that are sold are cheaper, so those buyers gain. Everyone else goes home with nothing. Since price no longer decides who gets the goods, something else must: queues, favours to friends, or a <strong>black market</strong>, where some sellers break the law and charge more.</p>
+  <h3>A mistake to watch for</h3>
+  <p>A maximum price above the market price does nothing. If the law said ₦500, sellers would carry on charging ₦400. To have an effect, a maximum must be below the equilibrium price and a minimum must be above it.</p>
+</section>
+
+<section id="minimum">
+  <h2>A minimum price</h2>
+  <p>Now sellers complain that they earn too little, so the government says nobody may charge less than ₦500. Sellers bring {{ brought(500) }} packs, but people buy only {{ wanted(500) }}. There is a <strong>surplus</strong> of 40 packs.</p>
+  <figure class="ls-figure">
+    {{ graph("Graph with a minimum price of 500 naira, above the point where demand and supply cross. Sellers bring 70 packs and buyers want 30, a surplus of 40.", 500, "Minimum", "40 left over") }}
+    <figcaption>With a minimum price, the gap is unsold stock.</figcaption>
+  </figure>
+  <p>Sellers who do sell earn more on each pack. Others are left with stock nobody buys. A national minimum wage is also a minimum price, for work. Economists disagree about how much it reduces jobs in practice, which makes it a good topic for a debate.</p>
+</section>
+
+<section id="activity">
+  <h2>Class activity: pass a law (20 minutes)</h2>
+  <p>Give ten students a buyer slip and ten a seller slip. If you have taught the demand and supply lesson, use the same slips.</p>
+  {{ cards() }}
+  <ol>
+    <li>With no law, call out <strong>₦400</strong>. 5 buyers and 5 sellers stand, so everyone standing can trade.</li>
+    <li>Announce a maximum price of <strong>₦300</strong>. Now 7 buyers stand but only 3 sellers. Let the class decide which 3 buyers get a pack, and notice how they choose.</li>
+    <li>Ask the 4 buyers left out for the most they would pay. Ask the sellers still sitting whether they would sell at that price in secret. You now have a black market.</li>
+    <li>Announce a minimum price of <strong>₦500</strong> instead. 3 buyers and 7 sellers stand. Ask the 4 sellers with no buyer what they would do.</li>
+    <li>Take a vote: which laws would you keep, and who did each one help?</li>
+  </ol>
+</section>
+
+<section id="nigeria">
+  <h2>An example from Nigeria</h2>
+  <p>In June 2022 the regulator said petrol had to stay at ₦165 a litre. That same week, queues were back and some filling stations were shut. Marketers told their members to charge at least ₦180, because their own costs had gone up.</p>
+  <p>The limit was not the only cause. The regulator also blamed the higher price of diesel, which made it dearer to move petrol from the depots. Ask students how a fixed price makes it harder for sellers to deal with a rise in costs.</p>
+</section>
+
+<section id="play" class="ls-play">
+  <h2>Play it in Strefia</h2>
+  <p>In Strefia each student runs a stall for seven market days. Week 2 is about prices and the government. Every Week 2 game has a maximum price for two days and a minimum price for one, along with a tax and a subsidy.</p>
+  <p>On the second day of the maximum price, another seller starts to break the law. Students can break it too, but an inspector may come and fine them. In our test games with puff-puff, about twice as many shoppers went home with nothing on these days as on day 1.</p>
+  <figure class="ls-figure">
+    {{ game_picture("cap", "The game on a morning when the government has set a highest price of 280 naira, and all four stalls charge it", 990) }}
+    <figcaption>The first day of the maximum price. Every stall charges ₦280.</figcaption>
+  </figure>
+  <p>Week 2 opens once a student finishes Week 1 without going bust, so set Week 1 before this lesson. Approved teachers can open every week.</p>
+  {{ play_buttons() }}
+</section>
+
+<section id="questions">
+  <h2>Questions and answers</h2>
+  <ol>
+    <li>The market price of a bag of rice is ₦60,000 in this example. The government sets a maximum of ₦70,000. What happens?</li>
+    <li>Why does a maximum price below the market price cause a shortage? Give two reasons.</li>
+    <li>Who gains and who loses from a minimum price for maize?</li>
+    <li>Besides a maximum price, how else could a government help poor families buy food?</li>
+    <li>In your game, did you obey the price limit? Was it worth it?</li>
+  </ol>
+  <details class="ls-answers">
+    <summary>Show the answers</summary>
+    <ol>
+      <li>Nothing. The maximum is above the market price, so sellers carry on charging ₦60,000.</li>
+      <li>The lower price makes more people want to buy, and it makes sellers bring less.</li>
+      <li>Farmers who sell at the higher price gain. Buyers pay more, and farmers who cannot sell their maize lose. If the government buys the surplus, taxpayers pay for it.</li>
+      <li>It could give families money or food, pay part of the sellers' costs (a subsidy), or help farmers grow more so that supply rises. Each of these costs the government money.</li>
+      <li>Answers vary. Look for students who compare the extra profit with the risk of a fine.</li>
+    </ol>
+  </details>
+  <p class="ls-sources">The petrol example is from <a href="https://nairametrics.com/2022/06/22/fuel-scarcity-petroleum-regulatory-authority-insists-petrol-must-remain-at-n165-per-litre/">Nairametrics, 22 June 2022</a>. Maximum and minimum prices are part of the <a href="https://myschool.ng/classroom/waec-syllabus/economics">WAEC economics syllabus</a>, under price determination.</p>
+</section>
+{% endblock %}

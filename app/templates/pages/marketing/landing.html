@@ -217,6 +217,9 @@
           <p>The class page also shows which ideas your students have met, so you know what to discuss in the next lesson.</p>
           <p>Choose Teacher when you create your account. An admin checks every teacher, because teachers can see their students' games. Once approved, you get a class code for your students to join with.</p>
           <a href="{{ url_for('auth.register', type='teacher') }}" class="mk-btn mk-btn-dark lp-btn-big">Create a teacher account</a>
+          <p class="lp-lessons">Free lessons, ready to teach:
+            {% for slug, name in lessons.items() %}<a href="{{ url_for('marketing.lesson', slug=slug) }}">{{ name }}</a>{{ ", " if not loop.last }}{% endfor %}
+          </p>
         </div>
         <figure class="lp-figure">
           {{ screen('class', 'The class page: students ranked by their best result, and how many have met each idea.', 2400, 1520) }}

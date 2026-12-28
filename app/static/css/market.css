@@ -808,3 +808,76 @@ body.mk { min-height: 100vh; }
 .er { min-height: 100vh; background: var(--mk-dark); color: #ffffff; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 30px 20px; }
 .er h1 { font-family: var(--mk-display); font-weight: 800; font-size: clamp(32px, 7vw, 52px); line-height: 1.05; margin: 20px 0 12px; }
 .er p { font-size: 18px; max-width: 46ch; margin: 0 0 26px; }
+
+/* ── Lessons for teachers (layouts/lesson.html) ──────────────────────── */
+.lp-lessons { margin-top: 24px !important; }
+.lp .lp-lessons { line-height: 2; }
+.lp-lessons a { font-weight: 600; color: var(--mk-dark); text-underline-offset: 4px; }
+.ls-head { background: #f7e6cb; padding: 40px 0 36px; }
+.ls-head h1 { margin: 0 0 14px; max-width: 18ch; font-weight: 800; font-size: clamp(34px, 5.4vw, 64px); line-height: 1.04; letter-spacing: -0.035em; text-wrap: balance; }
+.ls-head p { margin: 0; max-width: 56ch; font-size: clamp(18px, 1.6vw, 21px); line-height: 1.5; }
+.ls-facts { display: grid; gap: 8px 40px; margin: 24px 0 0; }
+.ls-facts dt { font-weight: 700; }
+.ls-facts dd { margin: 0; }
+.ls-body { padding-top: 40px; padding-bottom: 72px; }
+.ls-toc { display: none; }
+.ls-text { max-width: 700px; min-width: 0; }
+.ls-text h2 { margin: 52px 0 12px; font-weight: 700; font-size: clamp(26px, 3vw, 36px); line-height: 1.12; letter-spacing: -0.025em; text-wrap: balance; }
+.ls-text section:first-child h2 { margin-top: 0; }
+.ls-text h3 { margin: 28px 0 6px; font-weight: 700; font-size: 20px; line-height: 1.3; }
+.ls-text p { margin: 0 0 16px; }
+.ls-text ul, .ls-text ol { margin: 0 0 16px; padding-left: 24px; }
+.ls-text ul { list-style: disc; }
+.ls-text ol { list-style: decimal; }
+.ls-text li { margin-bottom: 8px; padding-left: 4px; }
+.ls-text a:not(.mk-btn) { color: var(--mk-dark); font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
+.ls-table { width: 100%; margin: 4px 0 20px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.ls-table caption { caption-side: top; padding-bottom: 8px; text-align: left; font-weight: 600; }
+.ls-table th, .ls-table td { padding: 9px 8px 9px 0; border-bottom: 1px solid #b9cdc4; text-align: left; vertical-align: bottom; line-height: 1.35; }
+.ls-table th { font-weight: 600; }
+.ls-table .n { text-align: right; padding-right: 0; padding-left: 8px; }
+.ls-table tr.is-key > * { background: #fff1c2; }
+.ls-figure { margin: 24px 0 28px; }
+.ls-figure svg { display: block; width: 100%; max-width: 520px; height: auto; font-family: inherit; }
+.ls-figure img { display: block; width: 100%; height: auto; border-radius: 12px; }
+.ls-figure figcaption { margin-top: 10px; font-size: 15px; line-height: 1.5; color: var(--mk-ink-2); }
+.ls-play { margin: 52px 0 0; padding: 26px 22px 28px; border-radius: 16px; background: var(--mk-dark); color: #ffffff; }
+.ls-text .ls-play h2 { margin-top: 0; }
+.ls-text .ls-play a:not(.mk-btn) { color: #ffffff; }
+.ls-play .lp-actions { justify-content: flex-start; margin-top: 20px; }
+.ls-play .ls-figure { margin-top: 20px; }
+.ls-play .ls-figure figcaption { color: var(--mk-on-dark-muted); }
+.ls-answers { margin: 0 0 16px; }
+.ls-answers summary { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; color: var(--mk-dark); cursor: pointer; }
+.ls-answers summary::after { content: '+'; margin-left: 8px; }
+.ls-answers[open] summary::after { content: '\2212'; }
+.ls-sources { font-size: 15px; line-height: 1.5; }
+.ls-next { padding: 36px 0 40px; background: var(--mk-paper-2); }
+.ls-next h2 { margin: 0 0 8px; font-weight: 700; font-size: 22px; }
+.ls-next a { display: inline-flex; align-items: center; min-height: 44px; margin-right: 28px; font-weight: 600; color: var(--mk-dark); text-underline-offset: 4px; }
+.ls-table .n { white-space: nowrap; }
+.ls-table thead .n { white-space: normal; }
+@media (max-width: 639px) { .ls-figure svg text { font-size: 18px; } }
+@media (min-width: 640px) {
+  .ls-facts { grid-template-columns: repeat(3, auto); justify-content: start; }
+  .ls-play { padding: 34px 36px 38px; }
+}
+@media (min-width: 1040px) {
+  .ls-head { padding: 72px 0 56px; }
+  .ls-body { display: grid; grid-template-columns: 1fr 700px; gap: 72px; padding-top: 64px; padding-bottom: 104px; }
+  .ls-toc { display: block; }
+  .ls-toc div { position: sticky; top: 112px; }
+  .ls-toc h2 { margin: 0 0 6px; font-size: 16px; font-weight: 700; }
+  .ls-toc a { display: block; padding: 6px 0; color: var(--mk-ink-2); text-decoration: none; }
+  .ls-toc a:hover { text-decoration: underline; text-underline-offset: 4px; }
+}
+/* Teachers print these, so leave out the parts that only make sense on a screen */
+@media print {
+  .ls .lp-nav, .ls .lp-footer, .ls-next, .ls-toc, .ls-play .lp-actions, .ls-play .ls-figure { display: none !important; }
+  .ls, .ls-head, .ls-play { background: none; color: #000000; }
+  .ls-head, .ls-play, .ls .lp-wrap { padding: 0; }
+  .ls-body { display: block; padding: 16px 0 0; }
+  .ls-text { max-width: none; }
+  .ls-text h2 { break-after: avoid; }
+  .ls-table, .ls-figure { break-inside: avoid; }
+}
