@@ -45,6 +45,28 @@ describe('the question before the market opens', () => {
     expect(checked).toBeGreaterThan(200);
   });
 
+  it('names the idea the result shows: a shortage is never called a surplus', () => {
+    const met = { shortage: 0, surplus: 0, neither: 0 };
+    for (const p of ['puffpuff', 'zobo', 'chargers']) for (let seed = 1; seed <= 40; seed++) for (const share of [0.1, 0.2, 0.4]) {
+      let s = newGame(p, seed);
+      while (!s.over) {
+        s = startDay(s);
+        const decision = { price: s.today.wholesale * 1.6, buy: Math.min(maxAffordable(s), Math.round(PRODUCTS[p].shoppers * share)) };
+        const q = questionFor(s, decision);
+        const { report, state } = playDay(s, decision, q.options[0].id);
+        s = state;
+        if (q.kind !== 'sellout') continue;
+        const { concept, why } = report.guess;
+        const result = report.unsold ? 'surplus' : report.stats.missedSoldOut ? 'shortage' : 'neither';
+        met[result] += 1;
+        expect(concept).toBe(result === 'shortage' ? 'shortage' : 'surplus');
+        expect(why).toContain(result === 'neither' ? 'so there was no surplus' : `That is a ${result}`);
+        expect(why).not.toMatch(/\b1 more shoppers/);
+      }
+    }
+    for (const n of Object.values(met)) expect(n).toBeGreaterThan(0);
+  });
+
   it('can be skipped, but not answered with something else', () => {
     const s = startDay(newGame('zobo', 2));
     expect(playDay(s, { price: 200, buy: 30 }, null).report.guess).toBeUndefined();
