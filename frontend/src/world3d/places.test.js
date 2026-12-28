@@ -36,6 +36,8 @@ describe('cornerPlaces', () => {
     for (const p of [akara, generator])
       for (const s of stallPlaces(count, tall)) expect(Math.abs(p.x - s.x) > 1.5 || Math.abs(p.z - s.z) > 1.2).toBe(true);
     expect(Math.abs(akara.x - generator.x)).toBeGreaterThan(2);
+    // behind the front stalls, so they never hide a shopper from the player
+    for (const p of [akara, generator]) expect(p.z).toBeLessThan(Math.min(...stallPlaces(count, tall).map((s) => s.z)));
   });
 });
 
