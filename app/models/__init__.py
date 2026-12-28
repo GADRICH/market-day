@@ -10,6 +10,7 @@ and so the rest of the app has a single, clean import surface:
 from app.models.user import User, UserRole
 from app.models.game import GameResult
 from app.models.reporting import (
+    Announcement,
     Notification,
     NotificationType,
     AuditLog,
@@ -19,6 +20,6 @@ from app.models.reporting import (
 __all__ = [
     "User", "UserRole",
     "GameResult",
-    "Notification", "NotificationType",
+    "Announcement", "Notification", "NotificationType",
     "AuditLog", "AuditAction",
 ]

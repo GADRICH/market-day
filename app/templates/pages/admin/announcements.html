@@ -1,4 +1,4 @@
-{# Back office: post a notice to everyone, students only, or teachers only. It lands on their notice board. #}
+{# Back office: post a notice to everyone, students only, or teachers only. It lands on their notice board. Sent ones are listed below and can be deleted. #}
 {% extends "layouts/admin.html" %}
 {% block title %}Announcements{% endblock %}
 {% block admin_title %}Announcements{% endblock %}
@@ -57,6 +57,36 @@
   </section>
 </div>
 
+{% set audiences = {'all': 'Everyone', 'players': 'Students', 'teachers': 'Teachers'} %}
+<section class="mk-panel" aria-labelledby="sent-h" style="margin-top: 20px">
+  <div class="mk-panel-head">
+    <div>
+      <h3 class="mk-h2" id="sent-h">Already sent</h3>
+      <p class="mk-sub">Deleting one takes it off everyone's notice board.</p>
+    </div>
+  </div>
+  {% if sent %}
+  <ul class="mk-rows" role="list">
+    {% for a in sent %}
+    <li class="mk-row" style="grid-template-columns: minmax(0, 1fr) auto">
+      <div class="mk-row-main">
+        <p style="margin: 0; font-weight: 700; overflow-wrap: anywhere">{{ a.title }}</p>
+        <p style="margin: 4px 0 6px; white-space: pre-line; overflow-wrap: anywhere" class="mk-muted">{{ a.message }}</p>
+        <p style="margin: 0" class="mk-row-meta"><span>{{ audiences.get(a.audience, 'Everyone') }}</span><span>{{ a.recipient_count }} {{ 'person' if a.recipient_count == 1 else 'people' }}</span><span>{{ a.created_at.strftime('%d %b %Y, %H:%M') }}</span></p>
+      </div>
+      <form method="POST" action="{{ url_for('admin.delete_announcement', announcement_id=a.id) }}" data-confirm="Delete “{{ a.title }}”?" data-confirm-text="It will disappear from everyone's notice board. You can't undo this." data-confirm-yes="Delete it" data-confirm-no="Keep it">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <button type="submit" class="mk-btn mk-btn-sm" aria-label="Delete “{{ a.title }}”">Delete</button>
+      </form>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <div class="mk-empty"><h2>Nothing sent yet</h2><p>Announcements you post will be listed here.</p></div>
+  {% endif %}
+</section>
+
+<script src="{{ asset_url('js/confirm.js') }}"></script>
 <script>
   function updatePreview() {
     const title = document.getElementById("title").value;

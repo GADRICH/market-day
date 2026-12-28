@@ -10,7 +10,7 @@ from app.services.auth_service import AuthService
 from app.extensions import db
 from app.models.user import User, UserRole
 from app.models.game import GameResult
-from app.models.reporting import AuditLog, AuditAction, Notification, NotificationType
+from app.models.reporting import Announcement, AuditLog, AuditAction, Notification, NotificationType
 from app.exceptions import (
     InvalidCredentialsError,
     AccountDisabledError,
@@ -303,9 +303,15 @@ def announcements():
             query = query.filter_by(role=UserRole.TEACHER)
 
         recipients = query.all()
+        announcement = Announcement(
+            title=title, message=message, audience=audience, recipient_count=len(recipients)
+        )
+        db.session.add(announcement)
+        db.session.flush()  # gives the announcement its id
         for u in recipients:
             db.session.add(Notification(
                 user_id=u.id,
+                announcement_id=announcement.id,
                 notification_type=NotificationType.INFO,
                 title=title,
                 message=message,
@@ -322,4 +328,27 @@ def announcements():
         flash(f"Announcement sent to {len(recipients)} user(s).", "success")
         return redirect(url_for("admin.announcements"))
 
-    return render_template("pages/admin/announcements.html")
+    sent = Announcement.query.order_by(Announcement.created_at.desc(), Announcement.id.desc()).all()
+    return render_template("pages/admin/announcements.html", sent=sent)
+
+
+@admin_bp.route("/announcements/<int:announcement_id>/delete", methods=["POST"])
+@admin_required
+def delete_announcement(announcement_id):
+    """Delete a sent announcement and take it off everyone's notice board."""
+    announcement = db.session.get(Announcement, announcement_id)
+    if announcement is None:
+        flash("That announcement was already deleted.", "info")
+        return redirect(url_for("admin.announcements"))
+
+    title = announcement.title
+    Notification.query.filter_by(announcement_id=announcement.id).delete(synchronize_session=False)
+    db.session.delete(announcement)
+    _log(AuditAction.ADMIN_ACTION, payload={
+        "action": "announcement_deleted",
+        "title": title,
+    })
+    db.session.commit()
+
+    flash(f"“{title}” was deleted from everyone's notice board.", "success")
+    return redirect(url_for("admin.announcements"))
