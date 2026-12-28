@@ -8,8 +8,8 @@ import { Icon } from '../art/icons.jsx';
 import Market3D from './Market3D.jsx';
 
 // Replays the day's shoppers (already decided by the engine) as an animation.
-// The people drawn are a fair sample, so a busy day looks busy without turning
-// into a crush. Each one stands for a few shoppers who did the same thing.
+// Everyone who buys from the student is drawn, and what they say they bought is what
+// one person bought. On a very busy day some of the others stand for two or three.
 // They walk to the stall they chose (or the one they looked at), say what they
 // think, and walk home with or without a bag. The counters, the goods on the
 // tables and the sounds change only when one of them decides at a stall.
@@ -17,7 +17,7 @@ import Market3D from './Market3D.jsx';
 // A day takes about 25 seconds at 1× in 3D: the last shoppers still have to queue
 // and decide after they arrive, so crowd size matters as much as this number.
 const BASE_DURATION = 20000; // ms at 1× over which shoppers arrive
-const CROWD = { phone: 26, wide: 32 }; // people drawn in a day
+const CROWD = { phone: 36, wide: 40 }; // people drawn in a day, or a few more
 const LIFE = 4200; // ms each shopper is on screen at 1×
 const ARRIVE = 0.38; // fraction of LIFE when they reach the stall and decide
 const LEAVE = 0.64;
@@ -34,7 +34,7 @@ const BARGAIN = 0.6;
 function remark(s, price, product) {
   if (s.outcome === 'bought') {
     if (s.stall !== 'you') return null;
-    return price <= s.budget * BARGAIN ? SAY.bargain[s.i % SAY.bargain.length] : `+${plural(s.stands, product.unit, product.units)}`;
+    return price <= s.budget * BARGAIN ? SAY.bargain[s.i % SAY.bargain.length] : `+${plural(s.units, product.unit, product.units)}`;
   }
   const list = SAY[s.outcome];
   return list ? list[s.i % list.length] : null;
@@ -72,22 +72,25 @@ export function layoutStalls(ids, narrow) {
   };
 }
 
-// Picks who to draw: an even spread from every kind of shopper, so the crowd
-// on screen has the same mix as the whole day. `stands` is how many shoppers
-// each one stands for; together they add up to everyone.
+// Picks who to draw. Usually that is everyone. When too many come, all the student's
+// buyers are still drawn, and an even spread of each other kind of shopper. `stands` is
+// how many shoppers each one stands for, and `units` how many goods they bought between
+// them; together they add up to the whole day.
 export function sampleCrowd(timeline, most) {
   if (timeline.length <= most) return timeline.map((s) => ({ ...s, stands: 1 }));
-  const every = timeline.length / most;
+  const mine = timeline.filter((s) => s.stall === 'you' && s.outcome === 'bought').map((s) => ({ ...s, stands: 1 }));
+  const others = timeline.filter((s) => s.stall !== 'you' || s.outcome !== 'bought');
+  const every = Math.min(3, Math.max(1, others.length / Math.max(1, most - mine.length)));
   const kinds = {};
-  for (const s of timeline) (kinds[`${s.stall}:${s.outcome}`] ||= []).push(s);
-  return Object.values(kinds)
+  for (const s of others) (kinds[`${s.stall}:${s.outcome}`] ||= []).push(s);
+  return mine.concat(Object.values(kinds)
     .flatMap((list) => {
       const n = Math.max(1, Math.round(list.length / every));
-      return Array.from({ length: n }, (_, k) => ({
-        ...list[Math.floor(((k + 0.5) * list.length) / n)],
-        stands: Math.floor(((k + 1) * list.length) / n) - Math.floor((k * list.length) / n),
-      }));
-    })
+      return Array.from({ length: n }, (_, k) => {
+        const group = list.slice(Math.floor((k * list.length) / n), Math.floor(((k + 1) * list.length) / n));
+        return { ...group[group.length >> 1], stands: group.length, units: group.reduce((sum, s) => sum + s.units, 0) };
+      });
+    }))
     .sort((a, b) => a.i - b.i);
 }
 
@@ -133,7 +136,7 @@ export default function MarketScene({ report, product, weather, paused, onSold, 
       return { ...s, spawn, arrive: spawn + LIFE * ARRIVE, place: ((n * 2) % 5) / 2 - 1, drift: ((s.i * 53) % 130) - 65, look: (n * 5) % LOOKS, words: remark(s, report.price, product) };
     });
   }, [report, narrow, product]);
-  const each = Math.round(report.timeline.length / Math.max(1, crowd.length));
+  const grouped = crowd.length < report.timeline.length;
 
   // Everyone who has made up their mind so far, by shopper number.
   const [decided, setDecided] = useState({});
@@ -153,7 +156,7 @@ export default function MarketScene({ report, product, weather, paused, onSold, 
   let arrived = 0;
   for (const s of done) {
     arrived += s.stands;
-    if (s.outcome === 'bought') soldSoFar[s.stall] = (soldSoFar[s.stall] || 0) + s.stands;
+    if (s.outcome === 'bought') soldSoFar[s.stall] = (soldSoFar[s.stall] || 0) + s.units;
   }
   const youSold = soldSoFar.you || 0;
   useEffect(() => { onSold(stockAndCash(report, youSold)); }, [onSold, report, youSold]);
@@ -204,7 +207,7 @@ export default function MarketScene({ report, product, weather, paused, onSold, 
           <button className="md-pill md-sound" onClick={toggleSound} aria-pressed={!muted} aria-label={muted ? 'Turn sound on' : 'Turn sound off'}><Icon name={muted ? 'soundOff' : 'soundOn'} size={24} /></button>
         </div>
       </div>
-      {each > 1 && <p className="md-note">Each person you see stands for about {each} shoppers.</p>}
+      {grouped && <p className="md-note">It's very busy, so some people you see stand for two or three shoppers. Everyone who buys from you is shown.</p>}
 
       <div className="md-actionbar" hidden={!finished}>
         <button className="md-btn md-btn-primary md-btn-big" onClick={onDone}>See how you did</button>

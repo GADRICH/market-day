@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { PRODUCTS, GAME_DAYS, WEEKS } from '../engine/products.js';
+import { PRODUCTS, GAME_DAYS, WEEKS, usualDemand } from '../engine/products.js';
 import { naira } from '../format.js';
 import AvatarPicker from './AvatarPicker.jsx';
 import MorningScene from '../art/MorningScene.jsx';
@@ -14,7 +14,7 @@ export default function Intro({ openWeek, firstWeek, oldGame, userName, avatar, 
   return (
     <div>
       <MorningScene
-        product={product} price={priceAt(1.8)} stock={product.shoppers * 0.3} weather="sunny"
+        product={product} price={priceAt(1.8)} stock={usualDemand(product) * 0.3} weather="sunny"
         rivals={STARTING_RIVALS.map((r) => ({ id: r.id, name: r.name, price: priceAt(r.markup) }))}
       />
       <div className="md-body">
@@ -24,7 +24,7 @@ export default function Intro({ openWeek, firstWeek, oldGame, userName, avatar, 
           Then shoppers choose between you and the other sellers. Each evening you find out why.
         </p>
         {onHowTo && <button className="md-btn md-howto" onClick={onHowTo}><span aria-hidden="true">▶</span> Watch how to play</button>}
-        {oldGame && <p className="md-lede"><strong>The game is now {GAME_DAYS} days long, so your earlier 12-day game can't be continued. Start a new one here.</strong></p>}
+        {oldGame && <p className="md-lede"><strong>The rules of the game have changed, so your earlier game can't be continued. Start a new one here.</strong></p>}
         <h2 className="md-h2 md-section">Choose your week</h2>
         <div className="md-weeks">
           {Object.entries(WEEKS).map(([n, w]) => {

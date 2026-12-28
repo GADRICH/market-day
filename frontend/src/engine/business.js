@@ -5,7 +5,7 @@
 // shoppers you can serve holds you back. Every number here is worked out from
 // the product, so all three products pose the same choices.
 
-import { roundPrice } from './products.js';
+import { roundPrice, usualDemand } from './products.js';
 
 export const MAX_HELPERS = 3;
 
@@ -17,10 +17,12 @@ const money = (n) => tidy(n, 50);
 
 // How many shoppers you can serve in a day with 0, 1, 2 and 3 helpers.
 export function capacities(product) {
-  const step = product.shoppers > 100 ? 5 : 1;
   let share = ALONE;
-  return [share, ...EACH_HELPER_ADDS.map((more) => (share += more))].map((s) => tidy(product.shoppers * s, step));
+  return [share, ...EACH_HELPER_ADDS.map((more) => (share += more))].map((s) => tidy(product.shoppers * s, 1));
 }
+
+// A share of the goods wanted on a normal day, as a number people would say.
+const goods = (product, share) => tidy(usualDemand(product) * share, usualDemand(product) > 60 ? 5 : 1);
 
 // What this morning offers. Kept in state.today, so the screens and the market agree.
 export function businessToday(state, product, wholesale) {
@@ -30,7 +32,7 @@ export function businessToday(state, product, wholesale) {
   return {
     wage: money(product.stallFee * 0.55),
     capacities: capacities(product),
-    bulk: bulkOpen ? { min: tidy(product.shoppers * 0.27, product.shoppers > 100 ? 5 : 1), price: Math.round(wholesale * 0.8) } : null,
+    bulk: bulkOpen ? { min: goods(product, 0.27), price: Math.round(wholesale * 0.8) } : null,
     offer: offerFor(events[0], state, product, wholesale),
     owed: state.loan?.owed || 0,
   };
@@ -42,7 +44,7 @@ function offerFor(event, state, product, wholesale) {
     case 'LOAN':
       return { id: event, cost: 0, amount: state.startCash, owed: Math.round(state.startCash * 1.1), dueDay: state.days };
     case 'BIG_ORDER':
-      return { id: event, cost: 0, units: tidy(product.shoppers * 0.1, product.shoppers > 100 ? 5 : 1), price: roundPrice(wholesale * 1.5, product) };
+      return { id: event, cost: 0, units: goods(product, 0.1), price: roundPrice(wholesale * 1.5, product) };
     case 'THIEVES':
       return { id: event, cost: money(product.stallFee * 0.7), chance: 0.25, share: 0.5 };
     case 'ADVERT':

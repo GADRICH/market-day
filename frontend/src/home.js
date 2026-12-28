@@ -7,18 +7,18 @@ import { naira } from './format.js';
 
 const root = document.querySelector('[data-tour]');
 const $ = (name) => root.querySelector(`[data-${name}]`);
-const STOCK = 60;
+const STOCK = 20;
 const SECONDS = 34; // how long a market day lasts
-const PEOPLE = 44; // drawn; each stands for a few shoppers
-const LOW = 60;
-const HIGH = 200;
+const LOW = 200;
+const HIGH = 700;
+const STEP = 20;
 
 const product = PRODUCTS.puffpuff;
 const game = startDay(newGame('puffpuff', 4));
 const names = { tunde: 'Mama Tunde', chidi: 'Chidi', bola: 'Bola' };
 const NO = { too_expensive: ['E too cost!', 'Too expensive!', 'Abeg reduce am!', 'I no go buy.'], sold_out: ['Ah, sold out!', 'E don finish?'] };
 
-let price = 105;
+let price = 360;
 let day = null;
 let tour = null;
 let still = false; // no 3D: nobody walks, so the counts show how the day ends
@@ -27,27 +27,20 @@ let sold = {};
 // Runs the day at this price and works out what the evening will say.
 function plan() {
   const { report } = runDay(game, { price, buy: STOCK, upgrades: [] });
-  const count = (stall, outcome) => report.timeline.filter((s) => s.stall === stall && s.outcome === outcome).length;
-  const mine = count('you', 'bought');
+  const bought = (stall) => report.timeline.reduce((n, s) => n + (s.stall === stall ? s.units : 0), 0);
+  const mine = bought('you');
   const stockCost = STOCK * report.wholesale;
-  const best = Object.keys(names).map((id) => ({ id, n: count(id, 'bought'), price: game.today.plans[id].price })).sort((a, b) => b.n - a.n)[0];
-  day = { report, mine, stockCost, best, dear: count('you', 'too_expensive'), profit: mine * price - stockCost - product.stallFee };
+  const best = Object.keys(names).map((id) => ({ id, n: bought(id), price: game.today.plans[id].price })).sort((a, b) => b.n - a.n)[0];
+  day = { report, mine, stockCost, best, dear: report.timeline.filter((s) => s.stall === 'you' && s.outcome === 'too_expensive').length, profit: mine * price - stockCost - product.stallFee };
 }
 
-// A fair sample of the day's shoppers, in groups that add up to everyone.
+// Everyone who comes to the market that day.
 function crowd() {
-  const all = day.report.timeline;
-  const kinds = {};
-  for (const s of all) (kinds[`${s.stall}:${s.outcome}`] ||= []).push(s);
-  return Object.values(kinds).flatMap((list) => {
-    const n = Math.max(1, Math.round((list.length * PEOPLE) / all.length));
-    return Array.from({ length: n }, (_, k) => {
-      const s = list[Math.floor(((k + 0.5) * list.length) / n)];
-      const stands = Math.floor(((k + 1) * list.length) / n) - Math.floor((k * list.length) / n);
-      const words = s.outcome === 'bought' ? (s.stall === 'you' ? `+${stands} packs` : null) : NO[s.outcome]?.[k % NO[s.outcome].length];
-      return { ...s, stands, words, arrive: s.t * SECONDS };
-    });
-  }).sort((a, b) => a.arrive - b.arrive);
+  return day.report.timeline.map((s) => {
+    const no = NO[s.outcome];
+    const words = s.outcome === 'bought' ? (s.stall === 'you' ? `+${s.units} ${s.units === 1 ? 'pack' : 'packs'}` : null) : no?.[s.i % no.length];
+    return { ...s, words, arrive: s.t * SECONDS };
+  });
 }
 
 function sellers() {
@@ -67,7 +60,7 @@ function write() {
   $('less').disabled = price <= LOW;
   $('more').disabled = price >= HIGH;
   const keep = price - game.today.wholesale;
-  $('keep').textContent = `Each pack cost you ${naira(game.today.wholesale)}, so you keep ${naira(keep)} on every sale. Mama Tunde is selling at ${naira(game.today.plans.tunde.price)}.`;
+  $('keep').textContent = `Each pack cost you ${naira(game.today.wholesale)}, so you keep ${naira(keep)} on every one you sell. Mama Tunde is selling at ${naira(game.today.plans.tunde.price)}.`;
   const p = $('profit');
   p.textContent = `${day.profit < 0 ? '−' : '+'}${naira(Math.abs(day.profit))}`;
   p.classList.toggle('loss', day.profit < 0);
@@ -81,7 +74,7 @@ function show() {
 
 function decide(s) {
   if (s.run !== day || s.outcome !== 'bought') return; // still walking home from before the price changed
-  sold[s.stall] = (sold[s.stall] || 0) + s.stands;
+  sold[s.stall] = (sold[s.stall] || 0) + s.units;
   write();
   show();
 }
@@ -125,8 +118,8 @@ function scrolled() {
 plan();
 write();
 root.classList.add('is-ready');
-$('less').addEventListener('click', () => setPrice(price - 5));
-$('more').addEventListener('click', () => setPrice(price + 5));
+$('less').addEventListener('click', () => setPrice(price - STEP));
+$('more').addEventListener('click', () => setPrice(price + STEP));
 window.addEventListener('scroll', scrolled, { passive: true });
 window.addEventListener('resize', scrolled);
 scrolled();

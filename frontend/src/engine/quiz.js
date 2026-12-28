@@ -4,7 +4,7 @@
 
 import { PRODUCTS, UPGRADES, upgradesFor } from './products.js';
 import { EVENTS } from './events.js';
-import { rngFor } from './rng.js';
+import { rngFor, shuffle } from './rng.js';
 import { naira } from './insights.js';
 
 const LENGTH = 5;
@@ -49,13 +49,13 @@ const MAKERS = {
       why: `Take the cost from the price: ${naira(d.price)} − ${naira(d.wholesale)} = ${naira(d.price - d.wholesale)}. This is called the margin.`,
     };
   },
-  fixed_costs({ days, units }) {
+  fixed_costs({ days, unit, units }) {
     const d = last(days, (x) => x.price > x.wholesale && !x.rules?.tax && !isBulk(x));
     if (!d) return null;
     const margin = d.price - d.wholesale;
     const need = Math.ceil(d.stallFee / margin);
     return {
-      prompt: `On day ${d.day} you kept ${naira(margin)} on each sale, and the stall fee was ${naira(d.stallFee)}. How many ${units} did you need to sell to cover the fee?`,
+      prompt: `On day ${d.day} you kept ${naira(margin)} on each ${unit}, and the stall fee was ${naira(d.stallFee)}. How many ${units} did you need to sell to cover the fee?`,
       options: [need, Math.max(1, Math.floor(need / 2)) === need ? need + 1 : Math.max(1, Math.floor(need / 2)), need * 2 + 1].map(String),
       why: `${naira(d.stallFee)} ÷ ${naira(margin)} means at least ${need}. This is your break-even point. The fee is a fixed cost, because you pay it whatever you sell.`,
     };
@@ -325,15 +325,6 @@ function most(days, score) {
   return best && score(best) > 0 ? best : null;
 }
 const last = (days, test) => [...days].reverse().find(test);
-
-function shuffle(rng, list) {
-  const out = [...list];
-  for (let i = out.length - 1; i > 0; i--) {
-    const j = Math.floor(rng() * (i + 1));
-    [out[i], out[j]] = [out[j], out[i]];
-  }
-  return out;
-}
 
 // [{ concept, prompt, options: [text], right: index, why }]
 export function quizFor(game) {

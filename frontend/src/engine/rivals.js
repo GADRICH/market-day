@@ -47,8 +47,9 @@ export function newRival(def, product) {
 // Morning: each rival sets today's price and stock.
 // othersYesterday: list of prices other sellers (including the player) charged yesterday.
 // rules: the government's highest price, lowest price and tax today.
+// expectedDemand: how many the whole crowd is likely to want.
 // sellsAbove: this rival is quietly breaking the highest price.
-export function planRival(rival, { product, wholesale: stockCost, othersYesterday, expectedShoppers, sellerCount, rng, rules = NO_RULES, sellsAbove = false }) {
+export function planRival(rival, { product, wholesale: stockCost, othersYesterday, expectedDemand, sellerCount, rng, rules = NO_RULES, sellsAbove = false }) {
   const wholesale = stockCost + rules.tax; // a tax on each sale works like a higher cost
   const sellThrough = rival.lastStock > 0 ? rival.lastSold / rival.lastStock : 1;
   const floor = wholesale * 1.08;
@@ -80,7 +81,7 @@ export function planRival(rival, { product, wholesale: stockCost, othersYesterda
   if (rules.floor) price = Math.max(price, rules.floor);
 
   // Stock: aim a little above what sold yesterday (more if they sold out).
-  const fairShare = (expectedShoppers * 0.55) / Math.max(1, sellerCount);
+  const fairShare = (expectedDemand * 0.55) / Math.max(1, sellerCount);
   const target = rival.lastStock === 0
     ? fairShare
     : rival.lastSold * (sellThrough >= 0.98 ? 1.25 : 1.05);

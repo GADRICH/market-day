@@ -29,3 +29,12 @@ export function normal(rng, mean, sd) {
 export function pick(rng, list) {
   return list[Math.floor(rng() * list.length)];
 }
+
+export function shuffle(rng, list) {
+  const out = [...list];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}

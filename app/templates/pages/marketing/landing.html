@@ -66,10 +66,10 @@
         <h2>Morning: set your price</h2>
         <div class="lp-price">
           <button type="button" data-less aria-label="Lower the price">−</button>
-          <output data-price aria-live="polite">₦105</output>
+          <output data-price aria-live="polite">₦360</output>
           <button type="button" data-more aria-label="Raise the price">+</button>
         </div>
-        <p data-keep>Each pack cost you ₦59, so you keep ₦46 on every sale. The other sellers have set their prices too.</p>
+        <p data-keep>Each pack cost you ₦200, so you keep ₦160 on every one you sell. The other sellers have set their prices too.</p>
       </div>
     </div>
 
@@ -78,8 +78,8 @@
         <h2>Midday: shoppers choose</h2>
         <p>They compare your price with the other stalls. Too high and they walk away. Too low and you sell out with little to show for it.</p>
         <dl class="lp-count">
-          <div><dt>Packs sold at <span data-price>₦105</span></dt><dd data-sold>60 of 60</dd></div>
-          <div><dt>Money in</dt><dd data-money>₦6,300</dd></div>
+          <div><dt>Packs sold at <span data-price>₦360</span></dt><dd data-sold>20 of 20</dd></div>
+          <div><dt>Money in</dt><dd data-money>₦7,200</dd></div>
         </dl>
       </div>
     </div>
@@ -87,9 +87,9 @@
     <div class="lp-stop" data-stop>
       <div class="lp-card">
         <h2>Evening: find out why</h2>
-        <p class="lp-profit" data-profit>+₦1,560</p>
-        <p data-why>You sold 60 of 60 packs at ₦105.</p>
-        <p class="lp-small" data-sums>₦6,300 in sales, less ₦3,540 for stock and ₦1,200 for the stall.</p>
+        <p class="lp-profit" data-profit>+₦2,000</p>
+        <p data-why>You sold 20 of 20 packs at ₦360.</p>
+        <p class="lp-small" data-sums>₦7,200 in sales, less ₦4,000 for stock and ₦1,200 for the stall.</p>
         <a href="{{ url_for('auth.register') }}" class="mk-btn mk-btn-go lp-btn-big">Play all seven days</a>
       </div>
     </div>
@@ -111,9 +111,9 @@
     <h2 class="lp-h2 lp-wrap" id="prod-h">Choose what to sell</h2>
     <div class="lp-goods-row">
       {% for art_name, name, level, text in [
-        ('puffpuff', 'Puff-puff', 'Easy', 'About 300 shoppers a day. Whatever you don\'t sell spoils overnight, so buying too much is the usual mistake.'),
-        ('zobo', 'Zobo', 'Medium', 'About 190 shoppers a day. It sells fast in the heat and slowly in the rain, so the forecast matters.'),
-        ('chargers', 'Phone chargers', 'Hard', 'About 34 shoppers a day. Stock is expensive but keeps, and one bad price is costly.'),
+        ('puffpuff', 'Puff-puff', 'Easy', 'Each shopper buys up to 4 packs. Whatever you don\'t sell spoils overnight, so buying too much is the usual mistake.'),
+        ('zobo', 'Zobo', 'Medium', 'Each shopper buys 1 or 2 bottles. It sells fast in the heat and slowly in the rain, so the forecast matters.'),
+        ('chargers', 'Phone chargers', 'Hard', 'Each shopper buys just one. Stock is expensive but keeps, and one bad price is costly.'),
       ] %}
       <article class="lp-good lp-good-{{ art_name }}">
         <img src="{{ art(art_name) }}" width="1100" height="720" alt="" loading="lazy" />

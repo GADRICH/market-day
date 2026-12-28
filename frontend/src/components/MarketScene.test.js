@@ -6,7 +6,7 @@ const crowd = (counts) => {
   const list = [];
   for (const [key, n] of Object.entries(counts)) {
     const [stall, outcome] = key.split(':');
-    for (let k = 0; k < n; k += 1) list.push({ stall, outcome });
+    for (let k = 0; k < n; k += 1) list.push({ stall, outcome, units: outcome === 'bought' ? 1 + (k % 4) : 0 });
   }
   return list.map((s, i) => ({ ...s, i }));
 };
@@ -26,11 +26,14 @@ describe('sampleCrowd', () => {
     expect(total('you', 'sold_out')).toBe(1);
   });
 
-  it('keeps the same mix of shoppers on a busy day', () => {
-    const drawn = sampleCrowd(crowd({ 'you:bought': 100, 'mama:bought': 50, 'you:sold_out': 1 }), 30);
+  it('draws every one of your buyers on a busy day, and groups the others', () => {
+    const all = crowd({ 'you:bought': 20, 'mama:bought': 30, 'you:sold_out': 1 });
+    const drawn = sampleCrowd(all, 30);
     const count = (stall, outcome) => drawn.filter((s) => s.stall === stall && s.outcome === outcome).length;
     expect(count('you', 'bought')).toBe(20);
     expect(count('mama', 'bought')).toBe(10);
+    const units = (list, stall) => list.filter((s) => s.stall === stall).reduce((n, s) => n + s.units, 0);
+    for (const stall of ['you', 'mama']) expect(units(drawn, stall)).toBe(units(all, stall));
     expect(count('you', 'sold_out')).toBe(1); // rare things still show
     expect(new Set(drawn.map((s) => s.i)).size).toBe(drawn.length);
   });
@@ -52,8 +55,8 @@ describe('layoutStalls', () => {
 describe('stockAndCash', () => {
   it('starts after buying stock and ends at the evening report, before the stall fee', () => {
     const game = startDay(newGame('puffpuff', 7));
-    const { report } = runDay(game, { price: 100, buy: 60, upgrades: [] });
-    expect(stockAndCash(report, 0)).toEqual({ stock: report.stockStart, cash: game.cash - 60 * report.wholesale });
+    const { report } = runDay(game, { price: 350, buy: 17, upgrades: [] });
+    expect(stockAndCash(report, 0)).toEqual({ stock: report.stockStart, cash: game.cash - 17 * report.wholesale });
     expect(stockAndCash(report, report.sold)).toEqual({ stock: report.unsold, cash: report.cashEnd + report.stallFee });
   });
 });
