@@ -9,6 +9,7 @@
   {%- set kind = p.get('action') or p.get('event') -%}
   {%- if log.action.value == 'user_login' -%}Logged in
   {%- elif kind == 'announcement' -%}Sent “{{ p.get('title') }}” to {{ p.get('recipient_count') }} {{ 'person' if p.get('recipient_count') == 1 else 'people' }}
+  {%- elif kind == 'announcement_deleted' -%}Deleted the announcement “{{ p.get('title') }}”
   {%- elif kind == 'impersonate_start' -%}Viewed the site as {{ p.get('target_username') }}
   {%- elif kind == 'admin_login_as' -%}Logged in as {{ p.get('target_username') }}
   {%- elif kind == 'reset_password' -%}Reset the password for {{ p.get('target_username') }}

@@ -2,6 +2,7 @@
 Notification and audit models.
 
 Notification — in-app alert (e.g. announcements from teachers or admins).
+Announcement — a notice an admin posted; each person it went to has a Notification.
 AuditLog — immutable write log for important operations (logins, admin actions,
            and history from the earlier version of the platform).
 """
@@ -25,6 +26,21 @@ class NotificationType(str, enum.Enum):
     INFO = "info"
 
 
+class Announcement(TimestampMixin, db.Model):
+    """A notice posted by an admin. Deleting it takes it off every notice board."""
+
+    __tablename__ = "announcements"
+
+    id = db.Column(db.Integer, primary_key=True)
+    title = db.Column(db.String(255), nullable=False)
+    message = db.Column(db.Text, nullable=False)
+    audience = db.Column(db.String(20), nullable=False)  # all, players or teachers
+    recipient_count = db.Column(db.Integer, nullable=False)
+
+    def __repr__(self) -> str:
+        return f"<Announcement {self.id} to={self.audience}>"
+
+
 class Notification(TimestampMixin, db.Model):
     """In-app alert for a player. Shown in the notification bell."""
 
@@ -39,6 +55,13 @@ class Notification(TimestampMixin, db.Model):
         db.Integer,
         db.ForeignKey("users.id", ondelete="CASCADE"),
         nullable=False,
+        index=True,
+    )
+    # Set only when this came from an announcement.
+    announcement_id = db.Column(
+        db.Integer,
+        db.ForeignKey("announcements.id", name="fk_notifications_announcement_id", ondelete="CASCADE"),
+        nullable=True,
         index=True,
     )
     notification_type = db.Column(db.Enum(NotificationType), nullable=False)
