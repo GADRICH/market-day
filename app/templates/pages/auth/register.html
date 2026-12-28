@@ -26,7 +26,7 @@
 
     <div class="biz-field au-school">
       <label class="biz-label" for="school">Your school</label>
-      {{ form.school(id="school", class="biz-input" + (" biz-input--error" if form.school.errors else ""), placeholder="e.g. Raymond College, Enugu", autocomplete="organization") }}
+      {{ form.school(id="school", class="biz-input" + (" biz-input--error" if form.school.errors else ""), placeholder="Drew-Philips Tech Magnet Academy", autocomplete="organization") }}
       {% for e in form.school.errors %}
       <p class="biz-field-error">{{ e }}</p>
       {% endfor %}
