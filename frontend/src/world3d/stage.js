@@ -287,7 +287,7 @@ export class Stage {
     return new THREE.Vector3(
       side * (this.tall ? 5.2 : 4.5 + this.stalls.length * 1.6),
       0,
-      this.tall ? 4.7 + Math.random() * 0.5 : 2.9 + Math.random() * 1.9, // phones: behind the akara seller
+      this.tall ? 5.6 + Math.random() * 1.1 : 2.9 + Math.random() * 1.9,
     );
   }
 
@@ -332,7 +332,7 @@ export class Stage {
   }
 
   lane(stall) {
-    return stall.back ? -0.8 : this.tall ? 4.6 : 2.7;
+    return stall.back ? -0.8 : this.tall ? 5.2 : 2.7;
   }
 
   // Someone who will find the stall empty lets the last buyers go first.
@@ -499,7 +499,7 @@ export class Stage {
     const side = Math.random() < 0.5 ? 1 : -1,
       hawker = this.weather !== 'rainy' && Math.random() < 0.5, // no hand free for an umbrella
       n = pickOne(PASSERS_BY);
-    const z = this.view === 'morning' ? 2.4 : this.tall ? 5.1 : 4.4;
+    const z = this.view === 'morning' ? 2.4 : this.tall ? 6.2 : 4.4;
     const p = this.add(hawker ? 'hawker' : `look-${n}`, hawker ? SELLERS.hawker : LOOKS[n], this.edge(side).setZ(z));
     p.state = 'leave';
     p.path = [this.edge(-side).setZ(z)];

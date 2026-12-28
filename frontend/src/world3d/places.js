@@ -17,12 +17,12 @@ export function stallPlaces(count, tall) {
   });
 }
 
-// The akara seller and the generator, { x, z, turn } each. On phones she fries at the
-// front, below the stalls; on wide screens she is seen between two of them.
+// The akara seller and the generator, { x, z, turn } each. They stay behind the
+// stalls, at the sides on phones, so they never hide a shopper.
 export function cornerPlaces(count, tall) {
-  if (tall) return { akara: { x: 1.4, z: 6.1, turn: -0.2 }, generator: { x: -2.05, z: 6.3, turn: 0.35 } };
+  if (tall) return { akara: { x: 4.5, z: count > 4 ? -5.6 : -4.4, turn: -0.35 }, generator: { x: -4.7, z: count > 4 ? -5.6 : -4.6, turn: 0.35 } };
   const middle = count % 2 ? 1.675 : 0;
-  return { akara: { x: middle, z: -2.3, turn: 0 }, generator: { x: middle - 3.35, z: -2, turn: 0.3 } };
+  return { akara: { x: middle, z: -4.2, turn: 0 }, generator: { x: middle - 3.35, z: -3.8, turn: 0.3 } };
 }
 
 // aspect: width / height of the picture. view: 'market', or 'morning', which is
