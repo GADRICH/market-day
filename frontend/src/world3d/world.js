@@ -366,7 +366,8 @@ const UMB = {
   emeka: ['#e8762b', '#fff6e2'],
   aisha: ['#0f7f86', '#fff6e2'],
 };
-const CLOTH = { you: 'adire', tunde: 'diamonds', chidi: 'zigzag', bola: 'petals', emeka: 'suns', aisha: 'leaves' };
+// Your own table is plain wood.
+const CLOTH = { tunde: 'diamonds', chidi: 'zigzag', bola: 'petals', emeka: 'suns', aisha: 'leaves' };
 
 // One puff-puff: a ball of dough dropped into hot oil by hand. It is lumpy, with a
 // small tail where it left the hand, dark where it fried longest, and a paler
@@ -466,43 +467,19 @@ function makePile(product, fine) {
   return mesh;
 }
 
-// `fine`: smoother goods, for pictures taken close up.
-export function makeStall(id, fine = false) {
+// A table under a patterned cloth.
+function clothTable(pattern) {
   const g = new THREE.Group(),
     b = new Batch();
+  g.name = 'table';
   for (const x of [-1, 1]) for (const z of [-0.36, 0.36]) b.add(box(0.07, 0.8, 0.07), '#7b5536', M(x, 0.4, z));
   b.add(box(2.2, 0.06, 0.92), '#96683f', M(0, 0.82, 0));
-  // umbrella: eight panels, two colours
-  const R = 1.55,
-    H = 0.62,
-    panels = 8;
-  for (let k = 0; k < panels; k++) {
-    const u = new THREE.SphereGeometry(1, 6, 8, (k / panels) * Math.PI * 2, (Math.PI * 2) / panels, 0, 1.32),
-      p = u.attributes.position;
-    for (let i = 0; i < p.count; i++) {
-      const a = Math.atan2(p.getZ(i), p.getX(i)),
-        r = Math.hypot(p.getX(i), p.getZ(i)),
-        f = (((a / ((Math.PI * 2) / panels)) % 1) + 1) % 1,
-        scallop = 1 - Math.sin(f * Math.PI) * 0.07;
-      p.setXYZ(i, p.getX(i) * R * scallop, (p.getY(i) - 0.25) * H * (1 + 0.0 * r), p.getZ(i) * R * scallop);
-    }
-    u.computeVertexNormals();
-    const inner = u.clone();
-    inner.index.array.reverse();
-    inner.computeVertexNormals();
-    const m = M(0.1, 2.52, -0.72, 0.05, 0.2, -0.05);
-    b.add(u, UMB[id][k % 2], m).add(inner, new THREE.Color(UMB[id][k % 2]).multiplyScalar(0.8), m);
-  }
-  b.add(cyl(0.028, 0.028, 2.95, 10), '#e8e2d5', M(0.14, 1.5, -1.08, 0, 0, -0.02))
-    .add(new THREE.SphereGeometry(0.05, 10, 8), '#e8e2d5', M(0.1, 3.02, -0.72))
-    .add(cyl(0.24, 0.28, 0.14, 16), '#8d8478', M(0.14, 0.07, -1.08));
-  g.add(b.mesh());
   // cloth: a soft drape over the front and sides
   const t = canvas(1024, 512, (c, W, H2) => {
     for (const x of [0, 512]) {
       c.save();
       c.translate(x, 0);
-      drawPattern(CLOTH[id], c, 512);
+      drawPattern(pattern, c, 512);
       c.restore();
     }
     const e = c.createLinearGradient(0, H2 - 60, 0, H2);
@@ -545,17 +522,63 @@ export function makeStall(id, fine = false) {
   geo.computeVertexNormals();
   const cloth = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: t, roughness: 0.9, side: THREE.DoubleSide }));
   cloth.castShadow = cloth.receiveShadow = true;
-  g.add(cloth);
   const topT = canvas(512, 256, (c) => {
     c.save();
     c.scale(1, 1);
-    drawPattern(CLOTH[id], c, 512);
+    drawPattern(pattern, c, 512);
     c.restore();
   });
   const top = new THREE.Mesh(rbox(2.28, 0.03, 1.0, 0.014), new THREE.MeshStandardMaterial({ map: topT, roughness: 0.9 }));
   top.position.y = 0.868;
   top.receiveShadow = true;
-  g.add(top);
+  g.add(b.mesh(), cloth, top);
+  return g;
+}
+// A plain wooden table: planks on a frame, with a rail between the legs.
+function woodTable() {
+  const b = new Batch(),
+    planks = ['#b07c4b', '#a87345', '#b98553', '#a56f41', '#b38050'];
+  planks.forEach((color, i) => b.add(rbox(2.28, 0.05, 0.192, 0.012), color, M(0, 0.858, (i - 2) * 0.2)));
+  for (const z of [-0.4, 0.4]) {
+    b.add(box(2.08, 0.13, 0.04), '#8f6038', M(0, 0.768, z)).add(box(2.02, 0.06, 0.04), '#80552f', M(0, 0.25, z));
+    for (const x of [-1.02, 1.02]) b.add(rbox(0.09, 0.835, 0.09, 0.012), '#7b5536', M(x, 0.4175, z));
+  }
+  for (const x of [-1.02, 1.02]) b.add(box(0.04, 0.13, 0.76), '#8f6038', M(x, 0.768, 0)).add(box(0.04, 0.06, 0.76), '#80552f', M(x, 0.25, 0));
+  const table = b.mesh();
+  table.name = 'table';
+  return table;
+}
+
+// `fine`: smoother goods, for pictures taken close up.
+export function makeStall(id, fine = false) {
+  const g = new THREE.Group(),
+    b = new Batch();
+  // umbrella: eight panels, two colours
+  const R = 1.55,
+    H = 0.62,
+    panels = 8;
+  for (let k = 0; k < panels; k++) {
+    const u = new THREE.SphereGeometry(1, 6, 8, (k / panels) * Math.PI * 2, (Math.PI * 2) / panels, 0, 1.32),
+      p = u.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const a = Math.atan2(p.getZ(i), p.getX(i)),
+        r = Math.hypot(p.getX(i), p.getZ(i)),
+        f = (((a / ((Math.PI * 2) / panels)) % 1) + 1) % 1,
+        scallop = 1 - Math.sin(f * Math.PI) * 0.07;
+      p.setXYZ(i, p.getX(i) * R * scallop, (p.getY(i) - 0.25) * H * (1 + 0.0 * r), p.getZ(i) * R * scallop);
+    }
+    u.computeVertexNormals();
+    const inner = u.clone();
+    inner.index.array.reverse();
+    inner.computeVertexNormals();
+    const m = M(0.1, 2.52, -0.72, 0.05, 0.2, -0.05);
+    b.add(u, UMB[id][k % 2], m).add(inner, new THREE.Color(UMB[id][k % 2]).multiplyScalar(0.8), m);
+  }
+  b.add(cyl(0.028, 0.028, 2.95, 10), '#e8e2d5', M(0.14, 1.5, -1.08, 0, 0, -0.02))
+    .add(new THREE.SphereGeometry(0.05, 10, 8), '#e8e2d5', M(0.1, 3.02, -0.72))
+    .add(cyl(0.24, 0.28, 0.14, 16), '#8d8478', M(0.14, 0.07, -1.08));
+  g.add(b.mesh());
+  g.add(CLOTH[id] ? clothTable(CLOTH[id]) : woodTable());
   // enamel tray with the goods on it
   const basin = new THREE.Mesh(
     new THREE.LatheGeometry(

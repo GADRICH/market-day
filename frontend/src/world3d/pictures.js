@@ -67,15 +67,9 @@ function part(id, keep, product = 'puffpuff', stock = 1) {
   return lit(s.group);
 }
 const isBasin = (c) => Math.abs(c.position.x - TRAY.x) < 0.01;
-const isBoard = (c) => c.isGroup && !isBasin(c);
+const isBoard = (c) => c.isGroup && c.name !== 'table' && !isBasin(c);
 for (const id of IDS)
-  pictures[`table-${id}`] = () =>
-    shoot(
-      part(id, (c, i) => i === 1 || i === 2),
-      flat(2.42, 1.216, 0, 0.44),
-      687,
-      345,
-    );
+  pictures[`table-${id}`] = () => shoot(part(id, (c) => c.name === 'table'), flat(2.42, 1.216, 0, 0.44), 687, 345);
 pictures.board = () => shoot(part('you', isBoard), flat(0.887, 0.957, -0.74, 1.1), 266, 287);
 const FULL = 99;
 // These two are laid over each other by the flat market, so both are centred on where the goods stand.
