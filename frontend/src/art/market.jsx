@@ -1,23 +1,40 @@
 // The market street and its stalls, built from pictures inside an SVG so that
 // prices, names and stock can change on top of them.
 import { memo } from 'react';
+import { LIFT, SPOTS, onTray } from '../world3d/piles.js';
 import { picture } from './pictures.js';
 import { useSeller } from './people.jsx';
 
 const INK = '#17211d';
 const TABLES = ['you', 'tunde', 'chidi', 'bola', 'emeka', 'aisha'];
 
-// A tray of goods, from 0 (empty) to 4 (piled high).
-const trayName = (product, rows) => (rows > 0 ? `tray-${product}-${Math.min(4, rows)}` : 'tray-empty');
-
-export function ProductArt({ product, size = 120, rows = 4 }) {
-  return <img className="md-icon" src={picture(trayName(product, rows))} width={size} height={Math.round((size * 426) / 862)} alt="" />;
+export function ProductArt({ product, size = 120 }) {
+  return <img className="md-icon" src={picture(`tray-${product}`)} width={size} height={Math.round((size * 328) / 664)} alt="" />;
 }
+
+// The tray, with one drawing for each thing the seller has left, in the same places as
+// in 3D. Seen from TILT above, UNIT drawing units to the metre.
+const TILT = 0.32;
+const UNIT = 151;
+const Tray = memo(function Tray({ product, count }) {
+  const spots = SPOTS.slice(0, count).sort((a, b) => a[2] - b[2]); // nearer ones in front
+  return (
+    <g transform="translate(89 -4)">
+      <image href={picture('tray-empty')} x={-0.7 * UNIT} y={-0.35 * UNIT} width={1.4 * UNIT} height={0.7 * UNIT} />
+      {spots.map(([x, y, z]) => (
+        <image
+          key={`${x} ${z}`} href={picture(`one-${product}`)} width={0.24 * UNIT} height={0.48 * UNIT}
+          x={((x - 0.12) * UNIT).toFixed(1)} y={((z * Math.sin(TILT) - (y + LIFT) * Math.cos(TILT) - 0.24) * UNIT).toFixed(1)}
+        />
+      ))}
+    </g>
+  );
+});
 
 // One seller's stall. Its origin is the middle of the table top; from the top
 // of the seller's head to the ground it runs from about -175 to 157.
 export const STALL = { above: 175, below: 157, width: 343 };
-export const Stall = memo(function Stall({ who, name, price, product, rows, soldOut, nameSize = 26 }) {
+export const Stall = memo(function Stall({ who, name, price, product, left, soldOut, nameSize = 26 }) {
   const seller = useSeller(who);
   const cloth = TABLES.includes(who) ? who : 'bola';
   const plate = Math.max(110, name.length * nameSize * 0.62 + 30);
@@ -29,7 +46,7 @@ export const Stall = memo(function Stall({ who, name, price, product, rows, sold
       <image href={picture(`table-${cloth}`)} x="-171.7" y="-12.75" width="343.4" height="172.6" />
       <image href={picture('board')} x="-165" y="-137" width="133" height="143.6" />
       <text className="md-sign" x="-98" y={-76 + priceSize * 0.36} textAnchor="middle" fontSize={priceSize} fill="#f4f4ec">{price}</text>
-      <image href={picture(trayName(product, rows))} x="6" y="-70" width="166" height="82" />
+      <Tray product={product} count={onTray(left)} />
       <g transform="translate(0 44)">
         <path d={`M${-plate / 2} ${-nameSize * 0.72}H${plate / 2}V${nameSize * 0.72}H${-plate / 2}Z`} fill={who === 'you' ? '#ffc928' : '#fff'} />
         <text className="md-sign" x="0" y={nameSize * 0.34} textAnchor="middle" fontSize={nameSize} fill={INK}>{name}</text>
@@ -64,10 +81,4 @@ export const Street = memo(function Street({ width, height, feet, look = 574, we
 export function Rain({ width, height }) {
   const drops = Array.from({ length: 90 }, (_, i) => [(i * 173) % width, (i * 97) % height]);
   return <path aria-hidden="true" d={drops.map(([x, y]) => `M${x} ${y}l-7 30`).join('')} stroke="#fff" strokeOpacity=".42" strokeWidth="2" strokeLinecap="round" />;
-}
-
-// How full to show the tray for an amount of stock.
-export function rowsFor(stock, full, most = 4) {
-  if (stock <= 0) return 0;
-  return Math.max(1, Math.min(most, Math.ceil((stock / Math.max(1, full)) * most)));
 }

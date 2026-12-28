@@ -1,0 +1,1 @@
+const x=.15,c={x:.5,y:.885,wide:1.3,rx:.52,rz:.42},h=.145,M=.155,S=.055,e=[2,1,0,-1,-2].flatMap(t=>{const a=t*M-.02,n=Math.floor(2*c.rx*Math.sqrt(1-(a/c.rz)**2)/h)+1,o=n-(n+t)%2;return Array.from({length:o},(r,s)=>[(s-(o-1)/2)*h,.02+(2-t)*S,a]).sort((r,s)=>Math.abs(r[0])-Math.abs(s[0]))}),T=t=>Math.max(0,Math.min(e.length,Math.round(t)));export{x as L,e as S,c as T,T as o};

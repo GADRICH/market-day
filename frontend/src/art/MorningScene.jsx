@@ -1,7 +1,6 @@
 import { naira } from '../format.js';
-import { usualDemand } from '../engine/products.js';
 import Market3D from '../components/Market3D.jsx';
-import { Rain, Stall, Street, rowsFor } from './market.jsx';
+import { Rain, Stall, Street } from './market.jsx';
 
 // Your stall in front, everyone else's around it: [x, y, scale]
 const LEFT = { 1: [[208, 244, 0.62]], 2: [[104, 250, 0.54], [298, 244, 0.54]] };
@@ -22,7 +21,7 @@ export default function MorningScene(props) {
   return (
     <Market3D
       view="morning" product={product} weather={weather}
-      sellers={[{ id: 'you', name: 'Your stall', price, stock: Math.min(1, stock / (usualDemand(product) * 0.4)) }, ...rivals.map((r) => ({ ...r, name: r.name.replace(' Deluxe', ''), stock: 0.8 }))]}
+      sellers={[{ id: 'you', name: 'Your stall', price, stock }, ...rivals.map((r) => ({ ...r, name: r.name.replace(' Deluxe', '') }))]}
       label={describe(price, rivals)} fallback={<Drawing {...props} />}
     />
   );
@@ -40,13 +39,13 @@ function Drawing({ product, price, stock, rivals, weather }) {
       aria-label={describe(price, rivals)}
     >
       <Street width={1280} height={470} feet={330} look={620} weather={weather} />
-      {sellers.map(({ id, name, price: p, spot: [x, y, s] }) => (
+      {sellers.map(({ id, name, price: p, stock: left, spot: [x, y, s] }) => (
         <g key={id} transform={`translate(${x} ${y}) scale(${s})`}>
-          <Stall who={id} name={name.replace(' Deluxe', '')} price={naira(p)} product={product.id} rows={3} nameSize={32} />
+          <Stall who={id} name={name.replace(' Deluxe', '')} price={naira(p)} product={product.id} left={left} nameSize={32} />
         </g>
       ))}
       <g transform="translate(626 246) scale(1.26)">
-        <Stall who="you" name="Your stall" price={naira(price)} product={product.id} rows={rowsFor(stock, usualDemand(product) * 0.4)} nameSize={24} />
+        <Stall who="you" name="Your stall" price={naira(price)} product={product.id} left={stock} nameSize={24} />
       </g>
       {weather === 'rainy' && <Rain width={1280} height={470} />}
     </svg>

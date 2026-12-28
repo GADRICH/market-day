@@ -45,7 +45,7 @@ function crowd() {
 
 function sellers() {
   const { plans } = game.today;
-  const left = (id, stock) => Math.max(0, stock - (sold[id] || 0)) / STOCK;
+  const left = (id, stock) => Math.max(0, stock - (sold[id] || 0));
   return [
     { id: 'you', look: 'female', name: 'Your stall', price, stock: left('you', STOCK) },
     ...Object.keys(names).map((id) => ({ id, look: id, name: names[id], price: plans[id].price, stock: left(id, plans[id].stock) })),
@@ -60,7 +60,7 @@ function write() {
   $('less').disabled = price <= LOW;
   $('more').disabled = price >= HIGH;
   const keep = price - game.today.wholesale;
-  $('keep').textContent = `Each pack cost you ${naira(game.today.wholesale)}, so you keep ${naira(keep)} on every one you sell. Mama Tunde is selling at ${naira(game.today.plans.tunde.price)}.`;
+  $('keep').textContent = `Each pack of ${product.packOf} puff-puffs cost you ${naira(game.today.wholesale)}, so you keep ${naira(keep)} on every one you sell. Mama Tunde is selling at ${naira(game.today.plans.tunde.price)}.`;
   const p = $('profit');
   p.textContent = `${day.profit < 0 ? '−' : '+'}${naira(Math.abs(day.profit))}`;
   p.classList.toggle('loss', day.profit < 0);

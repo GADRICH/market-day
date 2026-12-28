@@ -432,6 +432,7 @@
 .md-quick { display: grid; gap: 14px; max-width: 520px; margin: 0 auto; }
 .md-quick > div { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 12px; }
 .md-quick h2 { font-family: var(--display); font-weight: 800; font-size: 21px; line-height: 1.1; margin: 0; }
+.md-quick h2 small { display: block; margin-top: 3px; font-family: 'Andika', Verdana, 'Segoe UI', sans-serif; font-weight: 400; font-size: 13px; white-space: nowrap; line-height: 1.2; color: var(--text-secondary); }
 .md-quick p { grid-column: 1 / -1; color: var(--text-secondary); font-size: 15px; line-height: 1.3; }
 .md-quick p strong:not(.md-bad) { color: #fff; }
 .md-quick .md-stepper { gap: 6px; }

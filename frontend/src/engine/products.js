@@ -21,7 +21,8 @@ export const PRODUCTS = {
     name: 'Puff-puff',
     unit: 'pack',
     units: 'packs',
-    blurb: 'Cheap and popular. One shopper may buy up to 4 packs. Unsold packs go stale overnight.',
+    packOf: 4, // puff-puffs in a pack
+    blurb: 'Cheap and popular. You sell packs of 4 puff-puffs, and one shopper may buy up to 4 packs. Unsold packs go stale overnight.',
     difficulty: 'Easy',
     perishable: true,
     wholesale: 200, // what one pack costs you to make
