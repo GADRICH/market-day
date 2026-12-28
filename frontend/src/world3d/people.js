@@ -124,6 +124,19 @@ const PATTERNS = {
       c.stroke();
     }
   },
+  // Drawn narrow, two to a tile, because a tablecloth stretches it sideways.
+  blooms: (c, s) =>
+    tile(c, s, 4, '#f2b01e', (x, y, r) => {
+      for (const side of [-0.5, 0.5]) {
+        c.save();
+        c.translate(x + side * r, y);
+        c.scale(0.5, 1);
+        for (const dy of [-1, 1]) dia(c, r, dy * r, r * 0.3, '#14655a');
+        for (let k = 0; k < 4; k++) ring(c, Math.cos(k * 1.571) * r * 0.4, Math.sin(k * 1.571) * r * 0.4, r * 0.34, '#a8231c');
+        ring(c, 0, 0, r * 0.24, '#fbe9c4');
+        c.restore();
+      }
+    }),
 };
 const ring = (c, x, y, r, f) => {
   c.fillStyle = f;

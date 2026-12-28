@@ -366,8 +366,7 @@ const UMB = {
   emeka: ['#e8762b', '#fff6e2'],
   aisha: ['#0f7f86', '#fff6e2'],
 };
-// Your own table is plain wood.
-const CLOTH = { tunde: 'diamonds', chidi: 'zigzag', bola: 'petals', emeka: 'suns', aisha: 'leaves' };
+const CLOTH = { you: 'blooms', tunde: 'diamonds', chidi: 'zigzag', bola: 'petals', emeka: 'suns', aisha: 'leaves' };
 
 // One puff-puff: a ball of dough dropped into hot oil by hand. It is lumpy, with a
 // small tail where it left the hand, dark where it fried longest, and a paler
@@ -468,7 +467,7 @@ function makePile(product, fine) {
 }
 
 // A table under a patterned cloth.
-function clothTable(pattern) {
+function makeTable(pattern) {
   const g = new THREE.Group(),
     b = new Batch();
   g.name = 'table';
@@ -534,20 +533,6 @@ function clothTable(pattern) {
   g.add(b.mesh(), cloth, top);
   return g;
 }
-// A plain wooden table: planks on a frame, with a rail between the legs.
-function woodTable() {
-  const b = new Batch(),
-    planks = ['#b07c4b', '#a87345', '#b98553', '#a56f41', '#b38050'];
-  planks.forEach((color, i) => b.add(rbox(2.28, 0.05, 0.192, 0.012), color, M(0, 0.858, (i - 2) * 0.2)));
-  for (const z of [-0.4, 0.4]) {
-    b.add(box(2.08, 0.13, 0.04), '#8f6038', M(0, 0.768, z)).add(box(2.02, 0.06, 0.04), '#80552f', M(0, 0.25, z));
-    for (const x of [-1.02, 1.02]) b.add(rbox(0.09, 0.835, 0.09, 0.012), '#7b5536', M(x, 0.4175, z));
-  }
-  for (const x of [-1.02, 1.02]) b.add(box(0.04, 0.13, 0.76), '#8f6038', M(x, 0.768, 0)).add(box(0.04, 0.06, 0.76), '#80552f', M(x, 0.25, 0));
-  const table = b.mesh();
-  table.name = 'table';
-  return table;
-}
 
 // `fine`: smoother goods, for pictures taken close up.
 export function makeStall(id, fine = false) {
@@ -578,7 +563,7 @@ export function makeStall(id, fine = false) {
     .add(new THREE.SphereGeometry(0.05, 10, 8), '#e8e2d5', M(0.1, 3.02, -0.72))
     .add(cyl(0.24, 0.28, 0.14, 16), '#8d8478', M(0.14, 0.07, -1.08));
   g.add(b.mesh());
-  g.add(CLOTH[id] ? clothTable(CLOTH[id]) : woodTable());
+  g.add(makeTable(CLOTH[id]));
   // enamel tray with the goods on it
   const basin = new THREE.Mesh(
     new THREE.LatheGeometry(
