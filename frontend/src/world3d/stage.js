@@ -144,7 +144,7 @@ export class Stage {
   }
 
   // ---- what is on show ----
-  // sellers: [{ id, look, name, price, stock }], stock from 0 to 1. The first one is you.
+  // sellers: [{ id, look, name, price, stock }], stock is how many are left. The first one is you.
   show({ view, sellers, product, weather }) {
     this.view = view;
     const ids = sellers.map((s) => s.id).join();

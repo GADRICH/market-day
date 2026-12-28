@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { drawPattern } from './people.js';
+import { SPOTS, TRAY, onTray } from './piles.js';
 
 let seed = 7;
 const rnd = (a = 1, b) => {
@@ -365,7 +366,7 @@ const UMB = {
   emeka: ['#e8762b', '#fff6e2'],
   aisha: ['#0f7f86', '#fff6e2'],
 };
-const CLOTH = { you: 'adire', tunde: 'diamonds', chidi: 'zigzag', bola: 'petals', emeka: 'suns', aisha: 'leaves' };
+const CLOTH = { you: 'blooms', tunde: 'diamonds', chidi: 'zigzag', bola: 'petals', emeka: 'suns', aisha: 'leaves' };
 
 // One puff-puff: a ball of dough dropped into hot oil by hand. It is lumpy, with a
 // small tail where it left the hand, dark where it fried longest, and a paler
@@ -402,33 +403,26 @@ function puffPuff(detail) {
   return g;
 }
 
-// What is for sale, as a pile that gets smaller: the first items are at the bottom.
-const PILES = {
+// What is for sale: one pack, bottle or charger.
+const GOODS = {
+  // A paper pack with puff-puff heaped to the top.
   puffpuff(fine) {
-    const at = [];
-    for (let layer = 0; layer < 5; layer++) {
-      const R = 0.35 - layer * 0.084;
-      for (let r = R; r > -0.01; r -= 0.118) {
-        const n = Math.max(1, Math.round((r * 6.283) / 0.127));
-        for (let k = 0; k < n; k++)
-          at.push([
-            Math.cos((k / n) * 6.283 + layer) * r + rnd(-0.012, 0.012),
-            0.105 + layer * 0.07 + (layer ? 0 : Math.max(0, r - 0.2) * 0.42),
-            Math.sin((k / n) * 6.283 + layer) * r + rnd(-0.012, 0.012),
-            0,
-          ]);
-      }
-    }
-    return { at, shape: puffPuff(fine ? 24 : 3), tints: ['#ffffff', '#f3dcc2', '#dfc09c', '#fff0d8', '#cfa680'], vary: 0.12, tumble: true, vertexColors: true, roughness: 0.62 };
+    const b = new Batch();
+    b.add(new THREE.CylinderGeometry(0.076, 0.062, 0.1, 4, 1, true).rotateY(Math.PI / 4), '#fbf3e0', M(0, 0.05, 0))
+      .add(new THREE.CylinderGeometry(0.073, 0.06, 0.098, 4, 1, true).rotateY(Math.PI / 4).scale(-1, 1, 1), '#c9b48e', M(0, 0.05, 0));
+    const ball = puffPuff(fine ? 12 : 2).toNonIndexed();
+    // four in a pack (packOf in engine/products.js), the back two higher so all of them show
+    [
+      [-0.028, 0.104, 0.028],
+      [0.029, 0.106, 0.027],
+      [-0.026, 0.144, -0.022],
+      [0.029, 0.142, -0.023],
+    ].forEach(([x, y, z], i) => {
+      b.list.push(ball.clone().applyMatrix4(M(x, y, z, i * 1.9, i * 2.6, i * 0.8).scale(new THREE.Vector3(0.48, 0.48, 0.48))));
+    });
+    return { shape: mergeGeometries(b.list), turn: 0.16, roughness: 0.7 };
   },
   zobo() {
-    const at = [];
-    for (const [n, r] of [
-      [1, 0],
-      [6, 0.145],
-      [12, 0.29],
-    ])
-      for (let k = 0; k < n; k++) at.push([Math.cos((k / n) * 6.283) * r, 0.03 + r * 0.1, Math.sin((k / n) * 6.283) * r, 0]);
     const b = new Batch();
     b.add(
       new THREE.LatheGeometry(
@@ -447,83 +441,44 @@ const PILES = {
     )
       .add(new THREE.CylinderGeometry(0.0575, 0.0575, 0.075, 14, 1, true), '#fff3dc', M(0, 0.11, 0))
       .add(cyl(0.027, 0.027, 0.034, 12), '#e23b2e', M(0, 0.277, 0));
-    return { at: at.reverse(), shape: mergeGeometries(b.list), vertexColors: true, roughness: 0.3 };
+    return { shape: mergeGeometries(b.list), roughness: 0.3 };
   },
   chargers() {
-    const at = [];
-    for (const [n, r, y] of [
-      [9, 0.31, 0.12],
-      [4, 0.13, 0.085],
-      [6, 0.21, 0.195],
-      [1, 0, 0.19],
-      [3, 0.09, 0.29],
-    ])
-      for (let k = 0; k < n; k++)
-        at.push([Math.cos((k / n) * 6.283 + y * 9) * r, y, Math.sin((k / n) * 6.283 + y * 9) * r, k * 1.3 + y * 7]);
     const b = new Batch();
     b.add(rbox(0.13, 0.085, 0.13, 0.02), '#f4f5f7').add(box(0.05, 0.02, 0.012), '#2b2f36', M(0, 0.0, 0.066));
     for (const s of [-1, 1]) b.add(box(0.014, 0.045, 0.03), '#b9a15a', M(0.03 * s, 0.06, 0));
     b.add(new THREE.TorusGeometry(0.05, 0.009, 6, 18), '#1f6fd0', M(0.0, 0.05, -0.05, 1.2, 0, 0.3));
-    return { at, shape: mergeGeometries(b.list), tints: ['#ffffff', '#434a55', '#ffffff'], vertexColors: true, roughness: 0.35 };
+    return { shape: mergeGeometries(b.list).translate(0, 0.043, 0), turn: 0.3, tints: ['#ffffff', '#434a55', '#ffffff'], roughness: 0.35 };
   },
 };
 function makePile(product, fine) {
-  const { at, shape, tints = ['#ffffff'], vary = 0, tumble = false, vertexColors = false, roughness = 0.6 } = (PILES[product] || PILES.puffpuff)(fine);
-  const mesh = new THREE.InstancedMesh(shape, new THREE.MeshStandardMaterial({ roughness, vertexColors }), at.length),
+  const { shape, tints = ['#ffffff'], turn = 0, roughness } = (GOODS[product] || GOODS.puffpuff)(fine);
+  shape.scale(0.98, 0.98, 0.98);
+  const mesh = new THREE.InstancedMesh(shape, new THREE.MeshStandardMaterial({ roughness, vertexColors: true }), SPOTS.length),
     m = new THREE.Matrix4(),
     c = new THREE.Color();
-  at.forEach(([x, y, z, turn], i) => {
-    if (tumble) m.makeRotationFromEuler(new THREE.Euler(rnd(0, 6.283), rnd(0, 6.283), rnd(0, 6.283)));
-    else m.makeRotationY(turn);
-    m
-      .scale(new THREE.Vector3(1 + rnd(-vary, vary), 1 + rnd(-vary, vary * 0.3), 1 + rnd(-vary, vary)))
-      .setPosition(x, y, z);
-    mesh.setMatrixAt(i, m);
+  SPOTS.forEach(([x, y, z], i) => {
+    mesh.setMatrixAt(i, m.makeRotationY(rnd(-turn, turn)).setPosition(x, y, z));
     mesh.setColorAt(i, c.set(tints[i % tints.length]));
   });
   mesh.castShadow = mesh.receiveShadow = true;
   mesh.frustumCulled = false;
-  mesh.userData.most = at.length;
   return mesh;
 }
 
-// `fine`: smoother goods, for pictures taken close up.
-export function makeStall(id, fine = false) {
+// A table under a patterned cloth.
+function makeTable(pattern) {
   const g = new THREE.Group(),
     b = new Batch();
+  g.name = 'table';
   for (const x of [-1, 1]) for (const z of [-0.36, 0.36]) b.add(box(0.07, 0.8, 0.07), '#7b5536', M(x, 0.4, z));
   b.add(box(2.2, 0.06, 0.92), '#96683f', M(0, 0.82, 0));
-  // umbrella: eight panels, two colours
-  const R = 1.55,
-    H = 0.62,
-    panels = 8;
-  for (let k = 0; k < panels; k++) {
-    const u = new THREE.SphereGeometry(1, 6, 8, (k / panels) * Math.PI * 2, (Math.PI * 2) / panels, 0, 1.32),
-      p = u.attributes.position;
-    for (let i = 0; i < p.count; i++) {
-      const a = Math.atan2(p.getZ(i), p.getX(i)),
-        r = Math.hypot(p.getX(i), p.getZ(i)),
-        f = (((a / ((Math.PI * 2) / panels)) % 1) + 1) % 1,
-        scallop = 1 - Math.sin(f * Math.PI) * 0.07;
-      p.setXYZ(i, p.getX(i) * R * scallop, (p.getY(i) - 0.25) * H * (1 + 0.0 * r), p.getZ(i) * R * scallop);
-    }
-    u.computeVertexNormals();
-    const inner = u.clone();
-    inner.index.array.reverse();
-    inner.computeVertexNormals();
-    const m = M(0.1, 2.52, -0.72, 0.05, 0.2, -0.05);
-    b.add(u, UMB[id][k % 2], m).add(inner, new THREE.Color(UMB[id][k % 2]).multiplyScalar(0.8), m);
-  }
-  b.add(cyl(0.028, 0.028, 2.95, 10), '#e8e2d5', M(0.14, 1.5, -1.08, 0, 0, -0.02))
-    .add(new THREE.SphereGeometry(0.05, 10, 8), '#e8e2d5', M(0.1, 3.02, -0.72))
-    .add(cyl(0.24, 0.28, 0.14, 16), '#8d8478', M(0.14, 0.07, -1.08));
-  g.add(b.mesh());
   // cloth: a soft drape over the front and sides
   const t = canvas(1024, 512, (c, W, H2) => {
     for (const x of [0, 512]) {
       c.save();
       c.translate(x, 0);
-      drawPattern(CLOTH[id], c, 512);
+      drawPattern(pattern, c, 512);
       c.restore();
     }
     const e = c.createLinearGradient(0, H2 - 60, 0, H2);
@@ -566,30 +521,60 @@ export function makeStall(id, fine = false) {
   geo.computeVertexNormals();
   const cloth = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: t, roughness: 0.9, side: THREE.DoubleSide }));
   cloth.castShadow = cloth.receiveShadow = true;
-  g.add(cloth);
   const topT = canvas(512, 256, (c) => {
     c.save();
     c.scale(1, 1);
-    drawPattern(CLOTH[id], c, 512);
+    drawPattern(pattern, c, 512);
     c.restore();
   });
   const top = new THREE.Mesh(rbox(2.28, 0.03, 1.0, 0.014), new THREE.MeshStandardMaterial({ map: topT, roughness: 0.9 }));
   top.position.y = 0.868;
   top.receiveShadow = true;
-  g.add(top);
-  // enamel basin piled with puff-puff
+  g.add(b.mesh(), cloth, top);
+  return g;
+}
+
+// `fine`: smoother goods, for pictures taken close up.
+export function makeStall(id, fine = false) {
+  const g = new THREE.Group(),
+    b = new Batch();
+  // umbrella: eight panels, two colours
+  const R = 1.55,
+    H = 0.62,
+    panels = 8;
+  for (let k = 0; k < panels; k++) {
+    const u = new THREE.SphereGeometry(1, 6, 8, (k / panels) * Math.PI * 2, (Math.PI * 2) / panels, 0, 1.32),
+      p = u.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const a = Math.atan2(p.getZ(i), p.getX(i)),
+        r = Math.hypot(p.getX(i), p.getZ(i)),
+        f = (((a / ((Math.PI * 2) / panels)) % 1) + 1) % 1,
+        scallop = 1 - Math.sin(f * Math.PI) * 0.07;
+      p.setXYZ(i, p.getX(i) * R * scallop, (p.getY(i) - 0.25) * H * (1 + 0.0 * r), p.getZ(i) * R * scallop);
+    }
+    u.computeVertexNormals();
+    const inner = u.clone();
+    inner.index.array.reverse();
+    inner.computeVertexNormals();
+    const m = M(0.1, 2.52, -0.72, 0.05, 0.2, -0.05);
+    b.add(u, UMB[id][k % 2], m).add(inner, new THREE.Color(UMB[id][k % 2]).multiplyScalar(0.8), m);
+  }
+  b.add(cyl(0.028, 0.028, 2.95, 10), '#e8e2d5', M(0.14, 1.5, -1.08, 0, 0, -0.02))
+    .add(new THREE.SphereGeometry(0.05, 10, 8), '#e8e2d5', M(0.1, 3.02, -0.72))
+    .add(cyl(0.24, 0.28, 0.14, 16), '#8d8478', M(0.14, 0.07, -1.08));
+  g.add(b.mesh());
+  g.add(makeTable(CLOTH[id]));
+  // enamel tray with the goods on it
   const basin = new THREE.Mesh(
     new THREE.LatheGeometry(
       [
         [0, 0],
-        [0.3, 0],
-        [0.36, 0.04],
-        [0.45, 0.13],
-        [0.49, 0.14],
-        [0.485, 0.15],
-        [0.44, 0.145],
-        [0.35, 0.055],
-        [0.29, 0.02],
+        [0.42, 0],
+        [0.465, 0.045],
+        [0.49, 0.05],
+        [0.485, 0.06],
+        [0.455, 0.055],
+        [0.415, 0.02],
         [0, 0.02],
       ].map((q) => new THREE.Vector2(...q)),
       40,
@@ -597,22 +582,24 @@ export function makeStall(id, fine = false) {
     new THREE.MeshStandardMaterial({ color: '#f7f6f1', roughness: 0.25, side: THREE.DoubleSide }),
   );
   const rim = new THREE.Mesh(
-    new THREE.TorusGeometry(0.488, 0.01, 8, 44).rotateX(Math.PI / 2).translate(0, 0.146, 0),
+    new THREE.TorusGeometry(0.488, 0.01, 8, 44).rotateX(Math.PI / 2).translate(0, 0.056, 0),
     new THREE.MeshStandardMaterial({ color: '#1f4f9b', roughness: 0.3 }),
   );
   basin.add(rim);
   basin.castShadow = basin.receiveShadow = true;
-  basin.position.set(0.5, 0.885, 0.04);
+  basin.scale.x = TRAY.wide;
+  basin.position.set(TRAY.x, TRAY.y, 0.04);
   g.add(basin);
   const goods = new THREE.Group();
   goods.position.copy(basin.position);
   g.add(goods);
   let pile = null,
-    fill = 1,
+    left = 0,
     selling = null;
-  const setStock = (f) => {
-    fill = Math.max(0, Math.min(1, f));
-    if (pile) pile.count = Math.ceil(pile.userData.most * fill);
+  // `n`: how many the seller has left. The tray shows exactly that many.
+  const setStock = (n) => {
+    left = n;
+    if (pile) pile.count = onTray(left);
   };
   const setProduct = (id) => {
     if (id === selling) return;
@@ -623,7 +610,7 @@ export function makeStall(id, fine = false) {
     }
     pile = makePile(id, fine);
     goods.add(pile);
-    setStock(fill);
+    setStock(left);
   };
   // chalkboard with the price
   const cv = document.createElement('canvas');
