@@ -1,0 +1,106 @@
+{% extends "layouts/lesson.html" %}
+{% from "components/lesson.html" import graph, wanted, brought, game_picture, play_buttons, cards %}
+{% block title %}Demand and supply lesson with a market game{% endblock %}
+{% block description %}A free 40-minute lesson on demand, supply and equilibrium price, using a Nigerian puff-puff market. With a class activity, a graph, questions and answers.{% endblock %}
+{% block heading %}Teach demand and supply with a market game{% endblock %}
+{% block lede %}Students act as buyers and sellers of puff-puff, find the market price themselves, then run their own stall.{% endblock %}
+{% block facts %}
+<div><dt>For</dt><dd>Senior secondary economics</dd></div>
+<div><dt>Time</dt><dd>40 minutes, then a 15-minute game</dd></div>
+<div><dt>You need</dt><dd>20 slips of paper and the board</dd></div>
+{% endblock %}
+{% block toc %}
+<a href="#idea">The idea</a>
+<a href="#price">How the price is set</a>
+<a href="#activity">Class activity</a>
+<a href="#shift">When a curve shifts</a>
+<a href="#play">Play it in Strefia</a>
+<a href="#questions">Questions and answers</a>
+{% endblock %}
+{% block lesson %}
+<section id="idea">
+  <h2>The idea</h2>
+  <p><strong>Demand</strong> is how much of something people are willing and able to buy at each price. When the price goes up and nothing else changes, people buy less. That is the law of demand.</p>
+  <p><strong>Supply</strong> is how much sellers are willing to bring to the market at each price. When the price goes up and nothing else changes, sellers bring more. That is the law of supply.</p>
+  <p>So buyers and sellers pull in opposite directions. The market price is where they meet.</p>
+</section>
+
+<section id="price">
+  <h2>How the price is set</h2>
+  <p>Put this table on the board. It shows one street where people buy and sell packs of puff-puff. The numbers are made up to keep the sums easy.</p>
+  <table class="ls-table">
+    <caption>Puff-puff on one street, in packs a day</caption>
+    <thead><tr><th scope="col">Price</th><th scope="col" class="n">Buyers want</th><th scope="col" class="n">Sellers bring</th><th scope="col" class="n">Result</th></tr></thead>
+    <tbody>
+      {% for p in (200, 300, 400, 500, 600) %}
+      {% set gap = wanted(p) | int - brought(p) | int %}
+      <tr{% if not gap %} class="is-key"{% endif %}><th scope="row">₦{{ p }}</th><td class="n">{{ wanted(p) }}</td><td class="n">{{ brought(p) }}</td><td class="n">{% if gap > 0 %}{{ gap }} too few{% elif gap < 0 %}{{ -gap }} left over{% else %}Equal{% endif %}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <ul>
+    <li><strong>At ₦300 there is a shortage.</strong> People want 70 packs but only 30 come. Some buyers offer more, so the price rises.</li>
+    <li><strong>At ₦500 there is a surplus.</strong> Sellers bring 70 packs but sell only 30. They cut the price to clear them.</li>
+    <li><strong>At ₦400 nobody has a reason to change.</strong> This is the equilibrium price, and 50 packs is the equilibrium quantity.</li>
+  </ul>
+  <figure class="ls-figure">
+    {{ graph("Graph of the table. The demand line falls and the supply line rises. They cross at 400 naira and 50 packs.") }}
+    <figcaption>The same table as a graph. Ask students to draw it themselves before you show it.</figcaption>
+  </figure>
+</section>
+
+<section id="activity">
+  <h2>Class activity: find the price (20 minutes)</h2>
+  <p>Write each amount below on its own slip of paper. Give ten students a buyer slip and ten a seller slip. They keep their number secret. In a bigger class, let pairs share a slip.</p>
+  {{ cards() }}
+  <ol>
+    <li>Call out a price of <strong>₦250</strong>. Buyers stand if they would pay it. Sellers stand if they would accept it. Count both groups: 8 buyers, 2 sellers.</li>
+    <li>Ask the buyers who would miss out what they would do. Someone will say they would pay more.</li>
+    <li>Call out <strong>₦550</strong>. Now 2 buyers and 8 sellers stand. Ask the sellers what they would do.</li>
+    <li>Let the class suggest prices until the two groups are equal. They should settle at <strong>₦400</strong>, with 5 buyers and 5 sellers.</li>
+  </ol>
+  <p>Then ask: who decided the price? Nobody did. It came from everyone's choices together.</p>
+</section>
+
+<section id="shift">
+  <h2>When a curve shifts</h2>
+  <p>Students often mix up two things in exams:</p>
+  <ul>
+    <li><strong>The price of puff-puff changes.</strong> People move along the same demand curve. Say "quantity demanded" has changed.</li>
+    <li><strong>Something else changes</strong>, such as income, the weather or the price of buns. The whole curve shifts. Say "demand" has changed.</li>
+  </ul>
+  <p>Show it with the same slips. Tell the class it is salary day, and every buyer can pay ₦100 more. Call out ₦400 again. Now 7 buyers stand but still only 5 sellers. The old price no longer works. Call out ₦450, and there are 6 of each. Demand has shifted, so the price and the quantity both went up.</p>
+</section>
+
+<section id="play" class="ls-play">
+  <h2>Play it in Strefia</h2>
+  <p>In Strefia each student runs a stall for seven market days. For this lesson, ask them to sell puff-puff in Week 1. A game takes 10 to 15 minutes on a phone or laptop.</p>
+  <p>Ask students to change only their price on the first two days and write down how many packs they sell. In our test games, a stall with plenty of stock sold about 26 packs on day 1 at ₦360, and about 8 at ₦440. Your students' numbers will differ, because every game has different shoppers.</p>
+  <figure class="ls-figure">
+    {{ game_picture("market", "The game's street market, with shoppers walking between four stalls that show different prices", 1250, "screens", 2120, 1346) }}
+    <figcaption>Shoppers compare the four stalls, then buy or walk away.</figcaption>
+  </figure>
+  <p>It is free. Each student needs an account, and a teacher account lets you see every price they set.</p>
+  {{ play_buttons() }}
+</section>
+
+<section id="questions">
+  <h2>Questions and answers</h2>
+  <ol>
+    <li>In the table, what happens if every seller charges ₦500?</li>
+    <li>The price of puff-puff falls and people buy more. Has demand increased?</li>
+    <li>Flour becomes more expensive. Which curve shifts, and what happens to the price of puff-puff?</li>
+    <li>In your game, on which day did you have a shortage or a surplus? What would you change?</li>
+  </ol>
+  <details class="ls-answers">
+    <summary>Show the answers</summary>
+    <ol>
+      <li>Sellers bring 70 packs and sell 30, so 40 are left over. That is a surplus, and it pushes the price down.</li>
+      <li>No. The quantity demanded has increased. Demand itself changes only when something other than the price changes.</li>
+      <li>Supply shifts to the left, because puff-puff now costs more to make. The price rises and fewer packs are sold.</li>
+      <li>Answers vary. After a shortage, students could buy more stock or charge more. After a surplus, they could buy less or charge less.</li>
+    </ol>
+  </details>
+  <p class="ls-sources">This covers the demand, supply and price determination parts of the <a href="https://myschool.ng/classroom/waec-syllabus/economics">WAEC economics syllabus</a>.</p>
+</section>
+{% endblock %}

@@ -1,0 +1,112 @@
+{% extends "layouts/lesson.html" %}
+{% from "components/lesson.html" import game_picture, play_buttons %}
+{% block title %}Inflation explained with a Nigerian market: free lesson{% endblock %}
+{% block description %}A free lesson on inflation for economics teachers: how to work out the rate, cost-push and demand-pull causes, Nigerian examples, a class auction, and answers.{% endblock %}
+{% block heading %}Inflation explained with a Nigerian market{% endblock %}
+{% block lede %}Students work out an inflation rate, see two reasons prices rise, and feel one of them at their own stall.{% endblock %}
+{% block facts %}
+<div><dt>For</dt><dd>Senior secondary economics</dd></div>
+<div><dt>Time</dt><dd>40 minutes, then a 15-minute game</dd></div>
+<div><dt>You need</dt><dd>Paper money and five small prizes</dd></div>
+{% endblock %}
+{% block toc %}
+<a href="#idea">The idea</a>
+<a href="#rate">Work out the rate</a>
+<a href="#causes">Why prices rise</a>
+<a href="#activity">Class activity</a>
+<a href="#effects">Who loses and who gains</a>
+<a href="#play">Play it in Strefia</a>
+<a href="#questions">Questions and answers</a>
+{% endblock %}
+{% block lesson %}
+<section id="idea">
+  <h2>The idea</h2>
+  <p><strong>Inflation</strong> is a rise in prices in general, over time. Each naira then buys less than it did before.</p>
+  <p>One price going up is not inflation. If tomatoes cost more after a bad harvest but everything else stays the same, only tomatoes have become dearer. With inflation, food, transport, rent and school things rise together, though not all by the same amount.</p>
+</section>
+
+<section id="rate">
+  <h2>Work out the rate</h2>
+  <p>To measure inflation, pick a basket of things people buy and see what the whole basket costs at two different times. Here is a small one with made-up prices.</p>
+  <table class="ls-table">
+    <caption>A student's basket</caption>
+    <thead><tr><th scope="col">Item</th><th scope="col" class="n">Last year</th><th scope="col" class="n">This year</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">A pack of puff-puff</th><td class="n">₦400</td><td class="n">₦450</td></tr>
+      <tr><th scope="row">A bottle of zobo</th><td class="n">₦800</td><td class="n">₦880</td></tr>
+      <tr><th scope="row">A bus ride</th><td class="n">₦300</td><td class="n">₦350</td></tr>
+      <tr class="is-key"><th scope="row">The whole basket</th><td class="n">₦1,500</td><td class="n">₦1,680</td></tr>
+    </tbody>
+  </table>
+  <p>The basket costs ₦180 more. As a share of last year's cost, that is 180 ÷ 1,500 × 100 = <strong>12%</strong>. So the inflation rate is 12%.</p>
+  <p>The National Bureau of Statistics does the same with a much bigger basket, called the Consumer Price Index. It counts some items more than others, because families spend more on them. For November 2026 it reported a rate of 13.92%, down from 17.33% a year earlier.</p>
+  <h3>A mistake to watch for</h3>
+  <p>When the rate falls from 17% to 14%, many students write that prices fell. They did not. Prices are still rising, only more slowly. Prices fall in general only when the rate is below zero, which is called deflation.</p>
+</section>
+
+<section id="causes">
+  <h2>Why prices rise</h2>
+  <h3>Cost-push: it costs more to sell</h3>
+  <p>When something that every business uses becomes dearer, sellers raise their prices to cover it. Petrol is the clearest example in Nigeria, because nearly everything reaches the market by road. After the petrol subsidy ended in 2023, the average price of a litre went from ₦238 in May to ₦546 in June.</p>
+  <h3>Demand-pull: too much money, too few goods</h3>
+  <p>When people have more to spend but there are no more goods to buy, they compete for what there is, and prices go up. A small version happens in many markets just before a big festival.</p>
+  <p>Real inflation is often a mix of both.</p>
+</section>
+
+<section id="activity">
+  <h2>Class activity: two auctions (15 minutes)</h2>
+  <p>This shows demand-pull inflation. You need five small prizes that are all the same, such as sweets or pens, and paper money.</p>
+  <ol>
+    <li><strong>Round 1.</strong> Split the class into at least six groups, so there are more groups than prizes. Give each group ₦1,000 in paper money. Auction the five prizes one at a time. Write each selling price on the board.</li>
+    <li>Collect the prizes and the money.</li>
+    <li><strong>Round 2.</strong> Give each group ₦2,000. Auction the same five prizes again and write down the prices.</li>
+    <li>Work out the average price in each round, then the percentage rise.</li>
+  </ol>
+  <p>Prices nearly always jump in round 2. Ask the class: is anyone richer? Each group had twice the money, but there were still only five prizes.</p>
+</section>
+
+<section id="effects">
+  <h2>Who loses and who gains</h2>
+  <ul>
+    <li><strong>People on fixed incomes lose.</strong> A pension that stays the same buys less each year.</li>
+    <li><strong>Savers lose</strong> if their savings earn less interest than the inflation rate.</li>
+    <li><strong>Borrowers can gain.</strong> They pay back the same number of naira, but each one is worth less.</li>
+    <li><strong>Traders have to keep up.</strong> If you don't raise your price when stock costs more, you may not earn enough to restock.</li>
+  </ul>
+  <p>To slow inflation, a central bank can raise interest rates. Borrowing then costs more and saving pays more, so people spend less. The cost is that shops sell less too.</p>
+</section>
+
+<section id="play" class="ls-play">
+  <h2>Play it in Strefia</h2>
+  <p>In Strefia each student runs a stall for seven market days. In every Week 1 game, the price of petrol jumps for two days and stock costs about 30% more. A game takes 10 to 15 minutes on a phone or laptop.</p>
+  <p>Before the game, ask: if your stock costs 30% more, will you raise your price by 30%? In our test games with puff-puff, stock went from about ₦200 to ₦260 a pack, but the other sellers' average price went only from about ₦380 to ₦430. They kept less on each pack, because a bigger rise would have lost them shoppers.</p>
+  <figure class="ls-figure">
+    {{ game_picture("fuel", "The game on a morning when the news says the fuel price has jumped and stock costs about 30% more for everyone", 940) }}
+    <figcaption>The morning news in a Week 1 game.</figcaption>
+  </figure>
+  <p>Week 4 goes further, with inflation, interest rates and a weaker naira. Students open it by finishing Weeks 1 to 3 without going bust. Approved teachers can open every week.</p>
+  {{ play_buttons() }}
+</section>
+
+<section id="questions">
+  <h2>Questions and answers</h2>
+  <ol>
+    <li>A basket cost ₦2,000 last year and costs ₦2,300 now. What is the inflation rate?</li>
+    <li>You have ₦3,000. How many of the student's baskets above could you buy last year, and how many can you buy this year?</li>
+    <li>Inflation falls from 20% to 15%. Are things getting cheaper?</li>
+    <li>Diesel becomes more expensive, and bread, transport and cement all go up. Which type of inflation is this?</li>
+    <li>In your game, what did you do with your price on the fuel days? Did it work?</li>
+  </ol>
+  <details class="ls-answers">
+    <summary>Show the answers</summary>
+    <ol>
+      <li>300 ÷ 2,000 × 100 = 15%.</li>
+      <li>Last year, exactly 2. This year, 1, with ₦1,320 left over. The money is the same but it buys less.</li>
+      <li>No. Prices are still rising, but more slowly than before.</li>
+      <li>Cost-push inflation, because it starts with a higher cost of production and transport.</li>
+      <li>Answers vary. Look for students who can explain the choice between keeping less on each pack and losing shoppers.</li>
+    </ol>
+  </details>
+  <p class="ls-sources">Figures: inflation in November 2026 from <a href="https://leadership.ng/inflation-drops-to-13-92-lowest-in-6-years/">Leadership</a>, petrol prices in 2023 from <a href="https://www.thecable.ng/subsidy-removal-petrol-price-soared-by-210-in-one-year-says-nbs">TheCable</a>, both reporting the National Bureau of Statistics. Inflation, its causes, effects and control, is part of the <a href="https://myschool.ng/classroom/waec-syllabus/economics">WAEC economics syllabus</a>.</p>
+</section>
+{% endblock %}
