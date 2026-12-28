@@ -7,10 +7,34 @@
 #}
 {% extends "layouts/base.html" %}
 {% from "components/wordmark.html" import wordmark %}
-{% block title %}Strefia: learn economics by running a market stall{% endblock %}
+{% block title %}Strefia: free economics game set in a Nigerian market{% endblock %}
+{% block description %}Learn economics by running a market stall. Strefia is a free classroom game: set a price, see who buys and find out why. Plays on a phone, nothing to install.{% endblock %}
 {% block body_class %}mk lp{% endblock %}
 {% block head %}
   <link rel="stylesheet" href="{{ asset_url('css/market.css') }}" />
+  {# Tells Google the site's name and about the video. Change uploadDate and duration when the video is remade. #}
+  <script type="application/ld+json">
+    {{ {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "WebSite",
+          "name": "Strefia",
+          "alternateName": "Strefia: the street market game",
+          "url": url_for("marketing.landing", _external=True),
+        },
+        {
+          "@type": "VideoObject",
+          "name": "How to play Strefia",
+          "description": "Follow one market stall from the morning news to the final grade.",
+          "thumbnailUrl": url_for("static", filename="video/how-to-play.webp", _external=True),
+          "contentUrl": url_for("static", filename="video/how-to-play.mp4", _external=True),
+          "uploadDate": "2026-12-28T09:06:31+00:00",
+          "duration": "PT1M16S",
+        },
+      ],
+    } | tojson }}
+  </script>
 {% endblock %}
 {% block body %}
 <a href="#main" class="mk-sr" style="position: absolute">Skip to content</a>
