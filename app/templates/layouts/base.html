@@ -9,7 +9,10 @@ this. #}
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Strefia: the street market game. Run a stall in a Nigerian market and learn economics." />
+    <meta name="description" content="{% block description %}Strefia: the street market game. Run a stall in a Nigerian market and learn economics.{% endblock %}" />
+    {# The one address Google should list for this page, without ?type= or ?next= #}
+    {% if request.endpoint and not self.noindex() %}<link rel="canonical" href="{{ request.base_url }}" />{% endif %}
+    {% block noindex %}{% endblock %}
     <meta name="csrf-token" content="{{ csrf_token() }}" />
     <title>{% block title %}Strefia{% endblock %}{% if "Strefia" not in self.title() %} · Strefia{% endif %}</title>
     {# The card WhatsApp, Facebook and others show when someone shares a link.
@@ -53,6 +56,11 @@ this. #}
     <link rel="icon"
           type="image/svg+xml"
           href="{{ url_for('static', filename='img/favicon.svg') }}" />
+    {# Google Search doesn't list SVG among the icons it shows, so it gets this one #}
+    <link rel="icon"
+          type="image/png"
+          sizes="192x192"
+          href="{{ url_for('static', filename='img/favicon-192.png') }}" />
     {% block head %}{% endblock %}
   </head>
   <body class="{% block body_class %}{% endblock %}">
