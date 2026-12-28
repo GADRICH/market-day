@@ -34,6 +34,7 @@ const WEATHER = {
     ground: '#cdbfba',
   },
 };
+const TURN = 4.5; // the fastest anyone turns round while walking, in radians a second
 const turnTo = (from, to) => Math.atan2(Math.sin(to - from), Math.cos(to - from));
 const pickOne = (list) => list[Math.floor(Math.random() * list.length)];
 
@@ -296,6 +297,7 @@ export class Stage {
     p.position.copy(from);
     p.speed = (look.size ? 0.88 : 1) * (1.45 + Math.random() * 0.3) * (look.style === 'wrapper' ? 0.92 : 1.05);
     p.path = [];
+    p.spin = 0; // how fast they are turning
     this.shelter(p);
     this.scene.add(p);
     this.people.push(p);
@@ -382,13 +384,15 @@ export class Stage {
     const dx = to.x - p.position.x,
       dz = to.z - p.position.z,
       d = Math.hypot(dx, dz);
-    if (d < (last ? 0.05 : 0.55)) {
+    // Only a place at the table needs an exact stop. Asking for one elsewhere
+    // makes people circle round the spot, because they can't turn that tightly.
+    if (d < (!last || p.state === 'leave' ? 0.55 : p.state === 'go' ? 0.05 : 0.3)) {
       p.path.shift();
       if (!p.path.length) {
         if (p.state === 'wait') return 0;
         if (p.state === 'go') {
           p.state = 'shop';
-          p.time = 0;
+          p.time = p.spin = 0;
         } else p.state = 'gone';
       }
       return 0;
@@ -409,7 +413,10 @@ export class Stage {
       }
     }
     const turn = turnTo(p.rotation.y, Math.atan2(vx, vz));
-    p.rotation.y += turn * Math.min(1, dt * 6);
+    // Ease into and out of each turn, so nobody snaps round or twitches in a crowd.
+    const spin = Math.max(-TURN, Math.min(TURN, turn * 6));
+    p.spin += (spin - p.spin) * Math.min(1, dt * 14);
+    p.rotation.y += p.spin * dt;
     const moved = Math.min(d, p.speed * Math.max(0.12, Math.cos(turn)) * (last && p.state === 'go' ? Math.min(1, 0.35 + d) : 1) * dt);
     p.position.x += (arriving ? dx / d : Math.sin(p.rotation.y)) * moved;
     p.position.z += (arriving ? dz / d : Math.cos(p.rotation.y)) * moved;
