@@ -674,7 +674,6 @@ body.mk { min-height: 100vh; }
 
 /* Three goods, each on its own colour, edge to edge */
 .lp-goods { padding-top: 72px; }
-.lp-name { margin-top: 0; margin-bottom: 64px; font-size: clamp(21px, 2.2vw, 28px); line-height: 1.4; color: var(--mk-dark); font-weight: 500; text-wrap: balance; }
 .lp-goods-row { display: grid; margin-top: 28px; }
 .lp-good { padding: 28px 24px 36px; }
 .lp-good img { display: block; width: 100%; max-width: 460px; height: auto; margin: -6% auto 8px; }
