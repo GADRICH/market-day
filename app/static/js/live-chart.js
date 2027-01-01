@@ -14,7 +14,7 @@
   var weeks = JSON.parse(box.dataset.weeks);
   var find = function (name) { return box.querySelector("[data-live-" + name + "]"); };
   var list = find("list"), status = find("status"), empty = find("empty"), picker = find("weeks");
-  var more = find("more"), note = find("note"), news = find("news");
+  var more = find("more"), foot = find("foot"), news = find("news");
   var calm = window.matchMedia("(prefers-reduced-motion: reduce)");
 
   var players = [];
@@ -49,7 +49,6 @@
     r.score = make("strong", "mk-live-score num", side);
     var track = make("span", "mk-live-track", r.button);
     r.bar = make("span", "mk-live-bar", track);
-    r.start = make("span", "mk-live-start", track);
     r.days = make("div", "mk-live-days", li);
     r.days.id = "live-days-" + p.id;
     r.button.setAttribute("aria-controls", r.days.id);
@@ -74,7 +73,6 @@
     r.grade.setAttribute("role", "img");
     r.grade.setAttribute("aria-label", "Grade " + p.grade);
     r.bar.style.width = Math.max(0, (100 * p.score) / scale) + "%";
-    r.start.style.left = (100 * p.start_cash) / scale + "%";
     r.button.setAttribute("aria-expanded", String(opened === p.id));
     r.days.hidden = opened !== p.id;
     if (opened === p.id) fillDays(r.days, p);
@@ -172,9 +170,9 @@
       });
     }
 
-    list.hidden = note.hidden = !here.length;
+    list.hidden = !here.length;
     empty.hidden = !!here.length;
-    more.hidden = here.length <= TOP;
+    foot.hidden = here.length <= TOP;
     more.textContent = showAll ? "Show the top " + TOP : "Show all " + here.length + " players";
     var playing = here.filter(function (p) { return !p.finished; }).length;
     var done = here.length - playing;
