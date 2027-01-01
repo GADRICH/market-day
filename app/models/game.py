@@ -120,6 +120,7 @@ class LiveGame(TimestampMixin, db.Model):
     closes = db.Column(db.JSON, nullable=False, default=list)  # cash at the end of each day so far
     finished = db.Column(db.Boolean, nullable=False, default=False)
     went_bust = db.Column(db.Boolean, nullable=False, default=False)
+    grade = db.Column(db.String(1), nullable=True)  # once finished
     seen_at = db.Column(db.DateTime(timezone=True), nullable=False, index=True)
 
     user = db.relationship("User", backref=db.backref("live_game", uselist=False, cascade="all, delete-orphan"))

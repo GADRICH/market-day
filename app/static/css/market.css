@@ -447,6 +447,8 @@
 .mk-live-name { display: block; font-weight: 700; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mk-live-meta { display: block; font-size: 13.5px; line-height: 1.3; color: var(--mk-ink-2); }
 .mk-live .done .mk-live-meta { color: var(--mk-profit); font-weight: 700; }
+.mk-live-side { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
+.mk-live .mk-grade { min-width: 32px; height: 32px; padding: 3px 4px 0; font-size: 16px; border-width: 3px; }
 .mk-live-score { font-size: 17px; white-space: nowrap; }
 .mk-live-track { grid-column: 2 / -1; position: relative; height: 16px; border-radius: 4px; background: var(--mk-paper-2); }
 .mk-live-bar { display: block; height: 100%; border-radius: 4px; background: var(--mk-dark-2); transition: width 0.9s ease-out; }
@@ -464,9 +466,8 @@
 .mk-live-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; padding: 12px 16px; border-top: 1px solid var(--mk-line); }
 .mk-live-foot p { flex: 1 1 260px; max-width: 80ch; margin: 0; }
 @media (min-width: 760px) {
-  .mk-live-main { grid-template-columns: 30px auto minmax(0, 190px) minmax(0, 1fr) 96px; }
+  .mk-live-main { grid-template-columns: 30px auto minmax(0, 190px) minmax(0, 1fr) 122px; }
   .mk-live-track { grid-column: 4; grid-row: 1; height: 22px; }
-  .mk-live-score { text-align: right; }
   .mk-live-days { padding-left: 98px; }
 }
 @media (max-width: 639px) {

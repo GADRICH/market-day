@@ -59,6 +59,7 @@ export function liveScore({ product, seed, days, week = 1, sold = null }) {
     closes: game.history.slice(0, open ? -1 : undefined).map((d) => d.cashEnd), // cash at the end of each day
     finished: game.over && !open, // the last day counts once its market has closed
     went_bust: game.bust && !open,
+    grade: game.over && !open ? finalGrade(game).grade : null,
   };
 }
 

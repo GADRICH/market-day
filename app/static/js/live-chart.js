@@ -44,7 +44,9 @@
     var who = make("span", "mk-live-who", r.button);
     r.name = make("span", "mk-live-name", who);
     r.meta = make("span", "mk-live-meta", who);
-    r.score = make("strong", "mk-live-score num", r.button);
+    var side = make("span", "mk-live-side", r.button);
+    r.grade = make("span", "mk-grade", side);
+    r.score = make("strong", "mk-live-score num", side);
     var track = make("span", "mk-live-track", r.button);
     r.bar = make("span", "mk-live-bar", track);
     r.start = make("span", "mk-live-start", track);
@@ -67,6 +69,10 @@
       (p.went_bust ? "Went bust on day " + p.closes.length : p.finished ? "Finished" : "Day " + p.day + " of " + p.game_days);
     r.li.classList.toggle("done", p.finished);
     r.score.textContent = naira(p.score);
+    r.grade.hidden = !p.grade;
+    r.grade.textContent = p.grade || "";
+    r.grade.setAttribute("role", "img");
+    r.grade.setAttribute("aria-label", "Grade " + p.grade);
     r.bar.style.width = Math.max(0, (100 * p.score) / scale) + "%";
     r.start.style.left = (100 * p.start_cash) / scale + "%";
     r.button.setAttribute("aria-expanded", String(opened === p.id));
