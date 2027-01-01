@@ -7,6 +7,8 @@ teachers can review how each student played, day by day.
 """
 
 from __future__ import annotations
+from datetime import datetime, timedelta, timezone
+
 from sqlalchemy.ext.hybrid import hybrid_property
 
 from app.extensions import db
@@ -90,3 +92,43 @@ class GameResult(TimestampMixin, db.Model):
 
     def __repr__(self) -> str:
         return f"<GameResult user={self.user_id} product={self.product} total={self.total}>"
+
+
+class LiveGame(TimestampMixin, db.Model):
+    """
+    The game someone is playing now, for the live chart in the back office. One
+    row per person: their next game replaces it. Finished games are kept for
+    good in GameResult; this is only for watching.
+    """
+
+    __tablename__ = "live_games"
+
+    # The game page reports in every 20 seconds while someone is playing. Anyone
+    # quiet for this long has left without finishing, so they drop off the chart.
+    GONE_AFTER = timedelta(seconds=90)
+    # People who did finish stay up long enough for a class to see who won.
+    FINISHED_STAYS = timedelta(hours=1)
+
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    product = db.Column(db.String(20), nullable=False)
+    seed = db.Column(db.BigInteger, nullable=False)
+    week = db.Column(db.Integer, nullable=False)
+    start_cash = db.Column(db.Integer, nullable=False)
+    score = db.Column(db.Integer, nullable=False)
+    day = db.Column(db.Integer, nullable=False)
+    game_days = db.Column(db.Integer, nullable=False)
+    closes = db.Column(db.JSON, nullable=False, default=list)  # cash at the end of each day so far
+    finished = db.Column(db.Boolean, nullable=False, default=False)
+    went_bust = db.Column(db.Boolean, nullable=False, default=False)
+    seen_at = db.Column(db.DateTime(timezone=True), nullable=False, index=True)
+
+    user = db.relationship("User", backref=db.backref("live_game", uselist=False, cascade="all, delete-orphan"))
+
+    @classmethod
+    def on_chart(cls):
+        """Everyone playing now and everyone who finished a short while ago, highest score first."""
+        now = datetime.now(timezone.utc)
+        return cls.query.options(db.joinedload(cls.user)).filter(db.or_(
+            cls.seen_at > now - cls.GONE_AFTER,
+            db.and_(cls.finished, cls.seen_at > now - cls.FINISHED_STAYS),
+        )).order_by(cls.score.desc(), cls.user_id)

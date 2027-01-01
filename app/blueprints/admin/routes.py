@@ -1,15 +1,15 @@
 from functools import wraps
 import secrets
 import string
-from flask import render_template, abort, redirect, url_for, flash, request, session
+from flask import render_template, abort, jsonify, redirect, url_for, flash, request, session
 from flask_login import login_required, current_user, login_user
 from sqlalchemy import func
 from app.blueprints.admin import admin_bp
 from app.blueprints.auth.forms import AdminLoginForm
 from app.services.auth_service import AuthService
-from app.extensions import db
+from app.extensions import db, limiter
 from app.models.user import User, UserRole
-from app.models.game import GameResult
+from app.models.game import GameResult, LiveGame
 from app.models.reporting import Announcement, AuditLog, AuditAction, Notification, NotificationType
 from app.exceptions import (
     InvalidCredentialsError,
@@ -88,6 +88,33 @@ def index():
         "recent_games": recent_games,
     }
     return render_template("pages/admin/index.html", **ctx)
+
+
+# The dashboard asks every 3 seconds, often from the same IP address as a class
+# that is playing, so it has its own limit.
+@admin_bp.route("/live")
+@admin_required
+@limiter.limit("60 per minute", key_func=lambda: f"watch-{current_user.get_id()}")
+def live():
+    """Who is playing right now and their scores, highest first."""
+    response = jsonify({"players": [
+        {
+            "id": g.user_id,
+            "name": g.user.display_name or g.user.username,
+            "product": g.product,
+            "week": g.week,
+            "score": g.score,
+            "start_cash": g.start_cash,
+            "day": g.day,
+            "game_days": g.game_days,
+            "closes": g.closes,
+            "finished": g.finished,
+            "went_bust": g.went_bust,
+        }
+        for g in LiveGame.on_chart()
+    ]})
+    response.headers["Cache-Control"] = "no-store"
+    return response
 
 
 @admin_bp.route("/users")

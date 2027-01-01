@@ -14,6 +14,7 @@ if (el) {
         openWeek: Number(el.dataset.openWeek) || 1,
         csrf: el.dataset.csrf,
         saveUrl: el.dataset.saveUrl,
+        liveUrl: el.dataset.liveUrl,
         leaderboardUrl: el.dataset.leaderboardUrl,
         howToVideo: el.dataset.howToVideo,
         howToPoster: el.dataset.howToPoster,

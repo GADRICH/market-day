@@ -13,6 +13,7 @@
   data-open-week="{{ open_week }}"
   data-csrf="{{ csrf_token() }}"
   data-save-url="{{ url_for('game.save_result') }}"
+  data-live-url="{{ url_for('game.live_game') }}"
   data-leaderboard-url="{{ url_for('game.leaderboard') }}"
   data-how-to-video="{{ asset_url('video/how-to-play.mp4') }}"
   data-how-to-poster="{{ asset_url('video/how-to-play.webp') }}"
