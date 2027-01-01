@@ -110,6 +110,7 @@ def live():
             "closes": g.closes,
             "finished": g.finished,
             "went_bust": g.went_bust,
+            "grade": g.grade,
         }
         for g in LiveGame.on_chart()
     ]})

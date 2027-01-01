@@ -27,7 +27,7 @@
 <header class="mk-head">
   <div class="mk-head-text">
     <h2 class="mk-h1">{{ users | length }} {{ 'person' if users | length == 1 else 'people' }}</h2>
-    <p class="mk-lede">"View as" shows you the site exactly as that student or teacher sees it. A yellow bar lets you come back.</p>
+    <p class="mk-lede">Everyone with a Strefia account.</p>
   </div>
   <a href="{{ url_for('auth.register') }}" class="mk-btn mk-btn-go">{{ icon('plus') }}Add an account</a>
 </header>

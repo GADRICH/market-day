@@ -94,12 +94,12 @@ def test_someone_who_finished_stays_for_an_hour(client, chart, ada, db_session):
     _report(client, ada, days=GAME_DAYS)  # the page is still open: this doesn't start the hour again
     _as(client, ada).delete("/game/api/live")
     (row,) = chart()
-    assert (row["finished"], row["score"]) == (True, 26890)
+    assert (row["finished"], row["score"], row["grade"]) == (True, 26890, "C")
     _quiet_for(db_session, ada, minutes=61)
     assert chart() == []
 
     _report(client, ada, seed=2)  # a new game takes its place
-    assert chart()[0]["finished"] is False
+    assert (chart()[0]["finished"], chart()[0]["grade"]) == (False, None)
 
 
 @pytest.mark.parametrize("bad", [

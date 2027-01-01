@@ -47,8 +47,8 @@ describe('the score of a game still being played', () => {
       expect(liveScore({ ...today, sold: 1 }).score - liveScore({ ...today, sold: 0 }).score).toBeCloseTo(price - unitCost / sold, -1);
       expect(liveScore({ ...today, sold: 999 }).score).toBe(liveScore({ ...today, sold }).score); // can't claim extra sales
       expect(liveScore({ ...today, sold: 1 })).toMatchObject({ day: 4, finished: false, closes: finished.history.slice(0, 3).map((h) => h.cashEnd) });
-      expect(liveScore(today)).toMatchObject({ day: 5, finished: false });
-      expect(liveScore(d)).toMatchObject({ score: finalTotal(finished), day: 7, finished: true, went_bust: false });
+      expect(liveScore(today)).toMatchObject({ day: 5, finished: false, grade: null });
+      expect(liveScore(d)).toMatchObject({ score: finalTotal(finished), day: 7, finished: true, went_bust: false, grade: finalGrade(finished).grade });
       expect(liveScore({ ...d, sold: 0 }).finished).toBe(false); // the last market is still open
     }
   });
