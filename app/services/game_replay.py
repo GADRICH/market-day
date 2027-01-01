@@ -29,13 +29,24 @@ def _engine_source() -> str:
 
 
 def replay_game(product: str, seed: int, days: list[dict], quiz: list[int] | None = None, week: int = 1) -> dict:
+    return _run("replayGameJson", {"product": product, "seed": seed, "days": days, "quiz": quiz, "week": week})
+
+
+def live_score(product: str, seed: int, days: list[dict], week: int = 1, sold: int | None = None) -> dict:
+    """
+    The score of a game that is still going. `sold` is how many the student has
+    sold so far today, or None while the market is closed.
+    """
+    return _run("liveScoreJson", {"product": product, "seed": seed, "days": days, "week": week, "sold": sold})
+
+
+def _run(function: str, game: dict) -> dict:
     # A fresh context per game: contexts must not be shared between threads.
     context = quickjs.Context()
     context.set_memory_limit(MEMORY_LIMIT)
     context.set_time_limit(TIME_LIMIT_SECONDS)
     context.eval(_engine_source())
-    replay = context.get("replayGameJson")
     try:
-        return json.loads(replay(json.dumps({"product": product, "seed": seed, "days": days, "quiz": quiz, "week": week})))
+        return json.loads(context.get(function)(json.dumps(game)))
     except quickjs.JSException as exc:
-        raise ReplayError("not a real finished game") from exc
+        raise ReplayError("not a real game") from exc

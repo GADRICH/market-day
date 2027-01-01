@@ -477,9 +477,9 @@ export function runDay(state, decision) {
 // Stock that never spoils still belongs to the trader when the game ends, so it
 // counts at the price they paid. A stall that went bust has only its debts.
 export function stockValue(state) {
-  if (state.bust || PRODUCTS[state.productId].perishable) return 0;
-  return Math.round(state.stock * state.stockAvgCost);
+  return state.bust ? 0 : costOfStock(state.productId, state.stock, state.stockAvgCost);
 }
+export const costOfStock = (productId, units, unitCost) => (PRODUCTS[productId].perishable ? 0 : Math.round(units * unitCost));
 export const finalTotal = (state) => state.cash + stockValue(state);
 
 export function finalGrade(state) {

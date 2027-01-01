@@ -41,6 +41,24 @@
 </div>
 {% endif %}
 
+<section class="mk-panel mk-live" aria-labelledby="live-h" data-live-chart="{{ url_for('admin.live') }}"
+  data-products="{{ product_labels | tojson | forceescape }}" data-weeks="{{ weeks | tojson | forceescape }}">
+  <div class="mk-panel-head">
+    <div>
+      <h3 class="mk-h2" id="live-h">Playing now</h3>
+      <p class="mk-sub" data-live-status></p>
+    </div>
+    <div class="mk-seg" role="group" aria-label="Which week to show" data-live-weeks hidden></div>
+  </div>
+  <p class="mk-live-empty" data-live-empty>Nobody is playing right now. When someone starts a game, they show up here and move up and down as their score changes.</p>
+  <ol class="mk-live-list" data-live-list hidden></ol>
+  <div class="mk-live-foot" data-live-note hidden>
+    <p class="mk-sub"><span class="mk-live-key" aria-hidden="true"></span>The line on each bar is the money everyone started with. Tap a player to see their days. Anyone who leaves without finishing drops off after about a minute and a half. Finishers stay for an hour.</p>
+    <button type="button" class="mk-btn mk-btn-sm" data-live-more hidden></button>
+  </div>
+  <p class="mk-sr" aria-live="polite" data-live-news></p>
+</section>
+
 <dl class="mk-ledger">
   <div><dt>People</dt><dd class="num">{{ total_users }}</dd><span class="note">{{ player_count }} student{{ 's' if player_count != 1 }} · {{ teacher_count }} teacher{{ 's' if teacher_count != 1 }} · {{ admin_count }} admin{{ 's' if admin_count != 1 }}</span></div>
   <div><dt>Students playing</dt><dd class="num">{{ players_who_played }}<span class="mk-faint" style="font-size: 0.6em"> / {{ player_count }}</span></dd><span class="note">have finished at least one game</span></div>
@@ -133,4 +151,8 @@
     </section>
   </div>
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ asset_url('js/live-chart.js') }}"></script>
 {% endblock %}

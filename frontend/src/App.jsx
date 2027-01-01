@@ -12,6 +12,7 @@ import Check from './components/Check.jsx';
 import EndScreen from './components/EndScreen.jsx';
 import { scrollToTop } from './layout.js';
 import { sendResult } from './save.js';
+import { liveReporter, liveReport } from './live.js';
 import { loadStage } from './components/Market3D.jsx';
 import { AvatarContext, loadAvatar, saveAvatar } from './avatar.js';
 import AvatarPicker from './components/AvatarPicker.jsx';
@@ -135,6 +136,7 @@ export default function App({ config }) {
   };
 
   const playAgain = (week) => {
+    if (game && !game.over) reporter.current?.quit();
     setQuitting(false);
     setIntroWeek(week || game?.week || 1);
     setGame(null);
@@ -159,6 +161,17 @@ export default function App({ config }) {
       setSaveStatus(status);
     });
   }, [config]);
+
+  // Tell the back office's live chart how this game is going.
+  const reporter = useRef(null);
+  useEffect(() => {
+    if (!config.liveUrl) return undefined;
+    reporter.current = liveReporter(config);
+    return () => reporter.current.stop();
+  }, [config]);
+  useEffect(() => {
+    reporter.current?.update(game && !game.savedAt ? liveReport(game, pending, live) : null);
+  }, [game, pending, live]);
 
   const loadLeaderboard = useCallback(async (week) => {
     try {

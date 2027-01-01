@@ -5,6 +5,8 @@ Strefia: the student game.
 
 GET  /play                   — the game page (React app mounts here)
 POST /game/api/results       — save a finished game (called by the React app)
+POST /game/api/live          — how a game is going right now (called while it is played)
+DELETE /game/api/live        — the student gave up this game
 GET  /game/api/leaderboard   — class leaderboard, best game per student
 GET  /game/history           — the current student's past games
 GET  /game/class             — teacher view: how their own students played
@@ -14,15 +16,18 @@ POST /game/class/remove/<id> — a teacher takes a student out of their class
 """
 
 from __future__ import annotations
+from datetime import datetime, timezone
+
 from flask import render_template, request, jsonify, abort, flash, redirect, url_for
 from flask_login import login_required, current_user
 from sqlalchemy import select, func, or_
+from sqlalchemy.exc import IntegrityError
 
 from app.blueprints.game import game_bp
 from app.extensions import db, limiter
-from app.models.game import GameResult, GAME_DAYS, PRODUCTS, WEEKS
+from app.models.game import GameResult, LiveGame, GAME_DAYS, PRODUCTS, WEEKS
 from app.models.user import User, UserRole
-from app.services.game_replay import replay_game
+from app.services.game_replay import live_score, replay_game
 
 MAX_DAYS = 30
 
@@ -268,8 +273,8 @@ def _int(value, lo: int, hi: int) -> int:
     return v
 
 
-def _clean_decisions(raw) -> list[dict]:
-    if not isinstance(raw, list) or not 1 <= len(raw) <= MAX_DAYS:
+def _clean_decisions(raw, fewest: int = 1) -> list[dict]:
+    if not isinstance(raw, list) or not fewest <= len(raw) <= MAX_DAYS:
         raise ValueError("days must be a list")
     days = []
     for d in raw:
@@ -306,6 +311,14 @@ def _clean_quiz(raw) -> list[int] | None:
     return [_int(a, 0, 10) for a in raw]
 
 
+def _which_game(data: dict) -> tuple[str, int, int]:
+    """The product, seed and week, which together say which game this is."""
+    product = str(data.get("product"))
+    if product not in PRODUCTS:
+        raise ValueError("unknown product")
+    return product, _int(data.get("seed"), 0, 2**32 - 1), _int(data.get("week", 1), 1, max(WEEKS))
+
+
 @game_bp.route("/game/api/results", methods=["POST"])
 @login_required
 def save_result():
@@ -318,11 +331,7 @@ def save_result():
     if not isinstance(data, dict):
         return jsonify({"error": "Expected a JSON object."}), 400
     try:
-        product = str(data.get("product"))
-        if product not in PRODUCTS:
-            raise ValueError("unknown product")
-        seed = _int(data.get("seed"), 0, 2**32 - 1)
-        week = _int(data.get("week", 1), 1, max(WEEKS))
+        product, seed, week = _which_game(data)
         played = replay_game(product, seed, _clean_decisions(data.get("days")), _clean_quiz(data.get("quiz")), week)
     except ValueError as exc:
         return jsonify({"error": f"Invalid game result: {exc}"}), 400
@@ -354,6 +363,50 @@ def save_result():
     db.session.add(result)
     db.session.commit()
     return jsonify({"id": result.id}), 201
+
+
+# A whole class plays from one school IP address, so the limit is for each person.
+@game_bp.route("/game/api/live", methods=["POST", "DELETE"])
+@login_required
+@limiter.limit("60 per minute", key_func=lambda: f"live-{current_user.get_id()}")
+def live_game():
+    """
+    Keep the back office's live chart up to date. As with a finished game, the
+    browser sends decisions and how many were sold so far today, and the score
+    is worked out here.
+    """
+    mine = db.session.get(LiveGame, current_user.id)
+    if request.method == "DELETE":
+        if mine is not None and not mine.finished:
+            db.session.delete(mine)
+            db.session.commit()
+        return "", 204
+
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify({"error": "Expected a JSON object."}), 400
+    try:
+        product, seed, week = _which_game(data)
+        sold = data.get("sold")
+        sold = None if sold is None else _int(sold, 0, 10**6)
+        now = live_score(product, seed, _clean_decisions(data.get("days"), fewest=0), week, sold)
+    except ValueError as exc:
+        return jsonify({"error": f"Invalid game: {exc}"}), 400
+
+    if mine is None:
+        mine = LiveGame(user_id=current_user.id)
+        db.session.add(mine)
+    elif mine.finished and (mine.product, mine.seed, mine.week) == (product, seed, week):
+        return "", 204  # already over: its result and its finishing time stand
+    mine.product, mine.seed = product, seed
+    for field, value in now.items():
+        setattr(mine, field, value)
+    mine.seen_at = datetime.now(timezone.utc)
+    try:
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()  # a second tab got there first; the next report will do
+    return "", 204
 
 
 @game_bp.route("/game/api/leaderboard")
